@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Build output — attached to GitHub releases rather than committed
+main.js
+*.js.map
+
+# Plugin user data (saved layouts) — local to whichever vault this is installed in
+data.json
+
+# Local dev marker for the Hot Reload plugin
+.hotreload
+
+# Logs and OS cruft
+*.log
+.DS_Store

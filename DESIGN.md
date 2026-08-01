@@ -1,0 +1,241 @@
+# Layout Forge — Design v0.1
+
+## Positioning
+
+GUI-composed, data-bound, portable layout templates for Obsidian.
+
+Not a callout styler (Callout Manager owns that). Not a column plugin (Multi-Column
+Markdown owns that). The gap: **one layout template, applied across many notes,
+filled from each note's own data.**
+
+## The unifying insight
+
+Three very different use cases run on one engine:
+
+| Use case | Reusable template? | Where content lives |
+|---|---|---|
+| Recipe cards, book notes, project cards | Yes — one template, many notes | Frontmatter properties |
+| Statblocks (Fantasy Statblocks replacement) | Yes | Frontmatter properties |
+| Magazine page layouts | Usually bespoke per page | The note body |
+
+These look incompatible, but they differ in only **one** dimension: where a block
+gets its content. Same block tree, same renderer, same editor.
+
+So the core abstraction is a **block tree where every leaf declares a content source.**
+
+## Template vs. instance
+
+A hard separation, and the thing everything else follows from:
+
+- **Template** — the reusable layout in the library. Carries structure, styling,
+  content *bindings*, and optional *placeholder* content.
+- **Instance** — one note using that template, carrying its own actual content.
+
+Free-typed markdown is **instance** data. If it lived in the template, every recipe
+using Recipe Card would share one method text.
+
+## Content sources
+
+Property binding is **optional**, never required. Every block can be free-typed.
+
+- `literal` — free-typed markdown (the default)
+- `property` — pull from note frontmatter (`ingredients`, `prep_time`)
+- `section` — pull a `## Heading` section from the note body
+- `template` — nest another saved layout template by reference
+- `embed` — a linked note or block reference
+
+A block can also **fall back**: bind to `prep_time`, and if the property is absent,
+show free-typed text instead. Binding is an enhancement layered on typing, not a
+replacement for it.
+
+## Where free-typed content lives
+
+Two storage strategies, chosen per block by content weight. The GUI lets you type
+directly into any block either way — it just routes to the right store.
+
+**Short content → instance YAML**, inside the note's `layout-forge` block. YAML block
+scalars (`|`) hold multiline markdown without escaping:
+
+````````
+```````layout-forge
+layout: recipe-card
+blocks:
+  title: Roast Chicken
+  method: |
+    Preheat the oven to 200°C.
+
+    ```dataview
+    table from #timer
+    ```
+```````
+````````
+
+Good for titles, captions, stat values, short prose. Note the outer fence must use
+more backticks than anything inside it — the renderer must emit fences accordingly.
+
+**Long or rich content → note body sections.** The layout references a `## Heading`
+and arranges it into a slot. Better for long-form prose and anything containing other
+plugins' code blocks, because:
+
+1. **No fence nesting at all** — a `dataview` block is just ordinary note content
+2. **Graceful degradation** — without the plugin, the note is still a readable document
+3. **Authoring ergonomics** — you edit prose in the normal editor with Live Preview
+
+Editing experience and storage format are separate concerns. Long-term the GUI writes
+through to either store; for v1, clicking a `section` block can simply scroll the
+editor to that heading, with true inline editing added later.
+
+**Write-back risk:** editing note-body content from the GUI means the plugin modifies
+markdown it doesn't exclusively own. Needs stable anchors and must never clobber edits
+made in the raw editor. MaxMiksa's Multi-Column Layout does exactly this for column
+ratios, so it is proven — but it is real work. Treat inline editing of `section` blocks
+as a deliberate later milestone.
+
+## Layout engine: CSS Grid
+
+Grid handles everything asked for in magazine layouts — fixed and dynamic sizing,
+spanning, and named areas — in one primitive that maps cleanly onto drag-to-resize.
+
+- `1fr`, `2fr` → dynamic, shares leftover space
+- `240px`, `18rem` → fixed
+- `minmax(180px, 1fr)` → fixed floor, dynamic above it
+- `auto` → sized to content
+
+Column *widths* are straightforward. Row *heights* are harder: a fixed height needs an
+overflow policy (clip / scroll / shrink). Default to `auto`; treat fixed heights as an
+opt-in with an explicit overflow choice.
+
+## Schema draft
+
+```jsonc
+{
+  "id": "recipe-card",
+  "name": "Recipe Card",
+  "schemaVersion": 1,
+  "dependencies": ["nutrition-facts"],  // nested templates, bundled on export
+  "styles": { /* travels WITH the layout — see Portability */ },
+  "root": {
+    "id": "blk_root",
+    "type": "container",
+    "layout": {
+      "mode": "grid",
+      "columns": ["2fr", "240px"],   // dynamic main + fixed sidebar
+      "rows": ["auto"],
+      "gap": "1rem"
+    },
+    "children": [
+      {
+        "id": "blk_title",
+        "type": "heading",
+        "placement": { "col": "1 / -1" },        // span all columns
+        // bound to a property, but falls back to free-typed text if absent
+        "content": { "source": "property", "property": "title", "fallback": "literal" }
+      },
+      {
+        "id": "blk_intro",
+        "type": "markdown",
+        "placement": { "col": "1 / -1" },
+        // pure free-typing — no binding at all. This is the default block.
+        "content": { "source": "literal", "placeholder": "Introduce the dish…" }
+      },
+      {
+        "id": "blk_method",
+        "type": "markdown",
+        "placement": { "col": "1" },
+        "content": { "source": "section", "heading": "Method" }
+      },
+      {
+        "id": "blk_nutrition",
+        "type": "templateRef",
+        "placement": { "col": "2" },
+        "content": { "source": "template", "templateId": "nutrition-facts" }
+      }
+    ]
+  }
+}
+```
+
+## Nested templates — required guards
+
+Template references are component composition, and they bring the classic hazards:
+
+- **Cycle detection** — A→B→A must not infinite-loop. Enforce a visited-set *and* a
+  hard depth cap (suggest 10)
+- **Data scope** — a nested template sees the host note's frontmatter by default.
+  Parameter passing/overrides is a v2 feature, not v1.
+  **Known v1 limitation:** block ids in the instance `blocks:` map are global, so
+  nesting the *same* template twice in one layout makes both copies show identical
+  free-typed content. Fixing this needs instance-scoped block paths — do it when a
+  real use case demands it, not before
+- **Dependency bundling** — exporting a template that references three sub-templates
+  must bundle all four, or the import lands broken. Hence `dependencies` in the schema
+- **ID collision on import** — an incoming `nutrition-facts` may clash with an existing
+  one. Need a rename-or-merge prompt
+
+## Portability rule
+
+**Styles must travel inside the layout JSON, never in `styles.css`.** An exported layout
+that arrives at another vault unstyled is a broken feature. This constrains the styling
+implementation from day one — scoped CSS custom properties per layout instance, not
+global classes.
+
+## Rendering other plugins' content
+
+`MarkdownRenderer.render(app, markdown, el, sourcePath, component)` invokes all other
+registered markdown post-processors and code-block processors — Dataview, Charts,
+Tasks, etc. render normally inside a Layout Forge block.
+
+Requirements:
+- Pass a real `Component` per rendered region, and unload it on re-render — otherwise
+  event listeners leak on every metadata change
+- Pass the correct `sourcePath` or internal links resolve against the wrong note
+- Rendering is async; the block must handle a paint where content isn't there yet
+
+## Build order
+
+1. **Schema + validator** — this document, made executable
+2. **Renderer** — schema + note → styled DOM. Hand-authored layouts work
+3. **Content sources** — `literal` first (free-typing is the baseline), then `property`,
+   then `section`, then `embed`
+4. **Template library** — save, name, apply, import/export with dependency bundling
+5. **Form-based editor** — no dragging; ~80% of editing value for ~20% of the cost
+6. **Drag-and-drop editor** — a nicer front-end onto the identical data
+7. **Fantasy Statblocks layout importer** — adoption lever (FS is MIT licensed)
+
+Steps 1–4 are a genuinely useful plugin. If step 6 stalls, nothing before it is wasted.
+
+## Open questions
+
+- Does a note reference a template in frontmatter (`layout: recipe-card`) or via a
+  code block in the body? Frontmatter is cleaner for whole-page layouts; a code block
+  is better for a layout used mid-note. Possibly both.
+- Mobile: view-only for v1? Touch drag-and-drop is a separate, substantial build.
+
+## Live Preview — tested 2026-07-31
+
+**Works.** Layouts render in place in Live Preview, not just Reading mode.
+
+One inherent caveat: Obsidian shows the raw source of whichever block contains the
+cursor, so a `layout-forge` fence on **line 1** of a note appears as a raw code block
+the moment the note opens (the cursor lands at position 0, inside it). No API can
+override this — it is CodeMirror's editing model.
+
+Mitigations, in order of preference:
+
+1. Notes start with frontmatter, which is the common case anyway
+2. The "Insert layout block" command should place a blank line above the fence when
+   inserting at the top of a document
+3. Long term, an "edit in modal" affordance means users rarely need cursor-in-block
+   editing at all
+
+## Prior art
+
+- **Fantasy Statblocks** (317k downloads, MIT, last release 2026-01-21) — closest
+  architectural precedent; form-based layout editor, frontmatter binding, JSON
+  import/export. Study its schema.
+- **Special Callouts** (1.8k downloads, new) — drag-and-merge grid designer, JSON style
+  import/export. No frontmatter binding.
+- **Multi-Column Layout** (MaxMiksa) — proves drag-resize can write ratios back into
+  native callout markdown in Live Preview.
+- **Callout Manager** (182k), **Multi-Column Markdown** (212k), **Meta Bind** (442k) —
+  occupied territory; do not compete here.

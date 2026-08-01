@@ -1,0 +1,306 @@
+/*
+ * Layout Forge — structural CSS only.
+ *
+ * Per-layout appearance is set inline from the template JSON so that exported
+ * layouts stay portable. Do NOT add per-layout styling here: it would not travel
+ * with an export and the layout would arrive unstyled in another vault.
+ */
+
+.layout-forge {
+	width: 100%;
+}
+
+.layout-forge .lf-block {
+	min-width: 0; /* lets grid children shrink instead of overflowing the note */
+}
+
+.layout-forge .lf-container {
+	align-content: start;
+}
+
+/* Markdown rendered inside a block should not add outer spacing that fights the grid. */
+.layout-forge .lf-markdown > :first-child,
+.layout-forge .lf-heading > :first-child {
+	margin-top: 0;
+}
+
+.layout-forge .lf-markdown > :last-child {
+	margin-bottom: 0;
+}
+
+.layout-forge .lf-heading h1,
+.layout-forge .lf-heading h2,
+.layout-forge .lf-heading h3,
+.layout-forge .lf-heading h4,
+.layout-forge .lf-heading h5,
+.layout-forge .lf-heading h6 {
+	margin: 0;
+}
+
+/* Unfilled blocks: visible while authoring, quiet enough to ignore. */
+.layout-forge .lf-empty {
+	color: var(--text-faint);
+	font-style: italic;
+	border: 1px dashed var(--background-modifier-border);
+	border-radius: 6px;
+	padding: 0.5rem 0.75rem;
+	min-height: 1.5rem;
+}
+
+.layout-forge .lf-error {
+	color: var(--text-error);
+	background: var(--background-modifier-error);
+	border-radius: 6px;
+	padding: 0.5rem 0.75rem;
+	font-size: 0.9em;
+}
+
+/* Images should never blow out a fixed track. */
+.layout-forge img {
+	max-width: 100%;
+	height: auto;
+}
+
+/* Multi-column text blocks read badly when a heading splits across columns. */
+.layout-forge .lf-block[style*="column-count"] h1,
+.layout-forge .lf-block[style*="column-count"] h2,
+.layout-forge .lf-block[style*="column-count"] h3 {
+	break-inside: avoid;
+	break-after: avoid;
+}
+
+/* ---------------------------------------------------------------- editor -- */
+
+.lf-editor {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	padding: 0;
+	overflow: hidden;
+}
+
+.lf-editor-header {
+	padding: 0.5rem 1rem;
+	border-bottom: 1px solid var(--background-modifier-border);
+	flex: 0 0 auto;
+}
+
+.lf-editor-header .setting-item {
+	padding: 0.35rem 0;
+	border: none;
+}
+
+.lf-editor-body {
+	flex: 1 1 auto;
+	display: grid;
+	/* Blocks + preview share the left column; inspector holds a usable fixed-ish width. */
+	grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+	min-height: 0; /* lets the panes scroll instead of stretching the page */
+}
+
+.lf-editor-stack {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	min-width: 0;
+	border-right: 1px solid var(--background-modifier-border);
+}
+
+.lf-editor-pane {
+	overflow-y: auto;
+	padding: 0.75rem 1rem;
+	min-width: 0;
+}
+
+/* Blocks take the space they need up to a point, then scroll internally. */
+.lf-editor-tree-pane {
+	flex: 0 1 auto;
+	max-height: 45%;
+	border-bottom: 1px solid var(--background-modifier-border);
+}
+
+/* Preview claims whatever is left, so it stays the largest thing on screen. */
+.lf-editor-preview-pane {
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+.lf-editor-pane-title {
+	font-size: 0.75em;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	color: var(--text-faint);
+	margin-bottom: 0.5rem;
+}
+
+.lf-editor-hint {
+	color: var(--text-muted);
+	font-size: 0.9em;
+	padding: 0.5rem 0;
+}
+
+.lf-tree-row {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.25rem 0.4rem;
+	border-radius: 5px;
+	cursor: pointer;
+}
+
+.lf-tree-row:hover {
+	background: var(--background-modifier-hover);
+}
+
+.lf-tree-row.is-selected {
+	background: var(--background-modifier-active-hover, var(--background-secondary));
+	box-shadow: inset 2px 0 0 var(--interactive-accent);
+}
+
+.lf-tree-icon {
+	display: flex;
+	color: var(--text-muted);
+	flex: 0 0 auto;
+}
+
+.lf-tree-label {
+	flex: 1 1 auto;
+	font-size: 0.9em;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* Row actions stay out of the way until the row is hovered or selected. */
+.lf-tree-actions {
+	display: flex;
+	gap: 0.1rem;
+	opacity: 0;
+	flex: 0 0 auto;
+}
+
+.lf-tree-row:hover .lf-tree-actions,
+.lf-tree-row.is-selected .lf-tree-actions {
+	opacity: 1;
+}
+
+.lf-tree-actions .lf-tree-action {
+	padding: 0.15rem 0.25rem;
+	height: auto;
+	box-shadow: none;
+	background: transparent;
+}
+
+.lf-tree-add {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+	padding-bottom: 0.35rem;
+}
+
+.lf-tree-add-btn {
+	font-size: 0.75em;
+	padding: 0.1rem 0.4rem;
+	background: transparent;
+	border: 1px dashed var(--background-modifier-border);
+	color: var(--text-muted);
+	border-radius: 4px;
+	cursor: pointer;
+	box-shadow: none;
+}
+
+.lf-tree-add-btn:hover {
+	color: var(--text-normal);
+	border-style: solid;
+}
+
+/*
+ * Selection ring in the editor preview. Uses outline rather than border so it
+ * cannot shift the layout it is drawn around — a border would change the box
+ * size and make the preview lie about spacing.
+ */
+.lf-editor-preview .lf-preview-selected {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 2px;
+	border-radius: 4px;
+	/* Empty containers would otherwise draw a zero-height ring. */
+	min-height: 1rem;
+}
+
+.lf-editor-preview .lf-preview-selected::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: var(--interactive-accent);
+	opacity: 0.06;
+	border-radius: 4px;
+}
+
+.lf-editor-preview .lf-preview-selected {
+	position: relative;
+}
+
+.lf-editor-preview-source {
+	font-size: 0.8em;
+	color: var(--text-faint);
+	margin-bottom: 0.75rem;
+	font-style: italic;
+}
+
+.lf-editor-inspector .setting-item {
+	padding: 0.5rem 0;
+	display: block;
+}
+
+.lf-editor-inspector .setting-item-control {
+	justify-content: flex-start;
+	margin-top: 0.3rem;
+}
+
+.lf-editor-inspector .setting-item-control input[type="text"],
+.lf-editor-inspector .setting-item-control textarea,
+.lf-editor-inspector .setting-item-control select {
+	width: 100%;
+}
+
+/* Too narrow for a side-by-side inspector: stack all three and scroll the page. */
+@media (max-width: 900px) {
+	.lf-editor-body {
+		grid-template-columns: 1fr;
+		overflow-y: auto;
+	}
+
+	.lf-editor-stack {
+		border-right: none;
+	}
+
+	/* Percentage caps are meaningless once the container scrolls freely. */
+	.lf-editor-tree-pane {
+		max-height: none;
+	}
+
+	.lf-editor-preview-pane {
+		border-bottom: 1px solid var(--background-modifier-border);
+	}
+}
+
+.lf-import-textarea {
+	width: 100%;
+	font-family: var(--font-monospace);
+	font-size: 0.85em;
+	resize: vertical;
+}
+
+/* Narrow screens: collapse every grid to a single column rather than squeezing. */
+@media (max-width: 700px) {
+	.layout-forge .lf-container {
+		display: block !important;
+	}
+
+	.layout-forge .lf-block {
+		grid-column: auto !important;
+		grid-row: auto !important;
+		margin-bottom: 1rem;
+	}
+}
