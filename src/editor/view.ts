@@ -9,7 +9,14 @@ import {
 } from "obsidian";
 import type LayoutForgePlugin from "../../main";
 import { LayoutRenderChild } from "../renderer";
+import {
+	RenamePropagationModal,
+	applyRenames,
+	findAffectedNotes,
+} from "../rename";
+import { addPreset, removePreset } from "../presets";
 import { Block, BlockType, InstanceSpec, LayoutTemplate } from "../types";
+import { ChooseLayoutModal } from "./choose-layout";
 import { renderInspector } from "./inspector";
 import {
 	blockLabel,
@@ -25,9 +32,15 @@ import {
 
 export const EDITOR_VIEW_TYPE = "layout-forge-editor";
 
+/** Edits closer together than this merge into one undo step. */
+const COALESCE_MS = 600;
+/** Bounds memory; each entry is a full copy of the layout. */
+const MAX_HISTORY = 100;
+
 const ADDABLE: Array<{ type: BlockType; label: string }> = [
 	{ type: "markdown", label: "Markdown" },
 	{ type: "heading", label: "Heading" },
+	{ type: "image", label: "Image" },
 	{ type: "container", label: "Container" },
 	{ type: "templateRef", label: "Nested layout" },
 	{ type: "divider", label: "Divider" },
@@ -37,6 +50,28 @@ export class LayoutEditorView extends ItemView {
 	private draft: LayoutTemplate | null = null;
 	private selectedId: string | null = null;
 	private dirty = false;
+	/**
+	 * Block renames made since the last save, as originally-referenced name -> current.
+	 * Held rather than applied immediately because the draft is a copy: propagating on
+	 * every keystroke-committed rename would rewrite notes for edits later discarded.
+	 */
+	private pendingRenames = new Map<string, string>();
+
+	/**
+	 * Undo history, as whole-draft JSON snapshots.
+	 *
+	 * Snapshots rather than inverse operations: every edit here is a small mutation of
+	 * one plain object, so copying it is cheap and cannot drift out of step with the
+	 * real state the way a hand-written inverse can.
+	 */
+	private undoStack: string[] = [];
+	private redoStack: string[] = [];
+	/** The draft as of the last pushed snapshot — what an undo would return to. */
+	private baseline: string | null = null;
+	private lastPushAt = 0;
+
+	/** The block the inspector currently shows, for deciding whether to keep scroll. */
+	private inspectorBlock: Block | null = null;
 
 	private treeEl!: HTMLElement;
 	private inspectorEl!: HTMLElement;
@@ -79,10 +114,57 @@ export class LayoutEditorView extends ItemView {
 		previewPane.createDiv({ cls: "lf-editor-pane-title", text: "Preview" });
 		this.previewEl = previewPane.createDiv({ cls: "lf-editor-preview" });
 
+		// One listener on the container, not per render: the preview is rebuilt
+		// constantly and per-block handlers would have to be re-attached every time.
+		this.registerDomEvent(this.previewEl, "click", (evt) => this.handlePreviewClick(evt));
+
+		// Lets the pane itself hold focus when a rebuild destroys whatever button had it.
+		root.tabIndex = -1;
+
+		// Undo/redo, listened for document-wide rather than on this element.
+		//
+		// A structural edit rebuilds the tree, which destroys the button that was
+		// clicked — focus falls back to <body>, and a listener bound to this view's own
+		// element would never see the keypress. Gating on this being the active view
+		// keeps it from reaching notes or a second editor tab.
+		this.registerDomEvent(document, "keydown", (evt) => {
+			if (this.app.workspace.getActiveViewOfType(LayoutEditorView) !== this) return;
+			this.handleShortcut(evt);
+		});
+
 		const right = body.createDiv({ cls: "lf-editor-pane lf-editor-inspector-pane" });
 		this.inspectorEl = right.createDiv({ cls: "lf-editor-inspector" });
 
-		this.loadTemplate(this.plugin.allTemplates()[0]?.id ?? null);
+		await this.loadForActiveNote();
+	}
+
+	/**
+	 * Opens the layout the current note actually uses, so the editor lands where the
+	 * user already is rather than on whichever layout happens to sort first.
+	 */
+	private async loadForActiveNote(): Promise<void> {
+		const ids = await this.plugin.activeNoteLayouts();
+
+		if (ids.length === 0) {
+			this.loadTemplate(this.plugin.allTemplates()[0]?.id ?? null);
+			return;
+		}
+
+		// Open the first immediately so the editor is never empty, then offer the rest.
+		// Dismissing the dialog therefore leaves a sensible layout loaded, not nothing.
+		this.loadTemplate(ids[0]);
+		if (ids.length === 1) return;
+
+		const options = ids
+			.map((id) => this.plugin.get(id))
+			.filter((t): t is LayoutTemplate => t !== undefined);
+
+		new ChooseLayoutModal(this.app, options, (id) => this.loadTemplate(id)).open();
+	}
+
+	/** Which layout this tab holds, so a second tab is not opened on the same one. */
+	get loadedTemplateId(): string | null {
+		return this.draft?.id ?? null;
 	}
 
 	async onClose(): Promise<void> {
@@ -95,6 +177,8 @@ export class LayoutEditorView extends ItemView {
 		this.draft = source ? (JSON.parse(JSON.stringify(source)) as LayoutTemplate) : null;
 		this.selectedId = this.draft?.root.id ?? null;
 		this.dirty = false;
+		this.pendingRenames.clear();
+		this.resetHistory();
 		this.rebuild(true);
 	}
 
@@ -130,6 +214,7 @@ export class LayoutEditorView extends ItemView {
 					this.draft = makeTemplate("Untitled layout", id);
 					this.selectedId = this.draft.root.id;
 					this.dirty = true;
+					this.resetHistory();
 					this.rebuild(true);
 				})
 		);
@@ -144,10 +229,27 @@ export class LayoutEditorView extends ItemView {
 						this.draft.id = newBlockId("layout");
 						this.draft.name = `${this.draft.name} copy`;
 						this.dirty = true;
+						this.resetHistory();
 						this.rebuild(true);
 					})
 			);
 
+			// A layout that has never been saved has nothing to revert to — discarding it
+			// is what the layout picker and Obsidian's own tab close already handle.
+			const saved = this.plugin.get(this.draft.id) !== undefined;
+			picker.addButton((b) =>
+				b
+					.setButtonText("Revert")
+					.setTooltip(
+						saved
+							? "Discard changes made since the last save"
+							: "This layout has never been saved"
+					)
+					.setDisabled(!this.dirty || !saved)
+					.onClick(() => this.revert())
+			);
+
+			// Save stays last so the primary action sits at the end of the row.
 			picker.addButton((b) =>
 				b
 					.setButtonText(this.dirty ? "Save •" : "Save")
@@ -167,6 +269,7 @@ export class LayoutEditorView extends ItemView {
 		new Setting(el).setName("Name").addText((t) =>
 			t.setValue(this.draft?.name ?? "").onChange((v) => {
 				if (!this.draft) return;
+				this.recordChange();
 				this.draft.name = v;
 				this.markDirty();
 			})
@@ -177,10 +280,106 @@ export class LayoutEditorView extends ItemView {
 			.addText((t) =>
 				t.setValue(this.draft?.description ?? "").onChange((v) => {
 					if (!this.draft) return;
+					this.recordChange();
 					this.draft.description = v || undefined;
 					this.markDirty();
 				})
 			);
+
+		new Setting(el)
+			.setName("Show grid in preview")
+			.setDesc("Outlines every block so you can see the structure, including empty ones.")
+			.addToggle((toggle) =>
+				toggle.setValue(this.plugin.data.showGridInPreview).onChange((value) => {
+					this.plugin.data.showGridInPreview = value;
+					// A class swap on the container — no re-render, so the preview does not flicker.
+					this.applyGridClass();
+					void this.plugin.save();
+				})
+			);
+	}
+
+	private applyGridClass(): void {
+		this.previewEl.toggleClass("lf-show-grid", this.plugin.data.showGridInPreview);
+	}
+
+	/**
+	 * Selects the block that was clicked in the preview.
+	 *
+	 * Walks outwards rather than trusting the nearest match: a nested layout renders
+	 * ITS blocks with ITS ids, which do not exist in this draft. Climbing until an id
+	 * resolves lands on the templateRef block that owns them, which is the only thing
+	 * in this layout the user can actually edit.
+	 */
+	private handlePreviewClick(evt: MouseEvent): void {
+		if (!this.draft) return;
+
+		// Finishing a drag-select of text should not also move the selection.
+		const selection = window.getSelection();
+		if (selection && !selection.isCollapsed && selection.toString().length > 0) return;
+
+		const target = evt.target as HTMLElement | null;
+		let el = target?.closest<HTMLElement>("[data-lf-block-id]") ?? null;
+
+		while (el) {
+			const id = el.dataset.lfBlockId;
+			if (id && findBlock(this.draft.root, id)) {
+				this.selectBlock(id, true);
+				return;
+			}
+			el = el.parentElement?.closest<HTMLElement>("[data-lf-block-id]") ?? null;
+		}
+	}
+
+	/** `fromPreview` keeps the preview still and reveals the row in the tree instead. */
+	private selectBlock(id: string, fromPreview = false): void {
+		this.selectedId = id;
+		this.renderTree();
+		this.renderInspectorPane();
+
+		if (fromPreview) {
+			this.treeEl
+				.querySelector(".lf-tree-row.is-selected")
+				?.scrollIntoView({ block: "nearest" });
+		}
+		this.applyPreviewHighlight(!fromPreview);
+	}
+
+	/**
+	 * Throws away everything since the last save and reloads from disk.
+	 *
+	 * Nothing is written, so open notes are untouched — they have been showing the
+	 * saved version all along. Pending block renames go too, which is the point: a
+	 * rename that is reverted must not still offer to rewrite notes later.
+	 */
+	private revert(): void {
+		if (!this.draft || !this.dirty) return;
+
+		const id = this.draft.id;
+		const saved = this.plugin.get(id);
+		if (!saved) return;
+
+		if (
+			!confirm(
+				`Discard changes to "${this.draft.name}" and go back to the last saved version?`
+			)
+		) {
+			return;
+		}
+
+		// Keep the selection where it was, unless the block only existed in the
+		// discarded edits.
+		const keep = this.selectedId;
+		this.loadTemplate(id);
+
+		if (keep && this.draft && findBlock(this.draft.root, keep)) {
+			this.selectedId = keep;
+			this.renderTree();
+			this.renderInspectorPane();
+			this.applyPreviewHighlight(false);
+		}
+
+		new Notice(`Reverted to the last saved "${saved.name}".`);
 	}
 
 	private markDirty(): void {
@@ -206,13 +405,14 @@ export class LayoutEditorView extends ItemView {
 		const icon = row.createSpan({ cls: "lf-tree-icon" });
 		setIcon(icon, iconFor(block.type));
 
+		// Name first: it is what a note has to write in its blocks: list.
+		if (block.id !== this.draft?.root.id) {
+			row.createSpan({ cls: "lf-tree-name", text: block.id });
+		}
 		row.createSpan({ cls: "lf-tree-label", text: blockLabel(block) });
 		row.addEventListener("click", (evt) => {
 			if ((evt.target as HTMLElement).closest(".lf-tree-actions")) return;
-			this.selectedId = block.id;
-			this.renderTree();
-			this.renderInspectorPane();
-			this.applyPreviewHighlight();
+			this.selectBlock(block.id);
 		});
 
 		const actions = row.createDiv({ cls: "lf-tree-actions" });
@@ -250,7 +450,7 @@ export class LayoutEditorView extends ItemView {
 			for (const { type, label } of ADDABLE) {
 				const btn = adder.createEl("button", { cls: "lf-tree-add-btn", text: `+ ${label}` });
 				btn.addEventListener("click", () => {
-					const created = makeBlock(type);
+					const created = makeBlock(type, this.draft?.root);
 					block.children = block.children ?? [];
 					block.children.push(created);
 					this.selectedId = created.id;
@@ -277,19 +477,155 @@ export class LayoutEditorView extends ItemView {
 	}
 
 	private structuralChange(): void {
+		this.recordChange(true);
 		this.markDirty();
 		this.renderTree();
 		this.renderInspectorPane();
 		void this.renderPreview();
+		this.reclaimFocus();
+	}
+
+	/**
+	 * Rebuilding the tree or inspector destroys the control that was just clicked,
+	 * dropping focus to <body>. Pulling it back to the pane keeps the editor keyboard-
+	 * addressable — otherwise the next Cmd+Z would be aimed at nothing in particular.
+	 */
+	private reclaimFocus(): void {
+		if (this.contentEl.contains(document.activeElement)) return;
+		this.contentEl.focus({ preventScroll: true });
+	}
+
+	/**
+	 * Notes the state before an edit, for undo.
+	 *
+	 * Consecutive edits inside COALESCE_MS collapse into one step, so typing a color
+	 * or dragging a slider is a single undo rather than one per character or per
+	 * pixel. A structural edit — adding, deleting or moving a block — always starts
+	 * its own step, because those are the ones a user thinks of as discrete.
+	 */
+	private recordChange(structural = false): void {
+		if (!this.draft) return;
+
+		const now = Date.now();
+		if (this.baseline !== null && (structural || now - this.lastPushAt > COALESCE_MS)) {
+			this.undoStack.push(this.baseline);
+			if (this.undoStack.length > MAX_HISTORY) this.undoStack.shift();
+			// Any new edit invalidates the redo branch, as in every other editor.
+			this.redoStack = [];
+			this.lastPushAt = now;
+		}
+
+		this.baseline = JSON.stringify(this.draft);
+	}
+
+	private undo(): void {
+		if (!this.draft || this.undoStack.length === 0) {
+			new Notice("Nothing to undo.");
+			return;
+		}
+		this.redoStack.push(JSON.stringify(this.draft));
+		this.applySnapshot(this.undoStack.pop() as string);
+	}
+
+	private redo(): void {
+		if (!this.draft || this.redoStack.length === 0) {
+			new Notice("Nothing to redo.");
+			return;
+		}
+		this.undoStack.push(JSON.stringify(this.draft));
+		this.applySnapshot(this.redoStack.pop() as string);
+	}
+
+	private applySnapshot(json: string): void {
+		this.draft = JSON.parse(json) as LayoutTemplate;
+		this.baseline = json;
+
+		// Block names can move in either direction across an undo, so the record of
+		// what to rewrite in notes is no longer trustworthy. Dropping it errs toward
+		// leaving notes alone: the worst case is re-typing a key, not silent damage.
+		this.pendingRenames.clear();
+		// Starts a fresh coalescing window, so the next edit is its own step rather
+		// than merging into whatever was undone.
+		this.lastPushAt = 0;
+
+		// Dirty is recomputed rather than assumed: undoing back to the saved state
+		// should clear the marker, not leave a false "unsaved" badge.
+		const saved = this.plugin.get(this.draft.id);
+		this.dirty = saved === undefined || JSON.stringify(saved) !== json;
+
+		if (this.selectedId && !findBlock(this.draft.root, this.selectedId)) {
+			this.selectedId = this.draft.root.id;
+		}
+
+		this.rebuild(true);
+		this.reclaimFocus();
+	}
+
+	/**
+	 * Cmd+Z / Ctrl+Z to undo; Cmd+Shift+Z, Ctrl+Shift+Z or Ctrl+Y to redo.
+	 *
+	 * Deliberately intercepted even inside text fields. Edits here are coalesced into
+	 * whole steps, so undoing a half-typed value and undoing the change it belongs to
+	 * are the same action — leaving the browser's per-field undo in play would undo
+	 * the text on screen while the layout kept the new value.
+	 */
+	private handleShortcut(evt: KeyboardEvent): void {
+		if (!(evt.metaKey || evt.ctrlKey) || evt.altKey) return;
+
+		const key = evt.key.toLowerCase();
+		const isUndo = key === "z" && !evt.shiftKey;
+		const isRedo = (key === "z" && evt.shiftKey) || key === "y";
+		if (!isUndo && !isRedo) return;
+
+		evt.preventDefault();
+		evt.stopPropagation();
+
+		// A field mid-edit has not necessarily committed to the draft yet — the block
+		// name field only commits on blur — so settle it first.
+		(evt.target as HTMLElement | null)?.blur?.();
+
+		if (isUndo) this.undo();
+		else this.redo();
+	}
+
+	private resetHistory(): void {
+		this.undoStack = [];
+		this.redoStack = [];
+		this.baseline = this.draft ? JSON.stringify(this.draft) : null;
+		this.lastPushAt = 0;
 	}
 
 	private renderInspectorPane(): void {
+		const scroller = this.inspectorEl.parentElement;
+		const block = this.draft && this.selectedId
+			? findBlock(this.draft.root, this.selectedId)
+			: null;
+
+		/*
+		 * Hold the scroll position when the same block is redrawn — changing a content
+		 * source or picking a color rebuilds the whole panel, and being thrown back to
+		 * the top each time makes the lower sections unusable.
+		 *
+		 * "Same block" means either the same object or the same name. Identity covers a
+		 * rename, which changes the id; the id covers undo, which rebuilds the draft
+		 * from JSON and so replaces every object. Selecting a *different* block
+		 * deliberately starts at the top: its settings are unrelated to wherever you
+		 * had scrolled to.
+		 */
+		const previous = this.inspectorBlock;
+		const keepScroll =
+			block !== null &&
+			previous !== null &&
+			(block === previous || block.id === previous.id);
+		const top = keepScroll ? scroller?.scrollTop ?? 0 : 0;
+
 		this.inspectorEl.empty();
+		this.inspectorBlock = block;
+
 		if (!this.draft) return;
 
 		this.inspectorEl.createDiv({ cls: "lf-editor-pane-title", text: "Selected block" });
 
-		const block = this.selectedId ? findBlock(this.draft.root, this.selectedId) : null;
 		if (!block) {
 			this.inspectorEl.createDiv({
 				cls: "lf-editor-hint",
@@ -299,17 +635,45 @@ export class LayoutEditorView extends ItemView {
 		}
 
 		renderInspector(this.inspectorEl.createDiv(), block, {
+			app: this.app,
 			templates: this.plugin.allTemplates(),
 			editingId: this.draft.id,
-			onChange: (structural) => {
+			root: this.draft.root,
+			onChange: (redraw) => {
+				this.recordChange();
 				this.markDirty();
-				if (structural) {
-					this.renderTree();
-					this.renderInspectorPane();
-				}
+				if (redraw?.tree) this.renderTree();
+				if (redraw?.fields) this.renderInspectorPane();
 				void this.renderPreview();
 			},
+			onRename: (oldId, newId) => {
+				if (this.selectedId === oldId) this.selectedId = newId;
+				this.recordRename(oldId, newId);
+				this.structuralChange();
+			},
+			presets: {
+				all: () => this.plugin.data.presets,
+				// Saved immediately rather than with the layout: a preset belongs to the
+				// vault's setup, not to whichever layout happened to be open.
+				save: (preset) => {
+					this.plugin.data.presets = addPreset(this.plugin.data.presets, preset);
+					void this.plugin.save();
+				},
+				remove: (field, label) => {
+					this.plugin.data.presets = removePreset(
+						this.plugin.data.presets,
+						field,
+						label
+					);
+					void this.plugin.save();
+				},
+			},
 		});
+
+		// Restored only now the panel has been rebuilt, so the container has its full
+		// height again. The browser clamps if the new panel is shorter — switching a
+		// block to a type with fewer fields lands at the bottom rather than nowhere.
+		if (scroller && top > 0) scroller.scrollTop = top;
 	}
 
 	/**
@@ -319,6 +683,7 @@ export class LayoutEditorView extends ItemView {
 	private async renderPreview(): Promise<void> {
 		this.teardownPreview();
 		this.previewEl.empty();
+		this.applyGridClass();
 		if (!this.draft) return;
 
 		const file = this.previewFile();
@@ -400,6 +765,46 @@ export class LayoutEditorView extends ItemView {
 		this.dirty = false;
 		this.renderHeader();
 		new Notice(`Saved "${copy.name}".`);
+
+		// Open notes redraw themselves rather than waiting to be reopened.
+		this.plugin.notifyTemplateChanged(copy.id);
+
+		await this.propagateRenames(copy.id);
+	}
+
+	/**
+	 * Records a rename against the name notes actually contain. Renaming a to b and
+	 * then b to c has to reach the vault as a -> c; b never existed on disk.
+	 */
+	private recordRename(oldId: string, newId: string): void {
+		let origin = oldId;
+		for (const [from, to] of this.pendingRenames) {
+			if (to !== oldId) continue;
+			origin = from;
+			break;
+		}
+		// Renaming back to where it started leaves notes correct as they are.
+		if (origin === newId) this.pendingRenames.delete(origin);
+		else this.pendingRenames.set(origin, newId);
+	}
+
+	/** Offers to update notes referencing block names that changed since the last save. */
+	private async propagateRenames(layoutId: string): Promise<void> {
+		const renames = new Map(this.pendingRenames);
+		this.pendingRenames.clear();
+		if (renames.size === 0) return;
+
+		const hits = await findAffectedNotes(this.app, layoutId, renames);
+		if (hits.length === 0) return;
+
+		new RenamePropagationModal(this.app, hits, renames, async () => {
+			const { notes, keys } = await applyRenames(this.app, hits, layoutId, renames);
+			new Notice(
+				`Updated ${keys} block key${keys === 1 ? "" : "s"} in ${notes} note${
+					notes === 1 ? "" : "s"
+				}.`
+			);
+		}).open();
 	}
 }
 
@@ -409,6 +814,8 @@ function iconFor(type: BlockType): string {
 			return "layout-grid";
 		case "heading":
 			return "heading";
+		case "image":
+			return "image";
 		case "templateRef":
 			return "package";
 		case "divider":

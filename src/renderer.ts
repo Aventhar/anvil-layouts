@@ -1,6 +1,7 @@
 import {
 	App,
 	Component,
+	Events,
 	MarkdownRenderChild,
 	MarkdownRenderer,
 	TFile,
@@ -15,6 +16,117 @@ import {
 
 export interface TemplateLookup {
 	get(id: string): LayoutTemplate | undefined;
+	/**
+	 * Fires "changed" with a template id whenever a layout is saved, imported or
+	 * deleted. Optional: the editor's own preview drives its refreshes directly and
+	 * has nothing to subscribe to.
+	 */
+	templateEvents?: Events;
+}
+
+export interface BackgroundLayers {
+	image: string;
+	size?: string;
+	position?: string;
+	repeat?: string;
+}
+
+/**
+ * Builds the background layers for a block with an image.
+ *
+ * A dim is a flat gradient painted over the image, not opacity on the block — opacity
+ * would fade the block's own text along with the picture, which is the opposite of
+ * what dimming is for.
+ *
+ * The wash also gets its own size, position and repeat, pinned to cover the whole
+ * block. Otherwise a Contain or Show-once image would be dimmed only where the
+ * picture happens to land, leaving a bright margin around it.
+ */
+export function composeBackground(
+	url: string,
+	style: Pick<
+		BlockStyle,
+		"backgroundSize" | "backgroundPosition" | "backgroundRepeat" | "backgroundDim" | "backgroundDimTone"
+	>
+): BackgroundLayers {
+	const picture = `url("${url.replace(/"/g, "%22")}")`;
+	const dim = Math.min(Math.max(style.backgroundDim ?? 0, 0), 100) / 100;
+
+	if (dim === 0) {
+		return {
+			image: picture,
+			size: style.backgroundSize,
+			position: style.backgroundPosition,
+			repeat: style.backgroundRepeat,
+		};
+	}
+
+	const rgb = style.backgroundDimTone === "light" ? "255, 255, 255" : "0, 0, 0";
+	const tint = `rgba(${rgb}, ${dim})`;
+
+	// Each list is layer-order: wash first, picture second. The picture's own values
+	// fall back to the CSS initial values, since an unset field means exactly that.
+	return {
+		image: `linear-gradient(${tint}, ${tint}), ${picture}`,
+		size: `100% 100%, ${style.backgroundSize || "auto"}`,
+		position: `0% 0%, ${style.backgroundPosition || "0% 0%"}`,
+		repeat: `no-repeat, ${style.backgroundRepeat || "repeat"}`,
+	};
+}
+
+/**
+ * Reduces whatever names a picture to a bare path.
+ *
+ * A frontmatter property or a note's own free text is quite likely to hold a wikilink
+ * rather than a path — "![[cover.png]]" or "[[cover.png|300]]" — because that is what
+ * Obsidian writes when you drag a file in. Any alias or display size after the pipe
+ * belongs to the link, not the file, so it goes too.
+ */
+export function stripEmbedSyntax(value: string): string {
+	let text = value.trim();
+	if (text.startsWith("!")) text = text.slice(1).trim();
+	if (text.startsWith("[[") && text.endsWith("]]")) text = text.slice(2, -2);
+	const pipe = text.indexOf("|");
+	if (pipe !== -1) text = text.slice(0, pipe);
+	return text.trim();
+}
+
+/** Markdown that only parses at the start of a line: list, heading, quote, table, fence. */
+const BLOCK_LEVEL_START = /^(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|>|\||`{3,}|~{3,})/;
+
+/**
+ * Prefixes the optional field label.
+ *
+ * The label is markdown, used exactly as typed — "Name" stays plain, "**Name**" is
+ * bold, "***Name***" bold italic. Nothing is added around it.
+ *
+ * Single-line values read as one line. Anything block-level gets the label on its own
+ * line instead: a list, table or heading cannot follow text on the same line and still
+ * parse as itself, so the inline form would silently flatten a property bound to a
+ * YAML list into a run-on paragraph. A label that is itself block-level — "## Name" —
+ * forces the same split, otherwise it would swallow the value into its own heading.
+ */
+export type LabelPlacement = "none" | "inline" | "block";
+
+export function labelPlacement(markdown: string, label?: string): LabelPlacement {
+	const name = label?.trim();
+	if (!name) return "none";
+
+	const text = markdown.trim();
+	const blockLevel =
+		text.includes("\n") || BLOCK_LEVEL_START.test(text) || BLOCK_LEVEL_START.test(name);
+	return blockLevel ? "block" : "inline";
+}
+
+/**
+ * The inline form: label and value on one line.
+ *
+ * The label is wrapped in a span so it can be colored independently of the value.
+ * Markdown inside an inline HTML tag is still parsed, so "**Name**" stays bold — and
+ * the wrapper doubles as a hook for CSS snippets.
+ */
+export function withInlineLabel(markdown: string, label: string): string {
+	return `<span class="lf-label">${label.trim()}</span> ${markdown.trim()}`;
 }
 
 /**
@@ -34,6 +146,12 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 	 * its selection highlight, which the render would otherwise have wiped.
 	 */
 	onRendered: (() => void) | null = null;
+
+	/**
+	 * Every template this block drew from on its last pass, nested ones included, so a
+	 * save to a layout nested three deep still refreshes the notes that show it.
+	 */
+	private usedTemplates = new Set<string>();
 
 	constructor(
 		containerEl: HTMLElement,
@@ -55,6 +173,19 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 				if (file.path === this.sourcePath) void this.render();
 			})
 		);
+
+		// And when the layout itself is edited, so saving in the editor updates every
+		// open note using it without reopening anything.
+		const events = this.templates.templateEvents;
+		if (!events) return;
+
+		this.registerEvent(
+			events.on("changed", (id: string) => {
+				// spec.layout is checked too: a block naming a layout that did not exist
+				// has no used-templates to match, but should still light up once it does.
+				if (id === this.spec.layout || this.usedTemplates.has(id)) void this.render();
+			})
+		);
 	}
 
 	onunload(): void {
@@ -73,6 +204,10 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		const pass = new Component();
 		this.addChild(pass);
 		this.pass = pass;
+
+		// Rebuilt from scratch each pass, so a layout that stops nesting another stops
+		// refreshing for it too.
+		this.usedTemplates = new Set([this.spec.layout]);
 
 		const root = this.containerEl;
 		root.empty();
@@ -121,7 +256,12 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		const el = parent.createDiv({ cls: `lf-block lf-${block.type}` });
 		// Lets the editor highlight the rendered counterpart of a selected block
 		// without re-rendering the preview.
-		el.dataset.lfBlockId = block.id;
+		//
+		// Only blocks of the layout being edited are stamped. A nested layout's blocks
+		// carry ids from a different template, which can collide with these — two
+		// layouts both calling their root "root" is the normal case, not a rare one —
+		// and a click landing on one would select the wrong block entirely.
+		if (depth === 0) el.dataset.lfBlockId = block.id;
 		if (block.className) el.addClass(block.className);
 		this.applyPlacement(el, block);
 		this.applyStyle(el, block.style);
@@ -140,6 +280,10 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 
 			case "templateRef":
 				await this.renderTemplateRef(block, el, pass, depth, seen);
+				return;
+
+			case "image":
+				await this.renderImage(block, el, pass);
 				return;
 
 			default:
@@ -172,6 +316,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			this.renderError(el, `Nested layout "${id}" not found in this vault.`);
 			return;
 		}
+		this.usedTemplates.add(id);
 		this.applyTemplateStyles(el, nested);
 		await this.renderBlock(nested.root, el, pass, depth + 1, new Set([...seen, id]));
 	}
@@ -189,13 +334,20 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			return;
 		}
 
+		const label = block.content?.label?.trim();
+		const placement = labelPlacement(resolved.markdown, label);
+		const markdown =
+			placement === "inline" && label
+				? withInlineLabel(resolved.markdown, label)
+				: resolved.markdown;
+
 		if (block.type === "heading") {
 			const level = Math.min(Math.max(block.level ?? 2, 1), 6);
 			const heading = el.createEl(`h${level}` as keyof HTMLElementTagNameMap);
 			// Headings render inline so bold/links still work inside them.
 			await MarkdownRenderer.render(
 				this.app,
-				resolved.markdown,
+				markdown,
 				heading as HTMLElement,
 				this.sourcePath,
 				pass
@@ -204,9 +356,74 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			return;
 		}
 
+		// A block-level label gets its own element instead of a prefix. It already sat on
+		// its own line, so this looks identical — but now it can be colored, and a label
+		// that is itself a heading or quote still parses as one.
+		if (placement === "block" && label) {
+			const labelEl = el.createDiv({ cls: "lf-label" });
+			await MarkdownRenderer.render(this.app, label, labelEl, this.sourcePath, pass);
+			// Only collapses a plain paragraph — a heading label keeps its heading.
+			this.unwrapSingleParagraph(labelEl);
+		}
+
 		// This is what makes other plugins' code blocks work: render() runs every
 		// registered markdown post-processor, so dataview/charts/tasks all fire.
-		await MarkdownRenderer.render(this.app, resolved.markdown, el, this.sourcePath, pass);
+		await MarkdownRenderer.render(this.app, markdown, el, this.sourcePath, pass);
+	}
+
+
+	/**
+	 * An image block. The resolved content is a reference to a picture rather than
+	 * markdown, so it goes through the same content pipeline — literal, property, or
+	 * typed per note — and whatever comes back is treated as a path or URL.
+	 */
+	private async renderImage(
+		block: Block,
+		el: HTMLElement,
+		pass: Component
+	): Promise<void> {
+		const resolved = await this.resolveContent(block);
+
+		if (resolved.empty) {
+			el.addClass("lf-empty");
+			el.setText(resolved.markdown);
+			return;
+		}
+
+		const label = block.content?.label?.trim();
+		if (label) {
+			const caption = el.createDiv({ cls: "lf-label lf-image-label" });
+			await MarkdownRenderer.render(this.app, label, caption, this.sourcePath, pass);
+			this.unwrapSingleParagraph(caption);
+		}
+
+		const reference = stripEmbedSyntax(resolved.markdown);
+		const url = this.resolveImageUrl(reference);
+		if (!url) {
+			this.renderError(el, `Image not found: ${reference}`);
+			return;
+		}
+
+		const img = el.createEl("img", {
+			cls: "lf-image",
+			attr: { src: url, alt: block.content?.alt ?? "" },
+		});
+		this.applyImageStyle(img, block.style);
+	}
+
+	private applyImageStyle(img: HTMLImageElement, style: BlockStyle | undefined): void {
+		if (!style) return;
+		const s = img.style;
+
+		if (style.imageWidth) s.width = style.imageWidth;
+		if (style.imageHeight) s.height = style.imageHeight;
+		if (style.imageFit) s.objectFit = style.imageFit;
+		if (style.imagePosition) s.objectPosition = style.imagePosition;
+
+		// Centring an image means auto margins, not text-align — the picture is a block
+		// so that width and height behave predictably.
+		if (style.imageAlign === "center") s.margin = "0 auto";
+		else if (style.imageAlign === "right") s.marginLeft = "auto";
 	}
 
 	/** A heading whose content came back wrapped in <p> looks wrong — flatten it. */
@@ -322,7 +539,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (layout.rows?.length) {
 			el.style.gridTemplateRows = layout.rows.join(" ");
 		}
-		el.style.gap = layout.gap ?? "1rem";
+		el.style.gap = layout.gap ?? "16px";
 		if (layout.align) el.style.alignItems = layout.align;
 	}
 
@@ -336,6 +553,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		const s = el.style;
 		if (style.background) s.background = style.background;
 		if (style.color) s.color = style.color;
+		if (style.labelColor) s.setProperty("--lf-label-color", style.labelColor);
 		if (style.padding) s.padding = style.padding;
 		if (style.border) s.border = style.border;
 		if (style.borderRadius) s.borderRadius = style.borderRadius;
@@ -344,6 +562,19 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (style.textAlign) s.textAlign = style.textAlign;
 		if (style.minHeight) s.minHeight = style.minHeight;
 		if (style.maxHeight) s.maxHeight = style.maxHeight;
+		// A path that no longer resolves leaves the block unstyled rather than stamping
+		// a broken url() that paints nothing and explains nothing.
+		const imageUrl = style.backgroundImage
+			? this.resolveImageUrl(style.backgroundImage)
+			: null;
+
+		if (imageUrl) {
+			const layers = composeBackground(imageUrl, style);
+			s.backgroundImage = layers.image;
+			if (layers.size) s.backgroundSize = layers.size;
+			if (layers.position) s.backgroundPosition = layers.position;
+			if (layers.repeat) s.backgroundRepeat = layers.repeat;
+		}
 		// A fixed height without an overflow policy silently clips content.
 		if (style.overflow) s.overflow = style.overflow;
 		else if (style.maxHeight) s.overflow = "auto";
@@ -351,6 +582,26 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			s.columnCount = String(style.textColumns);
 			s.columnGap = "1.5rem";
 		}
+	}
+
+	/**
+	 * Turns a stored background image into something CSS can load.
+	 *
+	 * External and data URLs pass through. Everything else is treated as a vault
+	 * reference and resolved through the link resolver, so a bare filename works the
+	 * same way it would inside a wikilink — and the app:// URL is produced fresh on
+	 * every render, because those are only valid for the current session.
+	 */
+	private resolveImageUrl(source: string): string | null {
+		const value = source.trim();
+		if (!value) return null;
+		if (/^(https?:|data:|app:|file:)/i.test(value)) return value;
+
+		const file =
+			this.app.metadataCache.getFirstLinkpathDest(value, this.sourcePath) ??
+			this.app.vault.getAbstractFileByPath(value);
+
+		return file instanceof TFile ? this.app.vault.getResourcePath(file) : null;
 	}
 
 	private renderError(parent: HTMLElement, message: string): void {

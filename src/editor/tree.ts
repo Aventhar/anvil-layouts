@@ -7,11 +7,64 @@ export function newBlockId(prefix = "blk"): string {
 	return `${prefix}_${idCounter.toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
 }
 
-export function makeBlock(type: BlockType): Block {
-	const block: Block = { id: newBlockId(), type };
+/** Readable starting names, so a new block is referenceable without renaming it first. */
+const DEFAULT_NAMES: Record<BlockType, string> = {
+	container: "group",
+	markdown: "text",
+	heading: "heading",
+	image: "image",
+	templateRef: "nested",
+	divider: "divider",
+};
+
+/**
+ * Live sanitiser for the name field. Strips leading separators only — trimming the
+ * trailing one here would eat the underscore the moment you typed it in "hero_banner".
+ * Use finalizeBlockId when committing.
+ */
+export function slugifyBlockId(raw: string): string {
+	return raw
+		.toLowerCase()
+		.replace(/[^a-z0-9_-]+/g, "_")
+		.replace(/_{2,}/g, "_")
+		.replace(/^[_-]+/, "");
+}
+
+/** Commit-time cleanup: full slug, no dangling separator, never empty. */
+export function finalizeBlockId(raw: string, fallback: string): string {
+	const slug = slugifyBlockId(raw).replace(/[_-]+$/, "");
+	return slug.length > 0 ? slug : fallback;
+}
+
+export function collectBlockIds(root: Block, into = new Set<string>()): Set<string> {
+	into.add(root.id);
+	for (const child of root.children ?? []) collectBlockIds(child, into);
+	return into;
+}
+
+/**
+ * `desired`, or `desired_2`/`desired_3`/… if another block already answers to it.
+ * `currentId` is excluded so re-committing a block's own name is a no-op.
+ */
+export function uniqueBlockId(root: Block, desired: string, currentId?: string): string {
+	const taken = collectBlockIds(root);
+	if (currentId) taken.delete(currentId);
+	if (!taken.has(desired)) return desired;
+	for (let n = 2; ; n++) {
+		const candidate = `${desired}_${n}`;
+		if (!taken.has(candidate)) return candidate;
+	}
+}
+
+export function makeBlock(type: BlockType, root?: Block): Block {
+	const base = DEFAULT_NAMES[type];
+	const block: Block = {
+		id: root ? uniqueBlockId(root, base) : newBlockId(base),
+		type,
+	};
 
 	if (type === "container") {
-		block.layout = { mode: "grid", columns: ["1fr"], gap: "1rem" };
+		block.layout = { mode: "grid", columns: ["1fr"], gap: "16px" };
 		block.children = [];
 	} else if (type === "divider") {
 		// no content
@@ -20,6 +73,8 @@ export function makeBlock(type: BlockType): Block {
 		block.content = { source: "literal", placeholder: "Heading…" };
 	} else if (type === "templateRef") {
 		block.content = { source: "template" };
+	} else if (type === "image") {
+		block.content = { source: "literal", placeholder: "Pick an image…" };
 	} else {
 		block.content = { source: "literal", placeholder: "Type here…" };
 	}
@@ -28,17 +83,14 @@ export function makeBlock(type: BlockType): Block {
 }
 
 export function makeTemplate(name: string, id: string): LayoutTemplate {
-	return {
-		id,
-		name,
-		schemaVersion: 1,
-		root: {
-			id: newBlockId("root"),
-			type: "container",
-			layout: { mode: "grid", columns: ["1fr"], gap: "1rem" },
-			children: [makeBlock("markdown")],
-		},
+	const root: Block = {
+		id: "root",
+		type: "container",
+		layout: { mode: "grid", columns: ["1fr"], gap: "16px" },
+		children: [],
 	};
+	root.children = [makeBlock("markdown", root)];
+	return { id, name, schemaVersion: 1, root };
 }
 
 export function findParent(root: Block, targetId: string): Block | null {
@@ -129,7 +181,12 @@ export function blockLabel(block: Block): string {
 		return `Layout: ${content?.templateId ?? "(none chosen)"}`;
 	}
 
-	const kind = block.type === "heading" ? `Heading ${block.level ?? 2}` : "Markdown";
+	const kind =
+		block.type === "heading"
+			? `Heading ${block.level ?? 2}`
+			: block.type === "image"
+			? "Image"
+			: "Markdown";
 	switch (content?.source) {
 		case "property":
 			return `${kind} · property: ${content.property || "(unset)"}`;

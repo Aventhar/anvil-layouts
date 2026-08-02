@@ -19,8 +19,16 @@ export interface BlockContent {
 	 * "literal" falls back to free-typed content; any other string is shown as-is.
 	 */
 	fallback?: string;
-	/** Greyed hint shown when a literal block is empty. */
+	/** Grayed hint shown when a literal block is empty. */
 	placeholder?: string;
+	/** `image` blocks: alternative text, read aloud and shown if the file is missing. */
+	alt?: string;
+	/**
+	 * Optional prefix shown before the content, written as markdown and used exactly
+	 * as typed — "**Name**" for bold, "Name" for plain. Omitted entirely when the
+	 * block resolves to nothing, so a missing property leaves no orphaned label.
+	 */
+	label?: string;
 }
 
 export interface GridLayout {
@@ -41,6 +49,12 @@ export interface Placement {
 export interface BlockStyle {
 	background?: string;
 	color?: string;
+	/**
+	 * Color of the block's label only, leaving the value in the block's own color.
+	 * Applied as a custom property rather than written into the markdown, so an
+	 * invalid value is dropped by the browser instead of corrupting the content.
+	 */
+	labelColor?: string;
 	padding?: string;
 	border?: string;
 	borderRadius?: string;
@@ -51,6 +65,38 @@ export interface BlockStyle {
 	overflow?: "visible" | "hidden" | "auto";
 	minHeight?: string;
 	maxHeight?: string;
+	/**
+	 * Vault path to an image, or an external/data URL. Stored as the path rather than
+	 * a resolved URL because Obsidian's resource URLs are per-session and per-machine —
+	 * a saved app:// URL would be dead the next time the vault opened.
+	 */
+	backgroundImage?: string;
+	/** CSS background-size: cover, contain, auto, or explicit dimensions. */
+	backgroundSize?: string;
+	/** CSS background-position: center, top left, "50% 20%". */
+	backgroundPosition?: string;
+	/** CSS background-repeat. */
+	backgroundRepeat?: string;
+	/**
+	 * 0–100. Lays a flat wash over the background image so text on top stays legible.
+	 * Rendered as a gradient layer above the image rather than as opacity, which would
+	 * fade the block's text along with it.
+	 */
+	backgroundDim?: number;
+	/** Which way the wash goes. Dark suits dark themes, light suits light ones. */
+	backgroundDimTone?: "dark" | "light";
+	/**
+	 * `image` blocks only. The picture is a real element in the content layer, so it
+	 * always paints above the block's background image rather than replacing it.
+	 */
+	imageWidth?: string;
+	imageHeight?: string;
+	/** CSS object-fit: how the picture fills the space when given a fixed height. */
+	imageFit?: string;
+	/** CSS object-position: which part survives when object-fit crops. */
+	imagePosition?: string;
+	/** Horizontal placement of the picture within its block. */
+	imageAlign?: "left" | "center" | "right";
 	/** Multi-column text flow inside a single block (magazine layouts). */
 	textColumns?: number;
 }

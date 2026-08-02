@@ -26,7 +26,7 @@ frontmatter degrade gracefully instead of breaking.
 Layouts are CSS Grid. Column and row tracks are written directly, which means
 fixed and dynamic sizing in the same layout:
 
-| Track | Behaviour |
+| Track | Behavior |
 |---|---|
 | `1fr`, `2fr` | Dynamic — shares leftover space |
 | `240px`, `18rem` | Fixed |
@@ -40,7 +40,15 @@ into newspaper-style columns.
 
 Layouts export as JSON with their styling embedded and their nested dependencies
 bundled, so an exported layout arrives in another vault fully styled and intact.
-Import detects id collisions, renames, and rewrites internal references.
+Export one layout at a time, or every layout in the vault as a single package.
+
+Import merges rather than replaces. A layout you already have, unchanged, is skipped,
+so re-importing your own backup is a no-op. One whose id collides but whose content
+differs is kept under a new id and every nested reference is rewritten to match —
+importing never silently overwrites a layout you have edited.
+
+Presets and editor preferences travel separately, as a **config** file: same copy and
+paste flow, kept apart so "my setup" and "this design" can move independently.
 
 ## Usage
 
@@ -57,6 +65,21 @@ blocks:
 
 Then open the editor via the ribbon icon or the **Open layout editor** command to
 build and style layouts visually.
+
+### Block names
+
+Each key under `blocks:` is a block's **Name**, set in the editor's inspector and
+shown beside every block in the tree. Names are slugged as you type, so they are
+always safe to use unquoted in YAML, and no two blocks in a layout can share one.
+
+Renaming a block changes the key notes must use. When you **save** the layout,
+Layout Forge scans the vault for notes bound to it that still use the old name and
+offers to update them, listing exactly which notes it would touch. Declining leaves
+every note untouched — they fall back to the block's placeholder, so nothing breaks
+visibly, but the free-typed text stops appearing until the key is updated.
+
+The scan runs at save, not at rename, because the editor works on a copy: renaming
+a block and then discarding the edit must not have rewritten your notes in between.
 
 > **Live Preview note:** Obsidian shows the raw source of whichever block contains
 > the cursor. A `layout-forge` fence on line 1 of a note will therefore appear
