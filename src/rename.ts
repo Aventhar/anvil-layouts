@@ -7,7 +7,7 @@
  * itself is touched; everything else on the line survives byte for byte.
  */
 
-import { App, Modal, Setting, TFile } from "obsidian";
+import { App, TFile } from "obsidian";
 import { FENCE_HINT, Fence, findFences, indentOf, layoutIdOf, unquote } from "./fences";
 
 export interface RenameHit {
@@ -135,63 +135,4 @@ export async function applyRenames(
 	}
 
 	return { notes, keys };
-}
-
-/** How many notes to name before collapsing the rest into a count. */
-const LISTED = 12;
-
-/** Asks before touching the vault. Declining leaves every note exactly as it was. */
-export class RenamePropagationModal extends Modal {
-	constructor(
-		app: App,
-		private hits: RenameHit[],
-		private renames: Map<string, string>,
-		private onConfirm: () => Promise<void>
-	) {
-		super(app);
-	}
-
-	onOpen(): void {
-		const keys = this.hits.reduce((sum, hit) => sum + hit.count, 0);
-		const noteWord = this.hits.length === 1 ? "note" : "notes";
-
-		this.titleEl.setText(`Update ${this.hits.length} ${noteWord}?`);
-
-		this.contentEl.createEl("p", {
-			text:
-				`${keys} block key${keys === 1 ? "" : "s"} in ${this.hits.length} ${noteWord} ` +
-				`still use${this.hits.length === 1 ? "s" : ""} the old name. Left alone, ` +
-				`the free-typed text in ${this.hits.length === 1 ? "it" : "them"} stops showing.`,
-		});
-
-		const list = this.contentEl.createEl("ul", { cls: "lf-rename-list" });
-		for (const [from, to] of this.renames) {
-			list.createEl("li").createEl("code", { text: `${from} → ${to}` });
-		}
-
-		this.contentEl.createEl("p", { cls: "lf-rename-files-title", text: "Notes affected:" });
-		const files = this.contentEl.createEl("ul", { cls: "lf-rename-list" });
-		for (const hit of this.hits.slice(0, LISTED)) {
-			files.createEl("li", { text: `${hit.file.path} (${hit.count})` });
-		}
-		if (this.hits.length > LISTED) {
-			files.createEl("li", { text: `…and ${this.hits.length - LISTED} more` });
-		}
-
-		new Setting(this.contentEl)
-			.addButton((btn) => btn.setButtonText("Leave unchanged").onClick(() => this.close()))
-			.addButton((btn) =>
-				btn
-					.setButtonText("Update notes")
-					.setCta()
-					.onClick(async () => {
-						this.close();
-						await this.onConfirm();
-					})
-			);
-	}
-
-	onClose(): void {
-		this.contentEl.empty();
-	}
 }

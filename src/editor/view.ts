@@ -9,11 +9,15 @@ import {
 } from "obsidian";
 import type LayoutForgePlugin from "../../main";
 import { LayoutRenderChild } from "../renderer";
+import { rewriteBlockKeys } from "../rename";
+import { rewritePropertyComment } from "../bindings";
 import {
-	RenamePropagationModal,
-	applyRenames,
-	findAffectedNotes,
-} from "../rename";
+	NoteUpdateModal,
+	Rewrite,
+	applyNoteUpdates,
+	findNoteUpdates,
+} from "../note-sync";
+import { blockListPlan, syncBlockList } from "../reorder";
 import { addPreset, removePreset } from "../presets";
 import { Block, BlockType, InstanceSpec, LayoutTemplate } from "../types";
 import { ChooseLayoutModal } from "./choose-layout";
@@ -127,7 +131,11 @@ export class LayoutEditorView extends ItemView {
 		// clicked — focus falls back to <body>, and a listener bound to this view's own
 		// element would never see the keypress. Gating on this being the active view
 		// keeps it from reaching notes or a second editor tab.
-		this.registerDomEvent(document, "keydown", (evt) => {
+		//
+		// Bound to this view's own document, not the global one: in a popout window the
+		// editor's DOM belongs to a different document entirely, and a listener on the
+		// main window's document would never see a key pressed in the popout.
+		this.registerDomEvent(root.doc, "keydown", (evt) => {
 			if (this.app.workspace.getActiveViewOfType(LayoutEditorView) !== this) return;
 			this.handleShortcut(evt);
 		});
@@ -146,14 +154,21 @@ export class LayoutEditorView extends ItemView {
 		const ids = await this.plugin.activeNoteLayouts();
 
 		if (ids.length === 0) {
-			this.loadTemplate(this.plugin.allTemplates()[0]?.id ?? null);
+			// Nothing to take a cue from — no note, or a note that uses no layout — so
+			// the picker starts empty. Opening on whichever layout happens to sort first
+			// suggests it is the one you meant, and invites editing it by accident.
+			this.loadTemplate(null);
 			return;
 		}
 
-		// Open the first immediately so the editor is never empty, then offer the rest.
-		// Dismissing the dialog therefore leaves a sensible layout loaded, not nothing.
-		this.loadTemplate(ids[0]);
-		if (ids.length === 1) return;
+		if (ids.length === 1) {
+			this.loadTemplate(ids[0]);
+			return;
+		}
+
+		// More than one: ask rather than guess. The editor waits on the empty picker
+		// until the question is answered, so nothing is loaded that was not chosen.
+		this.loadTemplate(null);
 
 		const options = ids
 			.map((id) => this.plugin.get(id))
@@ -197,7 +212,7 @@ export class LayoutEditorView extends ItemView {
 			dd.addOption("", "(choose a layout)");
 			for (const t of this.plugin.allTemplates()) dd.addOption(t.id, t.name);
 			dd.setValue(this.draft?.id ?? "").onChange((v) => {
-				if (this.dirty && !confirm("Discard unsaved changes to this layout?")) {
+				if (this.dirty && !this.confirm("Discard unsaved changes to this layout?")) {
 					this.renderHeader();
 					return;
 				}
@@ -314,8 +329,9 @@ export class LayoutEditorView extends ItemView {
 	private handlePreviewClick(evt: MouseEvent): void {
 		if (!this.draft) return;
 
-		// Finishing a drag-select of text should not also move the selection.
-		const selection = window.getSelection();
+		// Finishing a drag-select of text should not also move the selection. Read from
+		// this view's window, which in a popout is not the global one.
+		const selection = this.contentEl.win.getSelection();
 		if (selection && !selection.isCollapsed && selection.toString().length > 0) return;
 
 		const target = evt.target as HTMLElement | null;
@@ -360,7 +376,7 @@ export class LayoutEditorView extends ItemView {
 		if (!saved) return;
 
 		if (
-			!confirm(
+			!this.confirm(
 				`Discard changes to "${this.draft.name}" and go back to the last saved version?`
 			)
 		) {
@@ -380,6 +396,17 @@ export class LayoutEditorView extends ItemView {
 		}
 
 		new Notice(`Reverted to the last saved "${saved.name}".`);
+	}
+
+	/**
+	 * Confirms in this view's own window.
+	 *
+	 * A bare confirm() belongs to the main window, so in a popout the dialog opens over
+	 * there and drags focus out of the editor — which looks like the editor losing
+	 * focus for no reason.
+	 */
+	private confirm(message: string): boolean {
+		return this.contentEl.win.confirm(message);
 	}
 
 	private markDirty(): void {
@@ -491,7 +518,7 @@ export class LayoutEditorView extends ItemView {
 	 * addressable — otherwise the next Cmd+Z would be aimed at nothing in particular.
 	 */
 	private reclaimFocus(): void {
-		if (this.contentEl.contains(document.activeElement)) return;
+		if (this.contentEl.contains(this.contentEl.doc.activeElement)) return;
 		this.contentEl.focus({ preventScroll: true });
 	}
 
@@ -769,7 +796,7 @@ export class LayoutEditorView extends ItemView {
 		// Open notes redraw themselves rather than waiting to be reopened.
 		this.plugin.notifyTemplateChanged(copy.id);
 
-		await this.propagateRenames(copy.id);
+		await this.syncNotes(copy);
 	}
 
 	/**
@@ -788,23 +815,85 @@ export class LayoutEditorView extends ItemView {
 		else this.pendingRenames.set(origin, newId);
 	}
 
-	/** Offers to update notes referencing block names that changed since the last save. */
-	private async propagateRenames(layoutId: string): Promise<void> {
+	/**
+	 * Brings notes back into step with the layout just saved.
+	 *
+	 * All three changes are found in one pass and applied together: they touch the
+	 * same fences, and asking three times for one save is a gauntlet rather than a
+	 * safeguard. Renames go first because they change what a note must say; the
+	 * comment and the ordering only change how it reads.
+	 */
+	private async syncNotes(template: LayoutTemplate): Promise<void> {
 		const renames = new Map(this.pendingRenames);
 		this.pendingRenames.clear();
-		if (renames.size === 0) return;
 
-		const hits = await findAffectedNotes(this.app, layoutId, renames);
+		const plan = blockListPlan(template);
+		const counts = { renames: 0, comment: 0, list: 0 };
+
+		const rewrite: Rewrite = (content: string) => {
+			const keys = rewriteBlockKeys(content, template.id, renames);
+			// The old header comment is superseded by the per-block lines, so it goes.
+			const noted = rewritePropertyComment(keys.text, template.id, []);
+			const listed = syncBlockList(noted.text, template.id, plan);
+
+			counts.renames += keys.count;
+			counts.comment += noted.count;
+			counts.list += listed.count;
+
+			return { text: listed.text, count: keys.count + noted.count + listed.count };
+		};
+
+		const hits = await findNoteUpdates(this.app, rewrite);
 		if (hits.length === 0) return;
 
-		new RenamePropagationModal(this.app, hits, renames, async () => {
-			const { notes, keys } = await applyRenames(this.app, hits, layoutId, renames);
-			new Notice(
-				`Updated ${keys} block key${keys === 1 ? "" : "s"} in ${notes} note${
-					notes === 1 ? "" : "s"
-				}.`
+		const summary: string[] = [];
+		if (counts.renames > 0) {
+			summary.push(
+				`Block names: ${Array.from(renames)
+					.map(([from, to]) => `${from} → ${to}`)
+					.join(", ")}`
 			);
-		}).open();
+		}
+		if (counts.list > 0) {
+			summary.push("The block list: order, and which blocks read a property");
+		}
+		if (counts.comment > 0) summary.push("The old property comment, now replaced");
+
+		const apply = async (): Promise<void> => {
+			const updated = await applyNoteUpdates(this.app, hits, rewrite);
+			new Notice(`Updated ${updated} note${updated === 1 ? "" : "s"}.`);
+		};
+
+		if (this.plugin.data.autoUpdateNotes) {
+			await apply();
+			return;
+		}
+
+		await new Promise<void>((done) => {
+			new NoteUpdateModal(
+				this.app,
+				hits,
+				{
+					title: (count: number, noteWord: string) =>
+						`Update ${count} ${noteWord} that use this layout?`,
+					body: (count: number, noteWord: string) =>
+						`Saving changed things ${
+							count === 1 ? "that note" : `those ${noteWord}`
+						} refers to. Block names have to match or the note's own text stops ` +
+						"showing; the rest is how the note reads, not how it renders.",
+					summary,
+					confirm: `Update ${hits.length} note${hits.length === 1 ? "" : "s"}`,
+				},
+				async (always: boolean) => {
+					if (always) {
+						this.plugin.data.autoUpdateNotes = true;
+						await this.plugin.save();
+					}
+					await apply();
+				},
+				done
+			).open();
+		});
 	}
 }
 

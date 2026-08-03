@@ -580,7 +580,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		else if (style.maxHeight) s.overflow = "auto";
 		if (style.textColumns && style.textColumns > 1) {
 			s.columnCount = String(style.textColumns);
-			s.columnGap = "1.5rem";
+			s.columnGap = "24px";
 		}
 	}
 

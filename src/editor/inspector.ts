@@ -90,7 +90,7 @@ function field(
 			io
 		);
 	}
-	if (state?.isSet()) markModified(ctx, setting, name, state);
+	addResetIcon(ctx, setting, name, state);
 	return setting;
 }
 
@@ -99,23 +99,40 @@ function field(
  *
  * With forty fields on a block, "what have I actually changed here?" is otherwise
  * unanswerable without comparing against a fresh block by eye.
+ *
+ * The icon is rendered on every field, inert where there is nothing to undo, so the
+ * icons line up in a column down the panel instead of appearing and disappearing.
  */
-function markModified(
+function addResetIcon(
 	ctx: InspectorContext,
 	setting: Setting,
 	name: string,
-	state: FieldState
+	state?: FieldState
 ): void {
-	setting.nameEl.addClass("lf-modified");
-
 	const reset = setting.nameEl.createSpan({
 		cls: "lf-reset",
-		attr: { role: "button", tabindex: "0", "aria-label": `Reset ${name}` },
+		attr: { role: "button", tabindex: "0" },
 	});
 	setIcon(reset, "rotate-ccw");
-	setTooltip(reset, `Reset ${name} to its default`, { delay: 250 });
+
+	// Re-read rather than captured: typing into a field deliberately does not rebuild
+	// the panel — that would destroy the box being typed in — so the marker has to be
+	// able to catch up on its own.
+	const sync = (): void => {
+		const active = state?.isSet() === true;
+		setting.nameEl.toggleClass("lf-modified", active);
+		reset.toggleClass("lf-reset-inert", !active);
+		reset.setAttr("aria-label", active ? `Reset ${name}` : `${name} is at its default`);
+		setTooltip(
+			reset,
+			active ? `Reset ${name} to its default` : `${name} is at its default`,
+			{ delay: 250 }
+		);
+	};
 
 	const clear = (evt: Event): void => {
+		// Inert while the field is already at its default.
+		if (state?.isSet() !== true) return;
 		evt.preventDefault();
 		evt.stopPropagation();
 		state.clear();
@@ -126,6 +143,19 @@ function markModified(
 	reset.addEventListener("keydown", (evt) => {
 		if (evt.key === "Enter" || evt.key === " ") clear(evt);
 	});
+
+	sync();
+	FIELD_SYNC.set(setting, sync);
+}
+
+/**
+ * Lets a field refresh its own modified marker after an edit that does not rebuild
+ * the panel.
+ */
+const FIELD_SYNC = new WeakMap<Setting, () => void>();
+
+function syncField(setting: Setting): void {
+	FIELD_SYNC.get(setting)?.();
 }
 
 /**
@@ -162,6 +192,7 @@ function colorField(
 			.onChange((v) => {
 				write(v.trim() || undefined);
 				paint();
+				syncField(setting);
 				ctx.onChange();
 			})
 	);
@@ -206,13 +237,17 @@ function choiceField(
 	write: (value: string | undefined) => void,
 	desc?: string
 ): void {
-	field(el, ctx, key, name, desc, {
+	// No presets: the options ARE the list, so a saved one would only repeat it.
+	const setting = field(el, ctx, key, name, desc, {
 		isSet: () => read() !== undefined,
 		clear: () => write(undefined),
-	}).addDropdown((dd) => {
+	});
+
+	setting.addDropdown((dd) => {
 		for (const [value, label] of options) dd.addOption(value, label);
 		dd.setValue(read() ?? "").onChange((v) => {
 			write(v || undefined);
+			syncField(setting);
 			ctx.onChange();
 		});
 	});
@@ -223,47 +258,48 @@ function choiceField(
  * obvious answers but an open set of valid ones. The text box stays authoritative —
  * choosing a preset just types into it — so nothing becomes unreachable.
  */
-function presetField(
+/**
+ * A text field whose value can also be chosen from the presets menu on its name.
+ *
+ * There is no inline presets dropdown: with presets on every text-entry field, forty
+ * dropdowns would crowd the panel, and the bookmark icon already carries them.
+ */
+function valueField(
 	el: HTMLElement,
 	ctx: InspectorContext,
 	key: HelpKey,
 	name: string,
 	placeholder: string,
-	presets: Array<[string, string]>,
 	read: () => string | undefined,
 	write: (value: string | undefined) => void,
-	desc?: string,
-	redraw?: { tree?: boolean }
+	opts: { desc?: string; redraw?: { tree?: boolean }; assumePx?: boolean } = {}
 ): void {
+	const normalize = (v: string): string => (opts.assumePx ? assumePixels(v) : v.trim());
+
 	const setting = field(
 		el,
 		ctx,
 		key,
 		name,
-		desc,
+		opts.desc,
 		{ isSet: () => read() !== undefined, clear: () => write(undefined) },
 		{ read, write: (v) => write(v) }
 	);
 
-	setting.addText((t) =>
+	setting.addText((t) => {
 		t
 			.setPlaceholder(placeholder)
 			.setValue(read() ?? "")
 			.onChange((v) => {
-				write(v.trim() || undefined);
-				ctx.onChange(redraw);
-			})
-	);
+				write(normalize(v) || undefined);
+				syncField(setting);
+				ctx.onChange(opts.redraw);
+			});
 
-	setting.addDropdown((dd) => {
-		dd.addOption("", "Presets…");
-		for (const [value, label] of presets) dd.addOption(value, label);
-		dd.setValue("").onChange((v) => {
-			if (!v) return;
-			write(v);
-			// Rebuilds so the text box shows what was chosen, and resets this dropdown
-			// back to its "Presets…" label rather than leaving a stale selection.
-			ctx.onChange({ ...redraw, fields: true });
+		if (!opts.assumePx) return;
+		// Shows the unit that was assumed, once the box is done being typed in.
+		t.inputEl.addEventListener("blur", () => {
+			t.inputEl.value = assumePixels(t.inputEl.value);
 		});
 	});
 }
@@ -282,7 +318,9 @@ function partsField(
 	read: () => string[],
 	write: (values: string[]) => void,
 	desc?: string,
-	io?: PresetIO
+	io?: PresetIO,
+	/** Shown greyed in an empty box: what that side falls back to when left blank. */
+	placeholder = "0"
 ): void {
 	const setting = field(
 		el,
@@ -305,13 +343,14 @@ function partsField(
 		const cell = setting.controlEl.createDiv({ cls: "lf-parts-cell" });
 		const input = cell.createEl("input", {
 			cls: "lf-parts-input",
-			attr: { type: "text", "aria-label": `${name} ${caption}`, placeholder: "—" },
+			attr: { type: "text", "aria-label": `${name} ${caption}`, placeholder },
 		});
 		input.value = values[i] ?? "";
 		// Per keystroke, like every other text field here — never a re-render, or the
 		// box being typed into would be destroyed mid-word.
 		input.addEventListener("input", () => {
 			write(inputs.map((box) => assumePixels(box.value)));
+			syncField(setting);
 			ctx.onChange();
 		});
 		// Show the unit that was assumed, once the box is done being typed in.
@@ -365,7 +404,19 @@ export function renderInspector(
 		});
 
 	if (block.type === "heading") {
-		field(el, ctx, "headingLevel", "Heading level").addDropdown((dd) => {
+		field(
+			el,
+			ctx,
+			"headingLevel",
+			"Heading level",
+			undefined,
+			{
+				isSet: () => block.level !== undefined && block.level !== 2,
+				clear: () => {
+					delete block.level;
+				},
+			}
+		).addDropdown((dd) => {
 			for (let i = 1; i <= 6; i++) dd.addOption(String(i), `H${i}`);
 			dd.setValue(String(block.level ?? 2)).onChange((v) => {
 				block.level = Number(v);
@@ -444,39 +495,37 @@ function renderLayoutSection(el: HTMLElement, block: Block, ctx: InspectorContex
 
 	new Setting(el).setName("Grid").setHeading();
 
-	presetField(
+	valueField(
 		el,
 		ctx,
 		"columns",
 		"Columns",
 		"2fr, 240px",
-		[
-			["1fr", "One column"],
-			["1fr, 1fr", "Two equal columns"],
-			["2fr, 1fr", "Wide, then narrow"],
-			["minmax(0, 2fr), minmax(200px, 1fr)", "Main + sidebar"],
-			["minmax(200px, 1fr), minmax(0, 2fr)", "Sidebar + main"],
-			["1fr, 1fr, 1fr", "Three equal columns"],
-		],
 		() => (layout.columns ?? []).join(", ") || undefined,
 		(v) => {
 			layout.columns = splitTracks(v ?? "");
 		},
-		undefined,
-		{ tree: true }
+		// A bare number here would mean pixels, but a track list almost always wants fr.
+		{ redraw: { tree: true }, assumePx: false }
 	);
 
 
-	field(el, ctx, "rows", "Rows", "Usually leave empty so rows size to their content.").addText(
-		(t) =>
-			t
-				.setPlaceholder("auto, 300px")
-				.setValue((layout.rows ?? []).join(", "))
-				.onChange((v) => {
-					layout.rows = splitTracks(v);
-					ctx.onChange();
-				})
-		);
+	valueField(
+		el,
+		ctx,
+		"rows",
+		"Rows",
+		"auto, 300px",
+		() => (layout.rows ?? []).join(", ") || undefined,
+		(v) => {
+			layout.rows = splitTracks(v ?? "");
+		},
+		{
+			desc: "Usually leave empty so rows size to their content.",
+			// Like Columns: a bare number in a track list is not a pixel value.
+			assumePx: false,
+		}
+	);
 
 	partsField(
 		el,
@@ -494,25 +543,27 @@ function renderLayoutSection(el: HTMLElement, block: Block, ctx: InspectorContex
 			write: (v) => {
 				layout.gap = v;
 			},
-		}
+		},
+		"16"
 	);
 
-	field(
+	choiceField(
 		el,
 		ctx,
 		"align",
 		"Vertical alignment",
+		[
+			["", "Stretch (default)"],
+			["start", "Top"],
+			["center", "Middle"],
+			["end", "Bottom"],
+		],
+		() => layout.align,
+		(v) => {
+			layout.align = v;
+		},
 		"How blocks sit inside their row when the row is taller than they are."
-	).addDropdown((dd) => {
-			dd.addOption("", "Stretch (default)");
-			dd.addOption("start", "Top");
-			dd.addOption("center", "Middle");
-			dd.addOption("end", "Bottom");
-			dd.setValue(layout.align ?? "").onChange((v) => {
-				layout.align = v || undefined;
-				ctx.onChange();
-			});
-		});
+	);
 }
 
 function renderTemplateRefSection(
@@ -527,7 +578,13 @@ function renderTemplateRefSection(
 		ctx,
 		"templateRef",
 		"Layout to nest",
-		"This layout is excluded from the list — a layout cannot contain itself."
+		"This layout is excluded from the list — a layout cannot contain itself.",
+		{
+			isSet: () => content.templateId !== undefined,
+			clear: () => {
+				delete content.templateId;
+			},
+		}
 	).addDropdown((dd) => {
 			dd.addOption("", "(choose a layout)");
 			for (const t of ctx.templates) {
@@ -570,38 +627,54 @@ function renderImageContentSection(
 	});
 
 	if (content.source === "property") {
-		field(
+		valueField(
 			el,
 			ctx,
 			"imageProperty",
 			"Property name",
-			"A frontmatter key holding a path or a wikilink, e.g. cover."
-		).addText((t) =>
-			t
-				.setPlaceholder("cover")
-				.setValue(content.property ?? "")
-				.onChange((v) => {
-					content.property = v || undefined;
-					ctx.onChange({ tree: true });
-				})
+			"cover",
+			() => content.property,
+			(v) => {
+				content.property = v;
+			},
+			{
+				desc: "A frontmatter key holding a path or a wikilink, e.g. cover.",
+				assumePx: false,
+				redraw: { tree: true },
+			}
 		);
 	}
 
-	field(
+	const fileSetting = field(
 		el,
 		ctx,
 		"imageFile",
 		content.source === "property" ? "Fallback image" : "Image",
 		content.source === "property"
 			? "Used when the property is missing. Leave empty for none."
-			: "A vault image, or an external https:// URL."
-	)
+			: "A vault image, or an external https:// URL.",
+		{
+			isSet: () => content.value !== undefined,
+			clear: () => {
+				delete content.value;
+			},
+		},
+		{
+			read: () => content.value,
+			write: (v) => {
+				content.value = v;
+			},
+		}
+	);
+
+	fileSetting
 		.addText((t) =>
 			t
 				.setPlaceholder("Attachments/cover.jpg")
 				.setValue(content.value ?? "")
 				.onChange((v) => {
 					content.value = v.trim() || undefined;
+					syncField(fileSetting);
 					ctx.onChange();
 				})
 		)
@@ -617,50 +690,49 @@ function renderImageContentSection(
 				})
 		);
 
-	field(
+	valueField(
 		el,
 		ctx,
 		"alt",
 		"Alt text",
-		"Describes the picture for screen readers, and shows if the file is missing."
-	).addText((t) =>
-		t
-			.setValue(content.alt ?? "")
-			.onChange((v) => {
-				content.alt = v || undefined;
-				ctx.onChange();
-			})
+		"",
+		() => content.alt,
+		(v) => {
+			content.alt = v;
+		},
+		{
+			desc: "Describes the picture for screen readers, and shows if the file is missing.",
+			assumePx: false,
+		}
 	);
 
-	field(
+	valueField(
 		el,
 		ctx,
 		"label",
 		"Label",
-		"Optional markdown shown above the picture — a caption or field name."
-	).addText((t) =>
-		t
-			.setPlaceholder("**Cover**")
-			.setValue(content.label ?? "")
-			.onChange((v) => {
-				content.label = v.trim() || undefined;
-				ctx.onChange();
-			})
+		"**Cover**",
+		() => content.label,
+		(v) => {
+			content.label = v;
+		},
+		{
+			desc: "Optional markdown shown above the picture — a caption or field name.",
+			assumePx: false,
+		}
 	);
 
-	field(
+	valueField(
 		el,
 		ctx,
 		"placeholder",
 		"Placeholder",
-		"Grayed hint shown while no image is set."
-	).addText((t) =>
-		t
-			.setValue(content.placeholder ?? "")
-			.onChange((v) => {
-				content.placeholder = v || undefined;
-				ctx.onChange();
-			})
+		"Pick an image…",
+		() => content.placeholder,
+		(v) => {
+			content.placeholder = v;
+		},
+		{ desc: "Grayed hint shown while no image is set.", assumePx: false }
 	);
 }
 
@@ -669,6 +741,7 @@ function renderContentSection(el: HTMLElement, block: Block, ctx: InspectorConte
 
 	new Setting(el).setName("Content").setHeading();
 
+	// Source is always set to something, so it carries no modified marker.
 	field(
 		el,
 		ctx,
@@ -676,80 +749,85 @@ function renderContentSection(el: HTMLElement, block: Block, ctx: InspectorConte
 		"Comes from",
 		"Free text is always available. Binding to a property is optional."
 	).addDropdown((dd) => {
-			for (const [value, label] of Object.entries(CONTENT_SOURCES)) dd.addOption(value, label);
-			dd.setValue(content.source === "template" ? "literal" : content.source).onChange(
-				(v) => {
-					content.source = v as ContentSource;
-					ctx.onChange({ tree: true, fields: true });
-				}
-			);
+		for (const [value, label] of Object.entries(CONTENT_SOURCES)) dd.addOption(value, label);
+		dd.setValue(content.source === "template" ? "literal" : content.source).onChange((v) => {
+			content.source = v as ContentSource;
+			ctx.onChange({ tree: true, fields: true });
 		});
+	});
 
-	field(
+	valueField(
 		el,
 		ctx,
 		"label",
 		"Label",
-		"Optional prefix before the content, written as markdown — Name is plain, " +
-			"**Name** is bold, ***Name*** bold italic. Hidden when the block resolves " +
-			"to nothing."
-	).addText((t) =>
-			t
-				.setPlaceholder("**Name**")
-				.setValue(content.label ?? "")
-				.onChange((v) => {
-					content.label = v.trim() || undefined;
-					ctx.onChange();
-				})
-		);
+		"**Name**",
+		() => content.label,
+		(v) => {
+			content.label = v;
+		},
+		{
+			desc:
+				"Optional prefix before the content, written as markdown — Name is plain, " +
+				"**Name** is bold, ***Name*** bold italic. Hidden when the block resolves " +
+				"to nothing.",
+			assumePx: false,
+		}
+	);
 
 	if (content.source === "property") {
-		field(
+		valueField(
 			el,
 			ctx,
 			"property",
 			"Property name",
-			"The frontmatter key, e.g. title or ingredients. Lists render as lists."
-		).addText((t) =>
-				t
-					.setPlaceholder("title")
-					.setValue(content.property ?? "")
-					.onChange((v) => {
-						content.property = v || undefined;
-						ctx.onChange({ tree: true });
-					})
-			);
+			"title",
+			() => content.property,
+			(v) => {
+				content.property = v;
+			},
+			{
+				desc: "The frontmatter key, e.g. title or ingredients. Lists render as lists.",
+				assumePx: false,
+				redraw: { tree: true },
+			}
+		);
 	}
 
 	if (content.source === "section") {
-		field(
+		valueField(
 			el,
 			ctx,
 			"section",
 			"Heading",
-			"Pulls everything under this heading from the note body. Other plugins' code " +
-				"blocks work here."
-		).addText((t) =>
-				t
-					.setPlaceholder("Method")
-					.setValue(content.heading ?? "")
-					.onChange((v) => {
-						content.heading = v || undefined;
-						ctx.onChange({ tree: true });
-					})
-			);
+			"Method",
+			() => content.heading,
+			(v) => {
+				content.heading = v;
+			},
+			{
+				desc:
+					"Pulls everything under this heading from the note body. Other plugins' " +
+					"code blocks work here.",
+				assumePx: false,
+				redraw: { tree: true },
+			}
+		);
 	}
 
 	if (content.source === "embed") {
-		field(el, ctx, "embed", "Note or block to embed").addText((t) =>
-				t
-					.setPlaceholder("Some Note#Heading")
-					.setValue(content.target ?? "")
-					.onChange((v) => {
-						content.target = v || undefined;
-						ctx.onChange({ tree: true });
-					})
-			);
+		valueField(
+			el,
+			ctx,
+			"embed",
+			"Note or block to embed",
+			"Some Note#Heading",
+			() => content.target,
+			(v) => {
+				content.target = v;
+			},
+			{ assumePx: false, redraw: { tree: true } }
+		);
 	}
 
 	if (content.source !== "literal") {
@@ -758,60 +836,90 @@ function renderContentSection(el: HTMLElement, block: Block, ctx: InspectorConte
 			ctx,
 			"fallback",
 			"If empty, fall back to",
-			"Keeps notes with incomplete data looking intentional rather than broken."
+			"Keeps notes with incomplete data looking intentional rather than broken.",
+			{
+				isSet: () => content.fallback !== undefined,
+				clear: () => {
+					delete content.fallback;
+				},
+			}
 		).addDropdown((dd) => {
-				dd.addOption("literal", "Free text typed in the note");
-				dd.addOption("__custom", "A fixed message");
-				dd.addOption("", "Nothing");
-				dd.setValue(
-					content.fallback === undefined
-						? ""
-						: content.fallback === "literal"
-						? "literal"
-						: "__custom"
-				).onChange((v) => {
-					content.fallback = v === "__custom" ? "_Not set_" : v === "" ? undefined : v;
-					// Choosing "a fixed message" reveals the text field below it.
-					ctx.onChange({ fields: true });
-				});
+			dd.addOption("literal", "Free text typed in the note");
+			dd.addOption("__custom", "A fixed message");
+			dd.addOption("", "Nothing");
+			dd.setValue(
+				content.fallback === undefined
+					? ""
+					: content.fallback === "literal"
+					? "literal"
+					: "__custom"
+			).onChange((v) => {
+				content.fallback = v === "__custom" ? "_Not set_" : v === "" ? undefined : v;
+				// Choosing "a fixed message" reveals the text field below it.
+				ctx.onChange({ fields: true });
 			});
+		});
 
 		if (content.fallback !== undefined && content.fallback !== "literal") {
-			field(el, ctx, "fallbackText", "Fallback text").addText((t) =>
-				t.setValue(content.fallback ?? "").onChange((v) => {
+			valueField(
+				el,
+				ctx,
+				"fallbackText",
+				"Fallback text",
+				"_Not set_",
+				() => content.fallback,
+				(v) => {
 					content.fallback = v;
-					ctx.onChange();
-				})
+				},
+				{ assumePx: false }
 			);
 		}
 	}
 
-	field(
+	const defaultSetting = field(
 		el,
 		ctx,
 		"defaultText",
 		"Default text",
-		"Shown until the note supplies its own. Leave empty for none."
-	).addTextArea((t) => {
-			t.inputEl.rows = 4;
-			t.setValue(content.value ?? "").onChange((v) => {
-				content.value = v || undefined;
-				ctx.onChange();
-			});
-		});
+		"Shown until the note supplies its own. Leave empty for none.",
+		{
+			isSet: () => content.value !== undefined,
+			clear: () => {
+				delete content.value;
+			},
+		},
+		{
+			read: () => content.value,
+			write: (v) => {
+				content.value = v;
+			},
+		}
+	);
 
-	field(
+	defaultSetting.addTextArea((t) => {
+		t.inputEl.rows = 4;
+		t.setValue(content.value ?? "").onChange((v) => {
+			content.value = v || undefined;
+			syncField(defaultSetting);
+			ctx.onChange();
+		});
+	});
+
+	valueField(
 		el,
 		ctx,
 		"placeholder",
 		"Placeholder",
-		"Grayed hint shown in an empty block while authoring."
-	).addText((t) =>
-			t.setValue(content.placeholder ?? "").onChange((v) => {
-				content.placeholder = v || undefined;
-				ctx.onChange();
-			})
-		);
+		"Headline / hero image…",
+		() => content.placeholder,
+		(v) => {
+			content.placeholder = v;
+		},
+		{
+			desc: "Grayed hint shown in an empty block while authoring.",
+			assumePx: false,
+		}
+	);
 }
 
 /**
@@ -836,7 +944,19 @@ function renderPlacementSection(
 
 	const CUSTOM = "__custom";
 
-	field(el, ctx, "placementCol", "Column").addDropdown((dd) => {
+	field(
+		el,
+		ctx,
+		"placementCol",
+		"Column",
+		undefined,
+		{
+			isSet: () => placement.col !== undefined,
+			clear: () => {
+				delete placement.col;
+			},
+		}
+	).addDropdown((dd) => {
 		dd.addOption("", "Automatic — next free slot");
 		for (let i = 1; i <= columnCount; i++) {
 			dd.addOption(String(i), columnCount === 1 ? "The only column" : `Column ${i}`);
@@ -878,14 +998,17 @@ function renderPlacementSection(
 		});
 	}
 
-	field(el, ctx, "placementRow", "Row").addText((t) =>
-		t
-			.setPlaceholder("Automatic")
-			.setValue(placement.row ?? "")
-			.onChange((v) => {
-				placement.row = v || undefined;
-				ctx.onChange();
-			})
+	valueField(
+		el,
+		ctx,
+		"placementRow",
+		"Row",
+		"Automatic",
+		() => placement.row,
+		(v) => {
+			placement.row = v;
+		},
+		{ assumePx: false }
 	);
 }
 /**
@@ -907,6 +1030,7 @@ function renderStyleSection(el: HTMLElement, block: Block, ctx: InspectorContext
 }
 
 /** A text box over one CSS property. The help key doubles as the style key. */
+/** A text box over one CSS property. The help key doubles as the style key. */
 function styleTextField(
 	el: HTMLElement,
 	ctx: InspectorContext,
@@ -914,38 +1038,21 @@ function styleTextField(
 	name: string,
 	key: keyof BlockStyle & HelpKey,
 	placeholder: string,
-	desc?: string
+	desc?: string,
+	assumePx = true
 ): void {
-	field(
+	valueField(
 		el,
 		ctx,
 		key,
 		name,
-		desc,
-		{
-			isSet: () => style[key] !== undefined,
-			clear: () => {
-				delete style[key];
-			},
+		placeholder,
+		() => style[key] as string | undefined,
+		(v) => {
+			(style as Record<string, unknown>)[key] = v;
 		},
-		{
-			read: () => style[key] as string | undefined,
-			write: (v) => {
-				(style as Record<string, unknown>)[key] = v;
-			},
-		}
-	).addText((t) => {
-		t
-			.setPlaceholder(placeholder)
-			.setValue((style[key] as string) ?? "")
-			.onChange((v) => {
-				(style as Record<string, unknown>)[key] = assumePixels(v) || undefined;
-				ctx.onChange();
-			});
-		t.inputEl.addEventListener("blur", () => {
-			t.inputEl.value = assumePixels(t.inputEl.value);
-		});
-	});
+		{ desc, assumePx }
+	);
 }
 
 /** How the block's words look. */
@@ -981,23 +1088,18 @@ function renderTextFields(
 		"Colors the block's label only. Leave empty to match the text."
 	);
 
-	styleTextField(el, ctx, style, "Font size", "fontSize", "0.9em");
+	// Empty inherits the note's own size rather than defaulting to a number.
+	styleTextField(el, ctx, style, "Font size", "fontSize", "inherit");
 
-	presetField(
+	styleTextField(
 		el,
 		ctx,
-		"fontFamily",
+		style,
 		"Font family",
+		"fontFamily",
 		"var(--font-text)",
-		[
-			["var(--font-text)", "Reading font"],
-			["var(--font-monospace)", "Monospace"],
-			["var(--font-interface)", "Interface font"],
-		],
-		() => style.fontFamily,
-		(v) => {
-			style.fontFamily = v;
-		}
+		undefined,
+		false
 	);
 
 	choiceField(
@@ -1018,25 +1120,23 @@ function renderTextFields(
 		}
 	);
 
-	field(
+	choiceField(
 		el,
 		ctx,
 		"textColumns",
 		"Text columns",
-		"Flows text into newspaper-style columns inside this single block."
-	).addDropdown((dd) => {
-		const counts: Array<[string, string]> = [
+		[
 			["", "One"],
 			["2", "Two"],
 			["3", "Three"],
 			["4", "Four"],
-		];
-		for (const [value, label] of counts) dd.addOption(value, label);
-		dd.setValue(style.textColumns ? String(style.textColumns) : "").onChange((v) => {
+		],
+		() => (style.textColumns ? String(style.textColumns) : undefined),
+		(v) => {
 			style.textColumns = v ? Number(v) : undefined;
-			ctx.onChange();
-		});
-	});
+		},
+		"Flows text into newspaper-style columns inside this single block."
+	);
 }
 
 /** The block's own size and inner spacing, and what happens when content exceeds it. */
@@ -1078,16 +1178,22 @@ function renderBoxFields(
 	);
 
 	// Sits with Max height because it only matters once a height is capped.
-	field(el, ctx, "overflow", "Overflow").addDropdown((dd) => {
-		dd.addOption("", "Automatic");
-		dd.addOption("visible", "Show anyway");
-		dd.addOption("hidden", "Clip");
-		dd.addOption("auto", "Scroll");
-		dd.setValue(style.overflow ?? "").onChange((v) => {
-			style.overflow = (v || undefined) as BlockStyle["overflow"];
-			ctx.onChange();
-		});
-	});
+	choiceField(
+		el,
+		ctx,
+		"overflow",
+		"Overflow",
+		[
+			["", "Automatic"],
+			["visible", "Show anyway"],
+			["hidden", "Clip"],
+			["auto", "Scroll"],
+		],
+		() => style.overflow,
+		(v) => {
+			style.overflow = v as BlockStyle["overflow"];
+		}
+	);
 }
 
 /**
@@ -1108,13 +1214,19 @@ function renderBorderFields(
 		ctx.onChange();
 	};
 
-	field(
+	const widthSetting = field(
 		el,
 		ctx,
 		"borderWidth",
 		"Border width",
 		undefined,
-		undefined,
+		{
+			isSet: () => parts.width !== "",
+			clear: () => {
+				parts.width = "";
+				style.border = serializeBorder(parts);
+			},
+		},
 		{
 			read: () => parts.width || undefined,
 			write: (v) => {
@@ -1122,12 +1234,15 @@ function renderBorderFields(
 				style.border = serializeBorder(parts);
 			},
 		}
-	).addText((t) => {
+	);
+
+	widthSetting.addText((t) => {
 		t
 			.setPlaceholder("1px")
 			.setValue(parts.width)
 			.onChange((v) => {
 				parts.width = assumePixels(v);
+				syncField(widthSetting);
 				apply();
 			});
 		t.inputEl.addEventListener("blur", () => {
@@ -1135,20 +1250,24 @@ function renderBorderFields(
 		});
 	});
 
-	field(el, ctx, "borderStyle", "Border style").addDropdown((dd) => {
-		const styles: Array<[string, string]> = [
+	choiceField(
+		el,
+		ctx,
+		"borderStyle",
+		"Border style",
+		[
 			["", "None"],
 			["solid", "Solid"],
 			["dashed", "Dashed"],
 			["dotted", "Dotted"],
 			["double", "Double"],
-		];
-		for (const [value, label] of styles) dd.addOption(value, label);
-		dd.setValue(parts.style === "none" ? "" : parts.style).onChange((v) => {
-			parts.style = v;
-			apply();
-		});
-	});
+		],
+		() => (parts.style && parts.style !== "none" ? parts.style : undefined),
+		(v) => {
+			parts.style = v ?? "";
+			style.border = serializeBorder(parts);
+		}
+	);
 
 	colorField(
 		el,
@@ -1218,19 +1337,34 @@ function renderBackgroundImageFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	field(
+	const imageSetting = field(
 		el,
 		ctx,
 		"backgroundImage",
 		"Background image",
-		"A vault image, or an external https:// URL."
-	)
+		"A vault image, or an external https:// URL.",
+		{
+			isSet: () => style.backgroundImage !== undefined,
+			clear: () => {
+				delete style.backgroundImage;
+			},
+		},
+		{
+			read: () => style.backgroundImage,
+			write: (v) => {
+				style.backgroundImage = v;
+			},
+		}
+	);
+
+	imageSetting
 		.addText((t) =>
 			t
 				.setPlaceholder("Attachments/paper.jpg")
 				.setValue(style.backgroundImage ?? "")
 				.onChange((v) => {
 					style.backgroundImage = v.trim() || undefined;
+					syncField(imageSetting);
 					ctx.onChange();
 				})
 		)
@@ -1263,22 +1397,29 @@ function renderBackgroundImageFields(
 
 	if (!style.backgroundImage) return;
 
-	field(el, ctx, "backgroundSize", "Image size").addDropdown((dd) => {
-		const sizes: Array<[string, string]> = [
+	choiceField(
+		el,
+		ctx,
+		"backgroundSize",
+		"Image size",
+		[
 			["", "Original size"],
 			["cover", "Cover — fill the block, cropping the overflow"],
 			["contain", "Contain — fit entirely inside"],
 			["100% 100%", "Stretch to fit exactly"],
-		];
-		for (const [value, label] of sizes) dd.addOption(value, label);
-		dd.setValue(style.backgroundSize ?? "").onChange((v) => {
-			style.backgroundSize = v || undefined;
-			ctx.onChange();
-		});
-	});
+		],
+		() => style.backgroundSize,
+		(v) => {
+			style.backgroundSize = v;
+		}
+	);
 
-	field(el, ctx, "backgroundPosition", "Image position").addDropdown((dd) => {
-		const positions: Array<[string, string]> = [
+	choiceField(
+		el,
+		ctx,
+		"backgroundPosition",
+		"Image position",
+		[
 			["", "Top left (default)"],
 			["center", "Center"],
 			["top", "Top"],
@@ -1288,50 +1429,73 @@ function renderBackgroundImageFields(
 			["top right", "Top right"],
 			["bottom left", "Bottom left"],
 			["bottom right", "Bottom right"],
-		];
-		for (const [value, label] of positions) dd.addOption(value, label);
-		dd.setValue(style.backgroundPosition ?? "").onChange((v) => {
-			style.backgroundPosition = v || undefined;
-			ctx.onChange();
-		});
-	});
+		],
+		() => style.backgroundPosition,
+		(v) => {
+			style.backgroundPosition = v;
+		}
+	);
 
-	field(el, ctx, "backgroundDim", "Dim image").addSlider((slider) =>
+	const dimSetting = field(
+		el,
+		ctx,
+		"backgroundDim",
+		"Dim image",
+		undefined,
+		{
+			isSet: () => style.backgroundDim !== undefined,
+			clear: () => {
+				delete style.backgroundDim;
+			},
+		}
+	);
+
+	dimSetting.addSlider((slider) =>
 		slider
 			.setLimits(0, 100, 5)
 			.setValue(style.backgroundDim ?? 0)
 			.setDynamicTooltip()
 			.onChange((v) => {
 				style.backgroundDim = v || undefined;
+				syncField(dimSetting);
 				// Preview only — rebuilding the panel mid-drag would drop the slider.
 				ctx.onChange();
 			})
 	);
 
-	field(el, ctx, "backgroundDimTone", "Dim toward").addDropdown((dd) => {
-		dd.addOption("dark", "Dark");
-		dd.addOption("light", "Light");
-		dd.setValue(style.backgroundDimTone ?? "dark").onChange((v) => {
+	choiceField(
+		el,
+		ctx,
+		"backgroundDimTone",
+		"Dim toward",
+		[
+			["dark", "Dark"],
+			["light", "Light"],
+		],
+		() => style.backgroundDimTone ?? "dark",
+		(v) => {
 			style.backgroundDimTone = v === "light" ? "light" : undefined;
-			ctx.onChange();
-		});
-	});
+		}
+	);
 
-	field(el, ctx, "backgroundRepeat", "Image repeat").addDropdown((dd) => {
-		const repeats: Array<[string, string]> = [
+	choiceField(
+		el,
+		ctx,
+		"backgroundRepeat",
+		"Image repeat",
+		[
 			["no-repeat", "Show once"],
 			["repeat", "Tile in both directions"],
 			["repeat-x", "Tile across"],
 			["repeat-y", "Tile down"],
-		];
-		for (const [value, label] of repeats) dd.addOption(value, label);
+		],
 		// CSS defaults to repeat, which is almost never wanted for a photo — but an
 		// unset value has to keep meaning what CSS means by it.
-		dd.setValue(style.backgroundRepeat ?? "repeat").onChange((v) => {
-			style.backgroundRepeat = v || undefined;
-			ctx.onChange();
-		});
-	});
+		() => style.backgroundRepeat ?? "repeat",
+		(v) => {
+			style.backgroundRepeat = v;
+		}
+	);
 }
 
 /** Placement of an image block's own picture, as opposed to a background image. */
@@ -1364,26 +1528,34 @@ function renderPictureFields(
 				style.imageWidth = width === "auto" ? undefined : width;
 				style.imageHeight = !height || height === "auto" ? undefined : height;
 			},
-		}
+		},
+		"auto"
 	);
 
-	field(el, ctx, "imageFit", "Picture fit").addDropdown((dd) => {
-		const fits: Array<[string, string]> = [
+	choiceField(
+		el,
+		ctx,
+		"imageFit",
+		"Picture fit",
+		[
 			["", "Default — whole picture, may distort if both sizes are set"],
 			["cover", "Cover — fill the space, cropping the overflow"],
 			["contain", "Contain — fit entirely inside, leaving gaps"],
 			["scale-down", "Scale down — like contain, but never enlarge"],
 			["none", "None — original size, cropped to fit"],
-		];
-		for (const [value, label] of fits) dd.addOption(value, label);
-		dd.setValue(style.imageFit ?? "").onChange((v) => {
-			style.imageFit = v || undefined;
-			ctx.onChange();
-		});
-	});
+		],
+		() => style.imageFit,
+		(v) => {
+			style.imageFit = v;
+		}
+	);
 
-	field(el, ctx, "imagePosition", "Picture position").addDropdown((dd) => {
-		const positions: Array<[string, string]> = [
+	choiceField(
+		el,
+		ctx,
+		"imagePosition",
+		"Picture position",
+		[
 			["", "Center (default)"],
 			["top", "Top"],
 			["bottom", "Bottom"],
@@ -1393,26 +1565,28 @@ function renderPictureFields(
 			["top right", "Top right"],
 			["bottom left", "Bottom left"],
 			["bottom right", "Bottom right"],
-		];
-		for (const [value, label] of positions) dd.addOption(value, label);
-		dd.setValue(style.imagePosition ?? "").onChange((v) => {
-			style.imagePosition = v || undefined;
-			ctx.onChange();
-		});
-	});
+		],
+		() => style.imagePosition,
+		(v) => {
+			style.imagePosition = v;
+		}
+	);
 
-	field(el, ctx, "imageAlign", "Picture alignment").addDropdown((dd) => {
-		const aligns: Array<[string, string]> = [
+	choiceField(
+		el,
+		ctx,
+		"imageAlign",
+		"Picture alignment",
+		[
 			["left", "Left"],
 			["center", "Center"],
 			["right", "Right"],
-		];
-		for (const [value, label] of aligns) dd.addOption(value, label);
-		dd.setValue(style.imageAlign ?? "left").onChange((v) => {
+		],
+		() => style.imageAlign ?? "left",
+		(v) => {
 			style.imageAlign = v === "left" ? undefined : (v as BlockStyle["imageAlign"]);
-			ctx.onChange();
-		});
-	});
+		}
+	);
 }
 
 function splitTracks(value: string): string[] | undefined {

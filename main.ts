@@ -1,18 +1,23 @@
 import {
 	App,
+	Editor,
 	Events,
 	Modal,
 	Notice,
+	Platform,
 	Plugin,
 	PluginSettingTab,
 	Setting,
+	WorkspaceLeaf,
 	parseYaml,
 } from "obsidian";
 import { BUILTIN_TEMPLATES } from "./src/builtins";
 import { EDITOR_VIEW_TYPE, LayoutEditorView } from "./src/editor/view";
 import { HELP, HelpKey } from "./src/editor/help";
 import { buildBundle, parseBundle, planImport } from "./src/bundle";
+import { blockListPlan } from "./src/reorder";
 import { layoutIdsIn } from "./src/fences";
+import { FoldOutcome, NEEDS_TEXT_FALLBACK, foldSections } from "./src/fold";
 import {
 	CustomPreset,
 	exportConfig,
@@ -21,7 +26,7 @@ import {
 	removePreset,
 } from "./src/presets";
 import { LayoutRenderChild, TemplateLookup } from "./src/renderer";
-import { InstanceSpec, LayoutTemplate } from "./src/types";
+import { Block, InstanceSpec, LayoutTemplate } from "./src/types";
 
 // Deliberately not shortened to "lf": a two-letter language is far more likely to
 // collide with another plugin's code block, and the loser of that race renders nothing.
@@ -31,6 +36,10 @@ interface LayoutForgeData {
 	templates: LayoutTemplate[];
 	/** Editor-only: outline every block in the preview. Persisted so it survives reopening. */
 	showGridInPreview: boolean;
+	/** Open the editor in its own window rather than a tab. Ignored on mobile. */
+	editorInWindow: boolean;
+	/** Update notes on save without asking first. */
+	autoUpdateNotes: boolean;
 	/** Named values the user saved on individual fields. */
 	presets: CustomPreset[];
 }
@@ -38,8 +47,16 @@ interface LayoutForgeData {
 const DEFAULT_DATA: LayoutForgeData = {
 	templates: [],
 	showGridInPreview: true,
+	editorInWindow: true,
+	autoUpdateNotes: false,
 	presets: [],
 };
+
+/**
+ * A popout opens at roughly the size the editor needs: three panes side by side are
+ * cramped in whatever a default window happens to be.
+ */
+const EDITOR_WINDOW_SIZE = { width: 1280, height: 860 };
 
 export default class LayoutForgePlugin extends Plugin implements TemplateLookup {
 	data: LayoutForgeData = DEFAULT_DATA;
@@ -87,17 +104,50 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 			name: "Insert layout block",
 			editorCallback: (editor) => {
 				const first = this.allTemplates()[0];
+
+				// Property-bound blocks are written in as comments: the list otherwise
+				// names only the free text, leaving no hint that this note's frontmatter
+				// feeds the layout at all.
+				const list = first
+					? blockListPlan(first)
+							.filter((item) => item.property)
+							.map((item) => `  ${item.id}: # filled from note property: ${item.property}`)
+					: [];
+
 				// A fence on line 1 shows raw in Live Preview, because the cursor lands
 				// inside it when the note opens. A leading blank line avoids that.
 				const atTop = editor.getCursor().line === 0;
-				editor.replaceSelection(
-					(atTop ? "\n" : "") +
-						"```" +
-						BLOCK_LANGUAGE +
-						"\n" +
-						`layout: ${first ? first.id : "recipe-card"}\n` +
-						"blocks: {}\n" +
-						"```\n"
+				const lines = [
+					"```" + BLOCK_LANGUAGE,
+					`layout: ${first ? first.id : ""}`,
+					list.length > 0 ? "blocks:" : "blocks: {}",
+					...list,
+					"```",
+					"",
+				];
+				editor.replaceSelection((atTop ? "\n" : "") + lines.join("\n"));
+			},
+		});
+
+		this.addCommand({
+			id: "fold-sections",
+			name: "Fold section sources into the layout block",
+			editorCallback: (editor) => {
+				const result = foldSections(editor.getValue(), (id) => this.get(id));
+
+				if (result.folded.length > 0) editor.setValue(result.text);
+
+				// A dialog rather than a notice: every skip names something the user can
+				// go and change, and a notice that says so disappears before it is read.
+				if (result.skipped.length > 0) {
+					new FoldReportModal(this.app, this, editor, result).open();
+					return;
+				}
+
+				new Notice(
+					result.folded.length > 0
+						? `Folded ${result.folded.length} section(s) into the fence.`
+						: "Nothing to fold: no section-bound blocks in this note's layouts."
 				);
 			},
 		});
@@ -133,20 +183,23 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 	 * up open twice in two tabs that could disagree with each other.
 	 */
 	async openEditor(templateId?: string): Promise<void> {
-		const target =
-			templateId ?? (await this.activeNoteLayouts())[0] ?? this.allTemplates()[0]?.id;
+		const target = templateId ?? (await this.activeNoteLayouts())[0];
 
+		// With nothing to aim at, any open editor will do — better than stacking up
+		// empty ones every time the ribbon is clicked from a note with no layout.
 		const open = this.app.workspace.getLeavesOfType(EDITOR_VIEW_TYPE);
-		const showing = open.find(
-			(leaf) =>
-				leaf.view instanceof LayoutEditorView && leaf.view.loadedTemplateId === target
-		);
+		const showing = target
+			? open.find(
+					(leaf) =>
+						leaf.view instanceof LayoutEditorView && leaf.view.loadedTemplateId === target
+				)
+			: open[0];
 		if (showing) {
 			this.app.workspace.revealLeaf(showing);
 			return;
 		}
 
-		const leaf = this.app.workspace.getLeaf(true);
+		const leaf = this.newEditorLeaf();
 		await leaf.setViewState({ type: EDITOR_VIEW_TYPE, active: true });
 		this.app.workspace.revealLeaf(leaf);
 
@@ -154,6 +207,19 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		if (templateId && leaf.view instanceof LayoutEditorView) {
 			leaf.view.loadTemplate(templateId);
 		}
+	}
+
+	/**
+	 * A window of its own by default: the editor wants far more width than a sidebar
+	 * tab, and putting it beside the note it is styling is the whole point.
+	 *
+	 * Popouts are desktop-only, so mobile quietly gets a tab instead of an error.
+	 */
+	private newEditorLeaf(): WorkspaceLeaf {
+		if (this.data.editorInWindow && !Platform.isMobile) {
+			return this.app.workspace.openPopoutLeaf({ size: EDITOR_WINDOW_SIZE });
+		}
+		return this.app.workspace.getLeaf(true);
 	}
 
 	/** User templates shadow builtins of the same id, so shipped examples stay editable. */
@@ -187,10 +253,47 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		this.templateEvents.trigger("changed", id);
 	}
 
+	/**
+	 * Points the named blocks at free text when their binding resolves to nothing.
+	 *
+	 * Folding deletes the heading a block reads, so a block whose fallback is a fixed
+	 * message would show that message forever. Editing a builtin saves a copy, exactly
+	 * as the editor does.
+	 */
+	async useTextFallback(blocks: FoldOutcome[]): Promise<void> {
+		const byLayout = new Map<string, Set<string>>();
+		for (const item of blocks) {
+			const ids = byLayout.get(item.layout) ?? new Set<string>();
+			ids.add(item.block);
+			byLayout.set(item.layout, ids);
+		}
+
+		for (const [layoutId, blockIds] of byLayout) {
+			const template = this.get(layoutId);
+			if (!template) continue;
+
+			const copy = JSON.parse(JSON.stringify(template)) as LayoutTemplate;
+			const walk = (block: Block): void => {
+				if (blockIds.has(block.id) && block.content) block.content.fallback = "literal";
+				for (const child of block.children ?? []) walk(child);
+			};
+			walk(copy.root);
+
+			const index = this.data.templates.findIndex((t) => t.id === layoutId);
+			if (index === -1) this.data.templates.push(copy);
+			else this.data.templates[index] = copy;
+		}
+
+		await this.save();
+		for (const layoutId of byLayout.keys()) this.notifyTemplateChanged(layoutId);
+	}
+
 	/** Presets and editor preferences, as a file that can be carried to another vault. */
 	exportConfig(): string {
 		return exportConfig(this.data.presets, {
 			showGridInPreview: this.data.showGridInPreview,
+			editorInWindow: this.data.editorInWindow,
+			autoUpdateNotes: this.data.autoUpdateNotes,
 		});
 	}
 
@@ -205,6 +308,12 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		this.data.presets = presets;
 		if (bundle.preferences.showGridInPreview !== undefined) {
 			this.data.showGridInPreview = bundle.preferences.showGridInPreview;
+		}
+		if (bundle.preferences.editorInWindow !== undefined) {
+			this.data.editorInWindow = bundle.preferences.editorInWindow;
+		}
+		if (bundle.preferences.autoUpdateNotes !== undefined) {
+			this.data.autoUpdateNotes = bundle.preferences.autoUpdateNotes;
 		}
 
 		await this.save();
@@ -299,6 +408,35 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 	display(): void {
 		const { containerEl } = this;
 		containerEl.empty();
+
+		new Setting(containerEl).setName("Editor").setHeading();
+
+		new Setting(containerEl)
+			.setName("Open the editor in its own window")
+			.setDesc(
+				"A separate window can sit beside the note you are styling. Turn this off " +
+					"to open the editor as a tab instead. Always a tab on mobile."
+			)
+			.addToggle((toggle) =>
+				toggle.setValue(this.plugin.data.editorInWindow).onChange(async (value) => {
+					this.plugin.data.editorInWindow = value;
+					await this.plugin.save();
+				})
+			);
+
+		new Setting(containerEl)
+			.setName("Update notes without asking")
+			.setDesc(
+				"Saving a layout can change what its notes should say — block names they " +
+					"type into, the list of properties it reads, and the order the blocks are " +
+					"listed in. Off, you are asked once per save; on, it just happens."
+			)
+			.addToggle((toggle) =>
+				toggle.setValue(this.plugin.data.autoUpdateNotes).onChange(async (value) => {
+					this.plugin.data.autoUpdateNotes = value;
+					await this.plugin.save();
+				})
+			);
 
 		new Setting(containerEl).setName("Config").setHeading();
 
@@ -409,6 +547,112 @@ function presetGroups(presets: CustomPreset[]): Map<string, CustomPreset[]> {
 		groups.set(preset.field, list);
 	}
 	return groups;
+}
+
+/**
+ * Asked as one question rather than reported as a result.
+ *
+ * The only skip worth a dialog is the one the user can clear from here, so that is
+ * what the wording is about; anything else is listed underneath and needs no decision.
+ */
+class FoldReportModal extends Modal {
+	constructor(
+		app: App,
+		private plugin: LayoutForgePlugin,
+		private editor: Editor,
+		private result: { folded: FoldOutcome[]; skipped: FoldOutcome[] }
+	) {
+		super(app);
+	}
+
+	onOpen(): void {
+		const { folded, skipped } = this.result;
+		const fixable = skipped.filter((s) => s.reason === NEEDS_TEXT_FALLBACK);
+		const rest = skipped.filter((s) => s.reason !== NEEDS_TEXT_FALLBACK);
+
+		if (folded.length > 0) {
+			this.contentEl.createEl("p", {
+				text: `Moved into the layout block: ${folded
+					.map((f) => `"${f.heading}"`)
+					.join(", ")}.`,
+			});
+		}
+
+		if (fixable.length > 0) this.askAboutFixable(fixable);
+		else this.titleEl.setText("Some sections weren't moved");
+
+		if (rest.length > 0) {
+			this.contentEl.createEl("p", {
+				cls: "lf-fold-aside",
+				text: fixable.length > 0 ? "Also left alone:" : "Left alone:",
+			});
+			const list = this.contentEl.createEl("ul", { cls: "lf-fold-list" });
+			for (const item of rest) {
+				list.createEl("li", { text: `"${item.heading}" — ${item.reason}` });
+			}
+		}
+
+		if (fixable.length === 0) {
+			new Setting(this.contentEl).addButton((btn) =>
+				btn.setButtonText("OK").setCta().onClick(() => this.close())
+			);
+		}
+	}
+
+	/** The question, and the button that answers it. */
+	private askAboutFixable(fixable: FoldOutcome[]): void {
+		const one = fixable.length === 1;
+
+		this.titleEl.setText(
+			one
+				? `Move "${fixable[0].heading}" into the layout block?`
+				: `Move ${fixable.length} sections into the layout block?`
+		);
+
+		this.contentEl.createEl("p", {
+			text: one
+				? `The "${fixable[0].block}" block shows a fixed message whenever its heading ` +
+					"is missing, and moving the section removes that heading."
+				: "These blocks show a fixed message whenever their heading is missing, and " +
+					"moving a section removes that heading.",
+		});
+
+		if (!one) {
+			const list = this.contentEl.createEl("ul", { cls: "lf-fold-list" });
+			for (const item of fixable) {
+				list.createEl("li", { text: `"${item.heading}" → the "${item.block}" block` });
+			}
+		}
+
+		this.contentEl.createEl("p", {
+			text: one
+				? "Change the block to show your moved text?"
+				: "Change them to show your moved text?",
+		});
+
+		new Setting(this.contentEl)
+			.addButton((btn) => btn.setButtonText("Cancel").onClick(() => this.close()))
+			.addButton((btn) =>
+				btn
+					.setButtonText(one ? "Change it and move" : "Change them and move")
+					.setCta()
+					.onClick(async () => {
+						await this.plugin.useTextFallback(fixable);
+						const again = foldSections(this.editor.getValue(), (id) =>
+							this.plugin.get(id)
+						);
+						if (again.folded.length > 0) this.editor.setValue(again.text);
+						this.close();
+						new Notice(
+							`Moved ${again.folded.length} section(s) into the layout block.`
+						);
+					})
+			);
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+	}
 }
 
 class ImportConfigModal extends Modal {

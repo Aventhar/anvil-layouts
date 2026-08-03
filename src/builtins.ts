@@ -5,22 +5,28 @@ import { LayoutTemplate, SCHEMA_VERSION } from "./types";
  *
  * These exist to be taken apart. Between them they exercise every feature the
  * renderer has: grid tracks and spans, nesting by reference, all four content
- * sources, fallbacks, labels, per-side spacing, background images with a dim wash,
- * image blocks bound to properties, and multi-column text flow.
+ * sources, all three fallback modes, labels with their own color, per-side spacing,
+ * a dimmed photo background, a tiling single-color texture, image blocks bound to a
+ * property, and multi-column text flow.
  *
- * Image paths point at files in Attachments/. One block deliberately uses an
- * external URL instead, to exercise that path too.
+ * Images live in Attachments/: three photographs, one full-color SVG plate, and a
+ * set of single-color SVGs — a leaf mark, a tiling rule, and six interface icons in
+ * Attachments/icons/ shown at their real 24px size. One block deliberately loads from
+ * the web, to exercise that path too.
+ *
+ * Section-bound blocks fall back to free text, so "Fold section sources into the
+ * layout block" works on them without changing the layout first.
  */
 export const BUILTIN_TEMPLATES: LayoutTemplate[] = [
 	{
-		id: "field-panel",
-		name: "Field Panel",
+		id: "taxonomy-panel",
+		name: "Taxonomy Panel",
 		schemaVersion: SCHEMA_VERSION,
 		description:
-			"Nested by reference from Observation Card. Labelled rows bound to properties, " +
-			"each with its own fallback.",
+			"Nested by reference from Species Card. Labelled rows bound to properties, " +
+			"each with its own fallback, under a single-color mark.",
 		root: {
-			id: "fp_root",
+			id: "tp_root",
 			type: "container",
 			layout: { mode: "grid", columns: ["1fr"], gap: "6px" },
 			style: {
@@ -28,70 +34,70 @@ export const BUILTIN_TEMPLATES: LayoutTemplate[] = [
 				padding: "14px 16px",
 				borderRadius: "10px",
 				border: "1px solid var(--background-modifier-border)",
+				labelColor: "var(--text-faint)",
 			},
 			children: [
 				{
-					id: "panel_mark",
+					id: "mark",
 					type: "image",
-					// An SVG at a fixed width: vector, so it stays crisp at any size and on
-					// any display, unlike the photographs elsewhere in this layout.
-					style: { imageWidth: "56px", imageAlign: "center" },
+					// Single-color SVG: one fill, so it reads as a mark rather than a picture.
+					style: { imageWidth: "52px", imageAlign: "center" },
 					content: {
 						source: "literal",
-						value: "Attachments/compass-rose.svg",
-						alt: "Compass rose",
+						value: "Attachments/leaf-mark.svg",
+						alt: "Leaf mark",
 					},
 				},
 				{
 					id: "panel_title",
 					type: "heading",
 					level: 4,
-					style: { padding: "0 0 3px 0", textAlign: "center" },
-					content: { source: "literal", value: "Field notes" },
+					style: { textAlign: "center", padding: "0 0 4px 0" },
+					content: { source: "literal", value: "Taxonomy" },
 				},
 				{
-					id: "observed",
+					id: "family",
 					type: "markdown",
 					content: {
 						source: "property",
-						property: "observed",
-						label: "**Observed**",
-						fallback: "_No date recorded_",
-						placeholder: "Observed…",
+						property: "family",
+						label: "**Family**",
+						fallback: "_Unplaced_",
 					},
 				},
 				{
-					id: "location",
+					id: "binomial",
 					type: "markdown",
+					style: { fontFamily: "var(--font-monospace)" },
 					content: {
 						source: "property",
-						property: "location",
-						label: "**Location**",
-						fallback: "_Location unknown_",
+						property: "binomial",
+						label: "**Binomial**",
+						fallback: "_Not yet named_",
 					},
 				},
 				{
-					id: "conditions",
+					id: "habit",
 					type: "markdown",
 					content: {
 						source: "property",
-						property: "conditions",
-						label: "**Conditions**",
-						// Falls back to whatever the note types for this block.
+						property: "habit",
+						label: "**Habit**",
+						// Falls back to whatever this note types for the block.
 						fallback: "literal",
-						value: "_Not noted_",
+						value: "_Not recorded_",
 					},
 				},
 				{
-					id: "tags_list",
+					id: "companions",
 					type: "markdown",
-					style: { fontSize: "14px", color: "var(--text-muted)" },
+					style: { fontSize: "13px", color: "var(--text-muted)" },
 					content: {
 						source: "property",
-						property: "species",
-						// A YAML list renders as a list, so the label goes on its own line.
-						label: "**Species seen**",
-						fallback: "_Nothing cataloged yet_",
+						property: "companions",
+						// A YAML list renders as a list, so the label takes its own line.
+						label: "**Growing with**",
+						fallback: "_Nothing noted_",
 					},
 				},
 			],
@@ -99,15 +105,15 @@ export const BUILTIN_TEMPLATES: LayoutTemplate[] = [
 	},
 
 	{
-		id: "observation-card",
-		name: "Observation Card",
+		id: "species-card",
+		name: "Species Card",
 		schemaVersion: SCHEMA_VERSION,
 		description:
-			"The full showcase: dimmed hero, two-column body, nested field panel, " +
-			"property-bound cover image, textured footer.",
-		dependencies: ["field-panel"],
+			"The full showcase: dimmed habitat photo, two-column account, nested taxonomy " +
+			"panel, property-bound specimen image, and a textured footer.",
+		dependencies: ["taxonomy-panel"],
 		root: {
-			id: "oc_root",
+			id: "sc_root",
 			type: "container",
 			layout: {
 				mode: "grid",
@@ -115,14 +121,14 @@ export const BUILTIN_TEMPLATES: LayoutTemplate[] = [
 				gap: "20px",
 			},
 			children: [
-				// ── Hero: full width, photo background dimmed so the title reads ──
+				// ── Hero: full width, photograph dimmed so white type holds ──
 				{
 					id: "hero",
 					type: "container",
 					placement: { col: "1 / -1" },
 					layout: { mode: "grid", columns: ["1fr"], gap: "6px" },
 					style: {
-						backgroundImage: "Attachments/hero-nebula.jpg",
+						backgroundImage: "Attachments/habitat-ridge.jpg",
 						backgroundSize: "cover",
 						backgroundPosition: "center",
 						backgroundRepeat: "no-repeat",
@@ -143,7 +149,7 @@ export const BUILTIN_TEMPLATES: LayoutTemplate[] = [
 								source: "property",
 								property: "title",
 								fallback: "literal",
-								value: "Untitled observation",
+								value: "Unnamed specimen",
 								placeholder: "Title…",
 							},
 						},
@@ -170,8 +176,130 @@ export const BUILTIN_TEMPLATES: LayoutTemplate[] = [
 						placeholder: "Free-typed summary for this note…",
 					},
 				},
+				// ── Field marks: a row of single-color UI icons at interface size ──
 				{
-					id: "body",
+					id: "marks",
+					type: "container",
+					placement: { col: "1" },
+					layout: {
+						mode: "grid",
+						columns: ["1fr", "1fr", "1fr", "1fr", "1fr", "1fr"],
+						gap: "4px 8px",
+						align: "start",
+					},
+					style: {
+						padding: "4px 0 8px 0",
+						border: "1px solid var(--background-modifier-border)",
+						borderRadius: "8px",
+					},
+					children: [
+					{
+						id: "mark_site",
+						type: "image",
+						style: {
+							imageWidth: "24px",
+							imageAlign: "center",
+							textAlign: "center",
+							labelColor: "var(--text-faint)",
+							fontSize: "12px",
+						},
+						content: {
+							source: "literal",
+							value: "Attachments/icons/icon-map-pin.svg",
+							label: "Site",
+							alt: "Location pin",
+						},
+					},
+					{
+						id: "mark_date",
+						type: "image",
+						style: {
+							imageWidth: "24px",
+							imageAlign: "center",
+							textAlign: "center",
+							labelColor: "var(--text-faint)",
+							fontSize: "12px",
+						},
+						content: {
+							source: "literal",
+							value: "Attachments/icons/icon-calendar.svg",
+							label: "Date",
+							alt: "Calendar",
+						},
+					},
+					{
+						id: "mark_height",
+						type: "image",
+						style: {
+							imageWidth: "24px",
+							imageAlign: "center",
+							textAlign: "center",
+							labelColor: "var(--text-faint)",
+							fontSize: "12px",
+						},
+						content: {
+							source: "literal",
+							value: "Attachments/icons/icon-ruler.svg",
+							label: "Height",
+							alt: "Ruler",
+						},
+					},
+					{
+						id: "mark_aspect",
+						type: "image",
+						style: {
+							imageWidth: "24px",
+							imageAlign: "center",
+							textAlign: "center",
+							labelColor: "var(--text-faint)",
+							fontSize: "12px",
+						},
+						content: {
+							source: "literal",
+							value: "Attachments/icons/icon-sun.svg",
+							label: "Aspect",
+							alt: "Sun",
+						},
+					},
+					{
+						id: "mark_moisture",
+						type: "image",
+						style: {
+							imageWidth: "24px",
+							imageAlign: "center",
+							textAlign: "center",
+							labelColor: "var(--text-faint)",
+							fontSize: "12px",
+						},
+						content: {
+							source: "literal",
+							value: "Attachments/icons/icon-droplet.svg",
+							label: "Moisture",
+							alt: "Droplet",
+						},
+					},
+					{
+						id: "mark_plates",
+						type: "image",
+						style: {
+							imageWidth: "24px",
+							imageAlign: "center",
+							textAlign: "center",
+							labelColor: "var(--text-faint)",
+							fontSize: "12px",
+						},
+						content: {
+							source: "literal",
+							value: "Attachments/icons/icon-camera.svg",
+							label: "Plates",
+							alt: "Camera",
+						},
+					},
+					],
+				},
+
+				{
+					id: "account",
 					type: "markdown",
 					placement: { col: "1" },
 					// Newspaper flow inside one block — distinct from the grid's columns.
@@ -179,15 +307,16 @@ export const BUILTIN_TEMPLATES: LayoutTemplate[] = [
 					content: {
 						source: "section",
 						heading: "Account",
-						fallback: "_Add an `## Account` heading to this note._",
+						// Free text, so folding the section into the fence works cleanly.
+						fallback: "literal",
+						value: "_Add an `## Account` heading, or type into this block._",
 					},
 				},
 				{
-					id: "diagram",
+					id: "calendar",
 					type: "image",
 					placement: { col: "1" },
-					// Full width, height following the aspect ratio — an SVG scales to any
-					// width without going soft, so no fixed size is needed.
+					// Full-color SVG: five hues, and crisp at any width.
 					style: {
 						imageWidth: "100%",
 						labelColor: "var(--text-faint)",
@@ -195,9 +324,9 @@ export const BUILTIN_TEMPLATES: LayoutTemplate[] = [
 					},
 					content: {
 						source: "literal",
-						value: "Attachments/seeing-scale.svg",
-						label: "**Seeing** — Antoniadi scale",
-						alt: "The Antoniadi seeing scale, one to five, with three marked",
+						value: "Attachments/bloom-calendar.svg",
+						label: "**Season** — leaf, flower, seed, dormant",
+						alt: "Flowering calendar across twelve months",
 					},
 				},
 				{
@@ -210,20 +339,20 @@ export const BUILTIN_TEMPLATES: LayoutTemplate[] = [
 						imageFit: "cover",
 						imagePosition: "center",
 						borderRadius: "10px",
-						padding: "4px 0 0 0",
+						labelColor: "var(--text-faint)",
 					},
 					content: {
 						source: "literal",
-						value: "Attachments/band-milkyway.jpg",
-						label: "**Plate I** — the band, looking south",
-						alt: "The Milky Way stretching across a night sky",
+						value: "Attachments/plate-autumn.jpg",
+						label: "**Plate II** — the same stand in October",
+						alt: "Autumn leaves in close-up",
 						placeholder: "Pick a plate…",
 					},
 				},
 
 				// ── Sidebar ──
 				{
-					id: "cover",
+					id: "specimen",
 					type: "image",
 					placement: { col: "2" },
 					style: {
@@ -233,34 +362,19 @@ export const BUILTIN_TEMPLATES: LayoutTemplate[] = [
 						imageAlign: "center",
 					},
 					content: {
-						// Each note brings its own cover; the literal below is the fallback.
+						// Each note brings its own; the literal below is the fallback.
 						source: "property",
-						property: "cover",
-						value: "Attachments/fallback-nature.jpg",
+						property: "specimen",
+						value: "Attachments/fallback-leaf.jpg",
 						fallback: "literal",
-						alt: "Cover image for this observation",
+						alt: "Specimen photograph",
 					},
 				},
 				{
 					id: "panel",
 					type: "templateRef",
 					placement: { col: "2" },
-					content: { source: "template", templateId: "field-panel" },
-				},
-				{
-					id: "moon",
-					type: "image",
-					placement: { col: "2" },
-					style: {
-						imageWidth: "100%",
-						labelColor: "var(--text-faint)",
-					},
-					content: {
-						source: "literal",
-						value: "Attachments/moon-phases.svg",
-						label: "**Moon** — new to full",
-						alt: "Moon phases from new to full",
-					},
+					content: { source: "template", templateId: "taxonomy-panel" },
 				},
 				{
 					id: "remote_badge",
@@ -270,28 +384,31 @@ export const BUILTIN_TEMPLATES: LayoutTemplate[] = [
 						imageWidth: "120px",
 						imageAlign: "center",
 						borderRadius: "8px",
+						labelColor: "var(--text-faint)",
 					},
 					content: {
 						// Deliberately an external URL, to exercise that resolution path.
 						source: "literal",
-						value: "https://cdn.pixabay.com/photo/2015/04/23/22/00/tree-736885_640.jpg",
+						value:
+							"https://cdn.pixabay.com/photo/2015/04/19/08/32/marguerite-729510_640.jpg",
 						label: "_Loaded from the web_",
-						alt: "A lone tree at dusk",
+						alt: "A daisy in close-up",
 					},
 				},
 
-				// ── Footer: tiled SVG texture, full width ──
+				// ── Footer: tiling single-color texture, full width ──
 				{
 					id: "footer",
 					type: "container",
 					placement: { col: "1 / -1" },
 					layout: { mode: "grid", columns: ["1fr", "1fr"], gap: "8px 24px" },
 					style: {
-						backgroundImage: "Attachments/grid-texture.svg",
+						backgroundImage: "Attachments/rule-texture.svg",
 						backgroundRepeat: "repeat",
 						padding: "16px 20px",
 						borderRadius: "0 0 12px 12px",
 						border: "1px solid var(--background-modifier-border)",
+						labelColor: "var(--text-faint)",
 					},
 					children: [
 						{
@@ -306,12 +423,12 @@ export const BUILTIN_TEMPLATES: LayoutTemplate[] = [
 							},
 						},
 						{
-							id: "related",
+							id: "reference",
 							type: "markdown",
 							style: { fontSize: "14px", textAlign: "right" },
 							content: {
 								source: "embed",
-								target: "Reference — Seeing Scale",
+								target: "Reference — Abundance Scale",
 								fallback: "_No reference linked_",
 							},
 						},

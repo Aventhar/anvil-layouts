@@ -1,38 +1,50 @@
 import { App, Modal, Setting } from "obsidian";
 import { LayoutTemplate } from "../types";
 
-/** Asked only when a note declares more than one layout — one is opened directly. */
+/**
+ * Asked only when a note uses more than one layout.
+ *
+ * The list is exactly the layouts that note declares, not every layout in the vault:
+ * the question is which of these you came to edit, and offering the others would turn
+ * a two-way choice into a search.
+ */
 export class ChooseLayoutModal extends Modal {
+	private chosen: string;
+
 	constructor(
 		app: App,
 		private options: LayoutTemplate[],
 		private onChoose: (id: string) => void
 	) {
 		super(app);
+		this.chosen = options[0]?.id ?? "";
 	}
 
 	onOpen(): void {
-		this.titleEl.setText("Which layout?");
+		this.titleEl.setText("Which layout do you want to edit?");
+
 		this.contentEl.createEl("p", {
 			text:
-				"This note uses more than one layout. The first is open already — " +
-				"pick another to edit that one instead.",
+				`This note uses ${this.options.length} layouts. Nothing is loaded until you ` +
+				"pick one — closing this leaves the editor empty.",
 		});
 
-		for (const template of this.options) {
-			new Setting(this.contentEl)
-				.setName(template.name)
-				.setDesc(template.description ? `${template.id} — ${template.description}` : template.id)
-				.addButton((btn) =>
-					btn
-						.setButtonText("Edit")
-						.setCta()
-						.onClick(() => {
-							this.close();
-							this.onChoose(template.id);
-						})
-				);
-		}
+		new Setting(this.contentEl).setName("Layout").addDropdown((dd) => {
+			for (const template of this.options) dd.addOption(template.id, template.name);
+			dd.setValue(this.chosen).onChange((value) => (this.chosen = value));
+		});
+
+		new Setting(this.contentEl)
+			.addButton((btn) => btn.setButtonText("Cancel").onClick(() => this.close()))
+			.addButton((btn) =>
+				btn
+					.setButtonText("Open")
+					.setCta()
+					.onClick(() => {
+						this.close();
+						if (this.chosen) this.onChoose(this.chosen);
+					})
+			);
 	}
 
 	onClose(): void {

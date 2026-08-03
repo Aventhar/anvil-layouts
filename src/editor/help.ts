@@ -61,6 +61,8 @@ export const HELP = {
 			"The grid's column tracks, comma separated. One entry per column, in order.",
 		details: [
 			"Commas inside minmax() are safe — they do not split the track.",
+			"The bookmark beside the field name offers the common column shapes, and saves " +
+				"whatever you have typed as a preset of your own.",
 		],
 		examples: [
 			{ code: "1fr", note: "Single column filling the width" },
@@ -582,18 +584,25 @@ export const HELP = {
 
 	fontSize: {
 		title: "Font size",
-		summary: "Relative units scale with the reader's font setting; px does not.",
+		summary:
+			"Size of this block's text. Left empty, it inherits whatever the note around " +
+			"it is using.",
+		details: [
+			"A bare number is taken as pixels. Other units still work if you type them — " +
+				"em scales with the surrounding text, where px does not.",
+		],
 		examples: [
-			{ code: "0.9em", note: "Slightly smaller than its surroundings" },
-			{ code: "1.4em", note: "Headline scale" },
+			{ code: "14", note: "Body text" },
+			{ code: "12", note: "Quieter than its surroundings" },
+			{ code: "32", note: "Headline scale" },
 		],
 	},
 
 	fontFamily: {
 		title: "Font family",
 		summary:
-			"Pick a preset or type any CSS font stack. The presets are Obsidian's own " +
-			"variables, which respect whatever fonts the reader has chosen.",
+			"Any CSS font stack. The bookmark beside the field name offers Obsidian's own " +
+			"font variables, which respect whatever fonts the reader has chosen.",
 		details: [
 			"A named font is a gamble on the reader having it installed — always end a " +
 				"custom stack with a generic family so there is something to fall back to.",

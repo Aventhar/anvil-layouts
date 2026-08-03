@@ -16,6 +16,8 @@ export interface CustomPreset {
 
 export interface EditorPreferences {
 	showGridInPreview: boolean;
+	editorInWindow: boolean;
+	autoUpdateNotes: boolean;
 }
 
 export interface ConfigBundle {
