@@ -14,6 +14,8 @@ export interface HelpEntry {
 	summary: string;
 	/** Anything that is not obvious from the summary. */
 	details?: string[];
+	/** The CSS this drives, for anyone who already knows the language. */
+	css?: string;
 	examples?: Array<{ code: string; note: string }>;
 }
 
@@ -55,8 +57,35 @@ export const HELP = {
 		],
 	},
 
+	columnCount: {
+		title: "How many columns",
+		css: "grid-template-columns",
+		summary: "How many columns this container is divided into.",
+		details: [
+			"Blocks fill the columns in the order they are listed, wrapping to a new row " +
+				"when they run out — unless a block says which column it wants, under Where " +
+				"it sits.",
+			"Adding a column makes it flexible to begin with, which cannot leave a layout " +
+				"looking broken the way an invented fixed width could.",
+		],
+	},
+
+	columnWidth: {
+		title: "Column width",
+		css: "grid-template-columns",
+		summary: "How wide one column is, in one of three ways.",
+		details: [
+			"Shares the space — the column takes a portion of whatever is left after the " +
+				"fixed ones. The number is its share, so 2 beside a 1 makes it twice as wide.",
+			"Fixed width — always that many pixels, whatever the window does.",
+			"At least this wide — never narrower than the number, and shares the leftover " +
+				"space above it. Good for a sidebar that must stay readable.",
+		],
+	},
+
 	columns: {
 		title: "Columns",
+		css: "grid-template-columns",
 		summary:
 			"The grid's column tracks, comma separated. One entry per column, in order.",
 		details: [
@@ -77,6 +106,7 @@ export const HELP = {
 
 	rows: {
 		title: "Rows",
+		css: "grid-template-rows",
 		summary:
 			"Fixed row tracks. Usually left empty so rows size themselves to their content.",
 		details: [
@@ -90,6 +120,7 @@ export const HELP = {
 
 	gap: {
 		title: "Gap",
+		css: "gap",
 		summary:
 			"Space between blocks — row for the space between rows, column for the space " +
 			"between columns. Defaults to 16px when both are empty.",
@@ -107,6 +138,7 @@ export const HELP = {
 
 	align: {
 		title: "Vertical alignment",
+		css: "align-items",
 		summary:
 			"How blocks sit inside their row when the row is taller than they are.",
 		details: [
@@ -247,8 +279,21 @@ export const HELP = {
 		examples: [{ code: "Headline / hero image…", note: "Says what belongs here" }],
 	},
 
+	pageAlign: {
+		title: "Position on the page",
+		summary: "Where the whole layout sits across the width of the note.",
+		css: "margin",
+		details: [
+			"Only visible once the layout is narrower than the note. A layout that fills " +
+				"the width has nowhere to move, so set a width limit on this block first.",
+			"Centered is the default, and is stored as nothing — a layout that has never " +
+				"been touched still centers.",
+		],
+	},
+
 	placementCol: {
 		title: "Column",
+		css: "grid-column",
 		summary: "Which column of the parent grid this block starts in.",
 		details: [
 			"The choices come from the parent container's own Columns setting, so adding a " +
@@ -262,6 +307,7 @@ export const HELP = {
 
 	placementSpan: {
 		title: "Width",
+		css: "grid-column",
 		summary: "How many columns the block covers, counting from the one it starts in.",
 		details: [
 			"Only offered when the block sits in a specific column: Automatic and Full width " +
@@ -273,6 +319,7 @@ export const HELP = {
 
 	placementRow: {
 		title: "Row",
+		css: "grid-row",
 		summary: "Which row of the parent grid this block occupies.",
 		details: ["Leave empty unless you are deliberately placing blocks out of order."],
 		examples: [
@@ -283,6 +330,7 @@ export const HELP = {
 
 	background: {
 		title: "Background",
+		css: "background",
 		summary:
 			"The block's background color. Click the swatch to pick one with an opacity " +
 			"slider, or type any CSS background value.",
@@ -303,6 +351,7 @@ export const HELP = {
 
 	color: {
 		title: "Text color",
+		css: "color",
 		summary:
 			"Any CSS color. Click the swatch to pick one with an opacity slider, or type " +
 			"a value directly.",
@@ -340,6 +389,7 @@ export const HELP = {
 
 	padding: {
 		title: "Padding",
+		css: "padding",
 		summary:
 			"Space between the block's edge and its content, one box per side. Leave all " +
 			"four empty for none.",
@@ -407,6 +457,7 @@ export const HELP = {
 
 	imageSize: {
 		title: "Picture size",
+		css: "width / height",
 		summary:
 			"Width and height of the picture itself. Leave both empty and it keeps its own " +
 			"proportions, never wider than the block.",
@@ -425,6 +476,7 @@ export const HELP = {
 
 	imageFit: {
 		title: "Picture fit",
+		css: "object-fit",
 		summary: "How the picture fills its box when you have fixed both width and height.",
 		details: [
 			"Has no visible effect until both sizes are set — with only one, the picture " +
@@ -436,6 +488,7 @@ export const HELP = {
 
 	imagePosition: {
 		title: "Picture position",
+		css: "object-position",
 		summary: "Which part of the picture survives when Cover crops it.",
 		details: [
 			"Only matters alongside Cover or None. Top is often right for photographs of " +
@@ -443,8 +496,27 @@ export const HELP = {
 		],
 	},
 
+	imageRecolor: {
+		title: "Recolor",
+		summary:
+			"Paints an SVG in one color, whatever colors it was drawn with. Available for " +
+			"SVG pictures only.",
+		css: "mask-image",
+		details: [
+			"The shape is used as a stencil and the color painted through it, so anything " +
+				"with more than one color is flattened to a silhouette — right for a mark or " +
+				"an interface icon, wrong for an illustration.",
+			"A theme color keeps it right in both light and dark mode, where a fixed color " +
+				"can only ever suit one of them.",
+			"A picture bound to a property is left available, since what it will be is not " +
+				"known until the note is rendered. Recoloring is ignored for anything that " +
+				"turns out not to be an SVG.",
+		],
+	},
+
 	imageAlign: {
 		title: "Picture alignment",
+		css: "margin",
 		summary:
 			"Where the picture sits horizontally when it is narrower than its block.",
 		details: [
@@ -455,6 +527,7 @@ export const HELP = {
 
 	backgroundImage: {
 		title: "Background image",
+		css: "background-image",
 		summary:
 			"An image painted behind the block's content. Use the picker to choose one " +
 			"from the vault, or type a path or an external URL.",
@@ -478,6 +551,7 @@ export const HELP = {
 
 	backgroundSize: {
 		title: "Image size",
+		css: "background-size",
 		summary: "How the image fills the block.",
 		details: [
 			"Cover fills the block completely and crops whatever overflows — right for " +
@@ -489,6 +563,7 @@ export const HELP = {
 
 	backgroundPosition: {
 		title: "Image position",
+		css: "background-position",
 		summary: "Which part of the image stays visible when it is cropped.",
 		details: [
 			"Only has a visible effect when the image is larger than the block — with Cover, " +
@@ -522,6 +597,7 @@ export const HELP = {
 
 	backgroundRepeat: {
 		title: "Image repeat",
+		css: "background-repeat",
 		summary: "Whether the image tiles to fill the block.",
 		details: [
 			"CSS tiles by default, which suits a small texture and almost never suits a " +
@@ -532,6 +608,7 @@ export const HELP = {
 
 	borderWidth: {
 		title: "Border width",
+		css: "border-width",
 		summary: "How thick the border is, on all four sides.",
 		details: [
 			"A bare number is taken as pixels — 1 and 1px are the same thing.",
@@ -546,6 +623,7 @@ export const HELP = {
 
 	borderStyle: {
 		title: "Border style",
+		css: "border-style",
 		summary: "The line's style. None removes the border entirely.",
 		details: [
 			"Dashed reads as provisional, which is useful for placeholder panels you intend " +
@@ -555,6 +633,7 @@ export const HELP = {
 
 	borderColor: {
 		title: "Border color",
+		css: "border-color",
 		summary:
 			"Any CSS color. Click the swatch to pick one with an opacity slider, or type " +
 			"a value directly.",
@@ -573,6 +652,7 @@ export const HELP = {
 
 	borderRadius: {
 		title: "Corner radius",
+		css: "border-radius",
 		summary: "How rounded each corner is, clockwise from the top left.",
 		details: [
 			"A bare number is taken as pixels, so 8 and 8px are the same thing here.",
@@ -588,6 +668,7 @@ export const HELP = {
 
 	fontSize: {
 		title: "Font size",
+		css: "font-size",
 		summary:
 			"Size of this block's text. Left empty, it inherits whatever the note around " +
 			"it is using.",
@@ -604,6 +685,7 @@ export const HELP = {
 
 	fontFamily: {
 		title: "Font family",
+		css: "font-family",
 		summary:
 			"Any CSS font stack. The bookmark beside the field name offers Obsidian's own " +
 			"font variables, which respect whatever fonts the reader has chosen.",
@@ -620,6 +702,7 @@ export const HELP = {
 
 	textAlign: {
 		title: "Text align",
+		css: "text-align",
 		summary: "How text sits horizontally inside the block.",
 		details: [
 			"Inherit takes whatever the surrounding note or a parent block already does, " +
@@ -631,6 +714,7 @@ export const HELP = {
 
 	minHeight: {
 		title: "Min height",
+		css: "min-height",
 		summary:
 			"Floor for the block's height. Useful to stop an empty block collapsing to " +
 			"nothing.",
@@ -639,6 +723,7 @@ export const HELP = {
 
 	maxHeight: {
 		title: "Max height",
+		css: "max-height",
 		summary: "Ceiling for the block's height.",
 		details: [
 			"Setting this alone would clip whatever does not fit, so Overflow switches to " +
@@ -649,6 +734,7 @@ export const HELP = {
 
 	overflow: {
 		title: "Overflow",
+		css: "overflow",
 		summary: "What happens to content taller than the block.",
 		details: [
 			"Automatic scrolls when a Max height is set and otherwise leaves it alone. " +
@@ -658,6 +744,7 @@ export const HELP = {
 
 	textColumns: {
 		title: "Text columns",
+		css: "column-count",
 		summary:
 			"Flows this one block's text into newspaper-style columns, filling one before " +
 			"the next.",
@@ -682,6 +769,13 @@ class HelpModal extends Modal {
 		this.contentEl.createEl("p", { text: this.entry.summary });
 		for (const paragraph of this.entry.details ?? []) {
 			this.contentEl.createEl("p", { cls: "lf-help-detail", text: paragraph });
+		}
+
+		if (this.entry.css) {
+			this.contentEl.createEl("p", {
+				cls: "lf-help-css",
+				text: `Sets the CSS ${this.entry.css}.`,
+			});
 		}
 
 		if (!this.entry.examples?.length) return;

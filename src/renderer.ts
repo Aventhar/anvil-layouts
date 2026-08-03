@@ -91,6 +91,19 @@ export function stripEmbedSyntax(value: string): string {
 	return text.trim();
 }
 
+/**
+ * Whether a picture is an SVG, and so recolorable.
+ *
+ * Recoloring works by using the shape as a mask, which flattens whatever it covers to
+ * one color — right for a single-color mark or icon, wrong for a photograph, and
+ * lossy for a full-color illustration. Obsidian's resource URLs carry a query string,
+ * so the extension is read from the path rather than the end of the string.
+ */
+export function isSvgSource(value: string): boolean {
+	const path = value.split(/[?#]/)[0].trim().toLowerCase();
+	return path.endsWith(".svg") || value.trim().toLowerCase().startsWith("data:image/svg+xml");
+}
+
 /** Markdown that only parses at the start of a line: list, heading, quote, table, fence. */
 const BLOCK_LEVEL_START = /^(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|>|\||`{3,}|~{3,})/;
 
@@ -225,6 +238,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 
 			this.applyTemplateStyles(root, template);
 			await this.renderBlock(template.root, root, pass, 0, new Set([template.id]));
+			this.applyPageAlign(root, template.root.style?.pageAlign);
 		} catch (err) {
 			this.renderError(root, err instanceof Error ? err.message : String(err));
 		} finally {
@@ -404,11 +418,53 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			return;
 		}
 
+		const recolor = block.style?.imageRecolor;
+		if (recolor && isSvgSource(reference)) {
+			this.renderRecoloredSvg(el, url, recolor, block);
+			return;
+		}
+
 		const img = el.createEl("img", {
 			cls: "lf-image",
 			attr: { src: url, alt: block.content?.alt ?? "" },
 		});
 		this.applyImageStyle(img, block.style);
+	}
+
+	/**
+	 * An SVG painted in a chosen color, by using its shape as a mask.
+	 *
+	 * The picture itself is still rendered, hidden, inside the wrapper: a masked box
+	 * has no intrinsic size, and without it the shape would collapse to nothing unless
+	 * a width and height were set by hand.
+	 */
+	private renderRecoloredSvg(
+		el: HTMLElement,
+		url: string,
+		color: string,
+		block: Block
+	): void {
+		const style = block.style;
+		const wrapper = el.createSpan({
+			cls: "lf-image lf-image-recolored",
+			attr: { role: "img", "aria-label": block.content?.alt ?? "" },
+		});
+
+		wrapper.style.setProperty("--lf-image", `url("${url.replace(/"/g, "%22")}")`);
+		wrapper.style.backgroundColor = color;
+		// The mask has to be sized the way the picture would have been, or the shape
+		// and its box disagree.
+		wrapper.style.setProperty(
+			"--lf-image-fit",
+			style?.imageFit === "cover" ? "cover" : style?.imageFit === "none" ? "auto" : "contain"
+		);
+		wrapper.style.setProperty("--lf-image-position", style?.imagePosition || "center");
+
+		if (style?.imageAlign === "center") wrapper.style.margin = "0 auto";
+		else if (style?.imageAlign === "right") wrapper.style.marginLeft = "auto";
+
+		const img = wrapper.createEl("img", { attr: { src: url, alt: "" } });
+		this.applyImageStyle(img, style);
 	}
 
 	private applyImageStyle(img: HTMLImageElement, style: BlockStyle | undefined): void {
@@ -582,6 +638,21 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			s.columnCount = String(style.textColumns);
 			s.columnGap = "24px";
 		}
+	}
+
+	/**
+	 * Places the layout across the note's width.
+	 *
+	 * Auto margins on the side it moves away from — centered by default, which is what
+	 * an unset value means. A layout that fills the note has nowhere to move, so this
+	 * only shows once its width is limited.
+	 */
+	private applyPageAlign(root: HTMLElement, align: BlockStyle["pageAlign"]): void {
+		const block = root.firstElementChild;
+		if (!(block instanceof HTMLElement)) return;
+
+		block.style.marginInlineStart = align === "left" ? "0" : "auto";
+		block.style.marginInlineEnd = align === "right" ? "0" : "auto";
 	}
 
 	/**

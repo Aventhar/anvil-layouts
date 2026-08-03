@@ -208,6 +208,70 @@ export function outdentBlock(root: Block, targetId: string): boolean {
 	return true;
 }
 
+export interface MoveTarget {
+	id: string;
+	/** Path through the tree, for telling two containers with similar names apart. */
+	label: string;
+}
+
+/** Every block from this one down, so a move cannot be aimed inside itself. */
+function subtreeIds(block: Block, into = new Set<string>()): Set<string> {
+	into.add(block.id);
+	for (const child of block.children ?? []) subtreeIds(child, into);
+	return into;
+}
+
+/**
+ * Containers this block could move into.
+ *
+ * Its own subtree is excluded — moving a block inside itself would detach that whole
+ * branch from the layout — and so is the container it already sits in, which would be
+ * a move to where it already is.
+ */
+export function moveTargets(root: Block, blockId: string): MoveTarget[] {
+	const block = findBlock(root, blockId);
+	if (!block) return [];
+
+	const forbidden = subtreeIds(block);
+	const parent = findParent(root, blockId);
+	const targets: MoveTarget[] = [];
+
+	const walk = (candidate: Block, trail: string[]): void => {
+		if (candidate.type !== "container") return;
+
+		const path = candidate.id === root.id ? [] : [...trail, candidate.id];
+		if (!forbidden.has(candidate.id) && candidate.id !== parent?.id) {
+			targets.push({
+				id: candidate.id,
+				label: path.length === 0 ? "Top level" : path.join(" › "),
+			});
+		}
+
+		for (const child of candidate.children ?? []) walk(child, path);
+	};
+
+	walk(root, []);
+	return targets;
+}
+
+/**
+ * Moves a block into another container, at the end of its children.
+ *
+ * Refuses anything that would lose blocks: a non-container target, or one inside the
+ * block being moved.
+ */
+export function moveBlockTo(root: Block, blockId: string, targetId: string): boolean {
+	const block = findBlock(root, blockId);
+	const target = findBlock(root, targetId);
+	if (!block || !target || target.type !== "container") return false;
+	if (subtreeIds(block).has(targetId)) return false;
+	if (!removeBlock(root, blockId)) return false;
+
+	target.children = target.children ?? [];
+	target.children.push(block);
+	return true;
+}
+
 /** Template ids reachable from this template — used to block cycles in the picker. */
 export function referencedTemplates(root: Block, into = new Set<string>()): Set<string> {
 	if (root.content?.templateId) into.add(root.content.templateId);

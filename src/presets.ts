@@ -18,6 +18,7 @@ export interface EditorPreferences {
 	showGridInPreview: boolean;
 	editorInWindow: boolean;
 	autoUpdateNotes: boolean;
+	showAdvancedFields: boolean;
 }
 
 export interface ConfigBundle {

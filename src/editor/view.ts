@@ -1,6 +1,7 @@
 import {
 	ButtonComponent,
 	ItemView,
+	Menu,
 	Notice,
 	Setting,
 	TFile,
@@ -30,6 +31,8 @@ import {
 	makeBlock,
 	makeTemplate,
 	moveBlock,
+	moveBlockTo,
+	moveTargets,
 	newBlockId,
 	outdentBlock,
 	removeBlock,
@@ -42,16 +45,22 @@ const COALESCE_MS = 600;
 /** Bounds memory; each entry is a full copy of the layout. */
 const MAX_HISTORY = 100;
 
-const ADDABLE: Array<{ type: BlockType; label: string }> = [
-	{ type: "markdown", label: "Markdown" },
-	{ type: "heading", label: "Heading" },
-	{ type: "image", label: "Image" },
-	{ type: "container", label: "Container" },
-	{ type: "divider", label: "Divider" },
-	// A link, not a copy: its blocks stay with the other layout and follow it as it
-	// changes. Listed after the copy button, which is the usual answer.
-	{ type: "templateRef", label: "Nested layout (linked)" },
-];
+/**
+ * Sorted by label, like the Type dropdown. The two nesting buttons stay neighbours
+ * either way, since "editable copy" sorts directly before "linked".
+ */
+const ADDABLE = (
+	[
+		{ type: "container", label: "Container" },
+		{ type: "divider", label: "Divider" },
+		{ type: "heading", label: "Heading" },
+		{ type: "image", label: "Image" },
+		{ type: "markdown", label: "Markdown" },
+		// A link, not a copy: its blocks stay with the other layout and follow it as it
+		// changes. The copy button is inserted just before this one.
+		{ type: "templateRef", label: "Nested layout (linked)" },
+	] satisfies Array<{ type: BlockType; label: string }>
+).sort((a, b) => a.label.localeCompare(b.label));
 
 export class LayoutEditorView extends ItemView {
 	private draft: LayoutTemplate | null = null;
@@ -80,6 +89,12 @@ export class LayoutEditorView extends ItemView {
 	/** The block the inspector currently shows, for deciding whether to keep scroll. */
 	private inspectorBlock: Block | null = null;
 
+	/** Columns edited as a raw track list rather than with the simple controls. */
+	private cssColumns = false;
+
+	/** A section to bring to the top of the panel on the next rebuild, once. */
+	private revealSection: string | null = null;
+
 	private treeEl!: HTMLElement;
 	private inspectorEl!: HTMLElement;
 	private previewEl!: HTMLElement;
@@ -107,17 +122,26 @@ export class LayoutEditorView extends ItemView {
 		root.empty();
 		root.addClass("lf-editor");
 
-		this.headerEl = root.createDiv({ cls: "lf-editor-header" });
-
 		const body = root.createDiv({ cls: "lf-editor-body" });
 
-		// Blocks above preview in one column, inspector alongside on the right.
-		const stack = body.createDiv({ cls: "lf-editor-stack" });
+		// Four panes in one 2x2 grid rather than two independent columns: sharing the
+		// rows is what lets Blocks match the header's height exactly, and the inspector
+		// and preview start at the same line. Created in reading order, left to right
+		// and top to bottom, so keyboard focus travels the way the eye does.
+		this.headerEl = body.createDiv({ cls: "lf-editor-header" });
 
-		const treePane = stack.createDiv({ cls: "lf-editor-pane lf-editor-tree-pane" });
+		// The slot is the grid item; the pane fills it absolutely. That is what keeps
+		// the Blocks list out of the row's height calculation — see the CSS.
+		const treeSlot = body.createDiv({ cls: "lf-editor-tree-slot" });
+		const treePane = treeSlot.createDiv({ cls: "lf-editor-pane lf-editor-tree-pane" });
 		this.treeEl = treePane.createDiv({ cls: "lf-editor-tree" });
 
-		const previewPane = stack.createDiv({ cls: "lf-editor-pane lf-editor-preview-pane" });
+		const inspectorPane = body.createDiv({
+			cls: "lf-editor-pane lf-editor-inspector-pane",
+		});
+		this.inspectorEl = inspectorPane.createDiv({ cls: "lf-editor-inspector" });
+
+		const previewPane = body.createDiv({ cls: "lf-editor-pane lf-editor-preview-pane" });
 		previewPane.createDiv({ cls: "lf-editor-pane-title", text: "Preview" });
 		this.previewEl = previewPane.createDiv({ cls: "lf-editor-preview" });
 
@@ -142,9 +166,6 @@ export class LayoutEditorView extends ItemView {
 			if (this.app.workspace.getActiveViewOfType(LayoutEditorView) !== this) return;
 			this.handleShortcut(evt);
 		});
-
-		const right = body.createDiv({ cls: "lf-editor-pane lf-editor-inspector-pane" });
-		this.inspectorEl = right.createDiv({ cls: "lf-editor-inspector" });
 
 		await this.loadForActiveNote();
 	}
@@ -178,6 +199,41 @@ export class LayoutEditorView extends ItemView {
 			.filter((t): t is LayoutTemplate => t !== undefined);
 
 		new ChooseLayoutModal(this.app, options, (id) => this.loadTemplate(id)).open();
+	}
+
+	/**
+	 * Lists the containers this block could move into, and moves it on choice.
+	 *
+	 * Up and down only reach siblings, and indent only reaches the container directly
+	 * above — so anywhere else meant a sequence of outdents and nudges. Its own subtree
+	 * is never offered: moving a block inside itself would take that branch with it.
+	 */
+	private offerMove(block: Block, evt: MouseEvent): void {
+		if (!this.draft) return;
+		const draft = this.draft;
+		const targets = moveTargets(draft.root, block.id);
+
+		const menu = new Menu();
+		if (targets.length === 0) {
+			menu.addItem((item) => item.setTitle("Nowhere else to put it").setDisabled(true));
+		}
+
+		for (const target of targets) {
+			menu.addItem((item) =>
+				item
+					.setTitle(target.label)
+					.setIcon("corner-down-right")
+					.onClick(() => {
+						if (!moveBlockTo(draft.root, block.id, target.id)) return;
+						this.selectedId = block.id;
+						this.structuralChange();
+						// It has landed somewhere else in the tree, possibly off screen.
+						this.revealSelectedRow();
+					})
+			);
+		}
+
+		menu.showAtMouseEvent(evt);
 	}
 
 	/**
@@ -215,6 +271,7 @@ export class LayoutEditorView extends ItemView {
 				parent.children.push(copy);
 				this.selectedId = copy.id;
 				this.structuralChange();
+				this.revealSelectedRow();
 				new Notice(`Copied "${source.name}" in.`);
 			}
 		).open();
@@ -396,11 +453,7 @@ export class LayoutEditorView extends ItemView {
 		this.renderTree();
 		this.renderInspectorPane();
 
-		if (fromPreview) {
-			this.treeEl
-				.querySelector(".lf-tree-row.is-selected")
-				?.scrollIntoView({ block: "nearest" });
-		}
+		if (fromPreview) this.revealSelectedRow();
 		this.applyPreviewHighlight(!fromPreview);
 	}
 
@@ -506,6 +559,10 @@ export class LayoutEditorView extends ItemView {
 			if (this.draft && outdentBlock(this.draft.root, block.id)) this.structuralChange();
 		}, isRoot);
 
+		this.actionButton(actions, "move", "Move into another container", (evt) => {
+			this.offerMove(block, evt);
+		}, isRoot);
+
 		this.actionButton(actions, "trash-2", "Delete", () => {
 			if (!this.draft) return;
 			if (removeBlock(this.draft.root, block.id)) {
@@ -523,6 +580,7 @@ export class LayoutEditorView extends ItemView {
 				block.children.push(created);
 				this.selectedId = created.id;
 				this.structuralChange();
+				this.revealSelectedRow();
 			};
 
 			for (const { type, label } of ADDABLE) {
@@ -550,12 +608,25 @@ export class LayoutEditorView extends ItemView {
 		parent: HTMLElement,
 		icon: string,
 		tooltip: string,
-		onClick: () => void,
+		onClick: (evt: MouseEvent) => void,
 		hidden = false
 	): void {
 		if (hidden) return;
 		const btn = new ButtonComponent(parent);
 		btn.setIcon(icon).setTooltip(tooltip).setClass("lf-tree-action").onClick(onClick);
+	}
+
+	/**
+	 * Scrolls the selected row into view in the Blocks pane.
+	 *
+	 * Called after anything that selects a block the user cannot already see — a new
+	 * block lands at the end of its container, which is often below the fold in a pane
+	 * that only takes 45% of the height.
+	 */
+	private revealSelectedRow(): void {
+		this.treeEl
+			.querySelector(".lf-tree-row.is-selected")
+			?.scrollIntoView({ block: "nearest" });
 	}
 
 	private structuralChange(): void {
@@ -706,7 +777,18 @@ export class LayoutEditorView extends ItemView {
 
 		if (!this.draft) return;
 
-		this.inspectorEl.createDiv({ cls: "lf-editor-pane-title", text: "Selected block" });
+		const titleRow = this.inspectorEl.createDiv({ cls: "lf-editor-pane-title lf-title-row" });
+		titleRow.createSpan({ text: "Selected block" });
+
+		const advanced = titleRow.createEl("button", {
+			cls: "lf-advanced-toggle",
+			text: this.plugin.data.showAdvancedFields ? "Fewer settings" : "All settings",
+		});
+		advanced.addEventListener("click", async () => {
+			this.plugin.data.showAdvancedFields = !this.plugin.data.showAdvancedFields;
+			await this.plugin.save();
+			this.renderInspectorPane();
+		});
 
 		if (!block) {
 			this.inspectorEl.createDiv({
@@ -733,6 +815,16 @@ export class LayoutEditorView extends ItemView {
 				this.recordRename(oldId, newId);
 				this.structuralChange();
 			},
+			advanced: this.plugin.data.showAdvancedFields,
+			cssColumns: this.cssColumns,
+			onCssColumns: (value) => {
+				this.cssColumns = value;
+				// Swapping the builder for the text box changes the height of everything
+				// below it, so holding the old scroll position would leave the section
+				// that just changed somewhere off screen.
+				this.revealSection = "Columns & rows";
+				this.renderInspectorPane();
+			},
 			presets: {
 				all: () => this.plugin.data.presets,
 				// Saved immediately rather than with the layout: a preset belongs to the
@@ -756,6 +848,14 @@ export class LayoutEditorView extends ItemView {
 		// height again. The browser clamps if the new panel is shorter — switching a
 		// block to a type with fewer fields lands at the bottom rather than nowhere.
 		if (scroller && top > 0) scroller.scrollTop = top;
+
+		// A requested section wins over the remembered position, and only applies once.
+		if (this.revealSection) {
+			this.inspectorEl
+				.querySelector(`[data-lf-section="${CSS.escape(this.revealSection)}"]`)
+				?.scrollIntoView({ block: "start" });
+			this.revealSection = null;
+		}
 	}
 
 	/**

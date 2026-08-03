@@ -40,6 +40,8 @@ interface LayoutForgeData {
 	editorInWindow: boolean;
 	/** Update notes on save without asking first. */
 	autoUpdateNotes: boolean;
+	/** Show the inspector's rarely-needed fields. */
+	showAdvancedFields: boolean;
 	/** Named values the user saved on individual fields. */
 	presets: CustomPreset[];
 }
@@ -49,6 +51,7 @@ const DEFAULT_DATA: LayoutForgeData = {
 	showGridInPreview: true,
 	editorInWindow: true,
 	autoUpdateNotes: false,
+	showAdvancedFields: false,
 	presets: [],
 };
 
@@ -111,7 +114,7 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 				const list = first
 					? blockListPlan(first)
 							.filter((item) => item.property)
-							.map((item) => `  ${item.id}: # filled from note property: ${item.property}`)
+							.map((item) => `  ${item.id}: # Property > ${item.property}`)
 					: [];
 
 				// A fence on line 1 shows raw in Live Preview, because the cursor lands
@@ -294,6 +297,7 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 			showGridInPreview: this.data.showGridInPreview,
 			editorInWindow: this.data.editorInWindow,
 			autoUpdateNotes: this.data.autoUpdateNotes,
+			showAdvancedFields: this.data.showAdvancedFields,
 		});
 	}
 
@@ -314,6 +318,9 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		}
 		if (bundle.preferences.autoUpdateNotes !== undefined) {
 			this.data.autoUpdateNotes = bundle.preferences.autoUpdateNotes;
+		}
+		if (bundle.preferences.showAdvancedFields !== undefined) {
+			this.data.showAdvancedFields = bundle.preferences.showAdvancedFields;
 		}
 
 		await this.save();

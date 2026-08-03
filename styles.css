@@ -80,13 +80,12 @@
 }
 
 /*
- * The header is a centered card rather than a full-width band. In a popout the editor
- * is deliberately wide, and a full-width row throws its label to the far left and its
- * control to the far right with a stretch of nothing between them.
+ * The header is a card at the top of the left column, sharing that column's width with
+ * the inspector below it. In a popout the editor is deliberately wide, and a full-width
+ * header throws its label to the far left and its control to the far right with a
+ * stretch of nothing between them.
  */
 .lf-editor-header {
-	max-width: 600px;
-	margin: 12px auto;
 	padding: 8px 16px;
 	border: 1px solid var(--background-modifier-border);
 	border-radius: 8px;
@@ -96,44 +95,84 @@
 .lf-editor-header .setting-item {
 	padding: 6px 0;
 	border: none;
+	display: block;
+}
+
+.lf-editor-header .setting-item-control {
+	justify-content: flex-start;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 4px;
+}
+
+/* The layout picker is wider than any button beside it, so it takes its own line. */
+.lf-editor-header .setting-item-control select {
+	width: 100%;
+}
+
+.lf-editor-header .setting-item-control input[type="text"] {
+	width: 100%;
+}
+
+.lf-editor-header .setting-item-control button {
+	flex: 0 0 auto;
 }
 
 .lf-editor-body {
 	flex: 1 1 auto;
 	display: grid;
-	/* Blocks + preview share the left column; inspector holds a usable fixed-ish width. */
-	grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+	/* Inspector holds a usable fixed-ish width; blocks + preview take what is left. */
+	grid-template-columns: minmax(340px, 460px) minmax(0, 1fr);
+	/*
+	 * The first row is sized by the header alone, the second takes the rest.
+	 *
+	 * Blocks shares row one but must not size it: a scroll container still reports its
+	 * content as its min-content contribution — overflow only removes the minimum, it
+	 * does not cap the contribution — so a long list would stretch the row and squeeze
+	 * the preview out of the window. Its pane is absolutely positioned inside a slot
+	 * instead, which takes it out of the calculation entirely.
+	 */
+	grid-template-rows: auto minmax(0, 1fr);
 	gap: 12px;
-	padding: 0 12px 12px;
+	padding: 12px;
 	min-height: 0; /* lets the panes scroll instead of stretching the page */
 }
 
-.lf-editor-stack {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
+.lf-editor-header {
+	grid-column: 1;
+	grid-row: 1;
+}
+
+.lf-editor-tree-slot {
+	grid-column: 2;
+	grid-row: 1;
+	position: relative;
 	min-height: 0;
-	min-width: 0;
+}
+
+.lf-editor-tree-pane {
+	position: absolute;
+	inset: 0;
+}
+
+.lf-editor-inspector-pane {
+	grid-column: 1;
+	grid-row: 2;
+}
+
+.lf-editor-preview-pane {
+	grid-column: 2;
+	grid-row: 2;
 }
 
 .lf-editor-pane {
 	overflow-y: auto;
 	padding: 12px 16px;
 	min-width: 0;
+	/* Scrolls inside its own track rather than stretching the grid. */
+	min-height: 0;
 	border: 1px solid var(--background-modifier-border);
 	border-radius: 8px;
-}
-
-/* Blocks take the space they need up to a point, then scroll internally. */
-.lf-editor-tree-pane {
-	flex: 0 1 auto;
-	max-height: 45%;
-}
-
-/* Preview claims whatever is left, so it stays the largest thing on screen. */
-.lf-editor-preview-pane {
-	flex: 1 1 auto;
-	min-height: 0;
 }
 
 .lf-editor-pane-title {
@@ -142,6 +181,32 @@
 	letter-spacing: 1px;
 	color: var(--text-faint);
 	margin-bottom: 8px;
+}
+
+/* The pane title carries the Simple/All switch, so the panel's scope is set where
+   its name is read. */
+.lf-title-row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.lf-advanced-toggle {
+	font-size: 11px;
+	text-transform: none;
+	letter-spacing: 0;
+	padding: 2px 8px;
+	background: transparent;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 4px;
+	color: var(--text-muted);
+	cursor: pointer;
+	box-shadow: none;
+}
+
+.lf-advanced-toggle:hover {
+	color: var(--text-normal);
 }
 
 .lf-editor-hint {
@@ -311,6 +376,8 @@
 	   the separator below. */
 	display: flex;
 	align-items: center;
+	flex-wrap: wrap;
+	row-gap: 2px;
 	min-height: 22px;
 	font-size: 15px;
 	font-weight: 500;
@@ -356,32 +423,68 @@
 .lf-editor-inspector .setting-item-control {
 	justify-content: flex-start;
 	margin-top: 5px;
-}
-
-.lf-editor-inspector .setting-item-control input[type="text"],
-.lf-editor-inspector .setting-item-control textarea,
-.lf-editor-inspector .setting-item-control select {
+	/* Rows that carry more than one control wrap rather than push past the pane. */
+	flex-wrap: wrap;
+	gap: 6px;
 	width: 100%;
 }
 
-/* Too narrow for a side-by-side inspector: stack all three and scroll the page. */
+/*
+ * width:100% is what produced the horizontal scrollbar: an input beside a swatch or a
+ * picker button asked for the full width and refused to give any of it back. Flexing
+ * from a small basis lets it fill a row it has to itself, and share one it does not.
+ */
+.lf-editor-inspector .setting-item-control input[type="text"],
+.lf-editor-inspector .setting-item-control textarea,
+.lf-editor-inspector .setting-item-control select {
+	flex: 1 1 120px;
+	min-width: 0;
+	width: auto;
+}
+
+/* Swatches and icon buttons keep their size; the text beside them does the shrinking. */
+.lf-editor-inspector .setting-item-control .lf-swatch,
+.lf-editor-inspector .setting-item-control .clickable-icon,
+.lf-editor-inspector .setting-item-control button {
+	flex: 0 0 auto;
+}
+
+/* Nothing in the panel should scroll sideways; long values wrap or ellipsize. */
+.lf-editor-inspector {
+	overflow-x: hidden;
+}
+
+/* Too narrow for a side-by-side inspector: stack all four and scroll the page. */
 @media (max-width: 900px) {
 	.lf-editor-body {
 		grid-template-columns: 1fr;
+		grid-template-rows: none;
 		overflow-y: auto;
 	}
 
-	.lf-editor-stack {
-		border-right: none;
+	/*
+	 * Placement has to be cleared, not just the columns: a block still asking for
+	 * column 2 would have the grid invent one, leaving half the editor off screen.
+	 */
+	.lf-editor-header,
+	.lf-editor-tree-slot,
+	.lf-editor-pane {
+		grid-column: 1;
+		grid-row: auto;
 	}
 
-	/* Percentage caps are meaningless once the container scrolls freely. */
+	/* The page scrolls now, so each pane shows its content rather than its own bar. */
+	.lf-editor-pane {
+		overflow-y: visible;
+	}
+
+	/* Absolute positioning only makes sense while Blocks shares a row with the header. */
+	.lf-editor-tree-slot {
+		position: static;
+	}
+
 	.lf-editor-tree-pane {
-		max-height: none;
-	}
-
-	.lf-editor-preview-pane {
-		border-bottom: 1px solid var(--background-modifier-border);
+		position: static;
 	}
 }
 
@@ -454,6 +557,28 @@
 	height: auto;
 }
 
+/*
+ * A recolored SVG: the shape masks a block of color. The picture inside is what gives
+ * the box its size — a masked element has no intrinsic dimensions of its own — so it
+ * is hidden rather than removed.
+ */
+.layout-forge .lf-image-recolored {
+	display: inline-block;
+	-webkit-mask-image: var(--lf-image);
+	mask-image: var(--lf-image);
+	-webkit-mask-size: var(--lf-image-fit, contain);
+	mask-size: var(--lf-image-fit, contain);
+	-webkit-mask-position: var(--lf-image-position, center);
+	mask-position: var(--lf-image-position, center);
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+}
+
+.layout-forge .lf-image-recolored img {
+	display: block;
+	visibility: hidden;
+}
+
 .layout-forge .lf-image-label {
 	margin-bottom: 6px;
 }
@@ -467,7 +592,8 @@
 /* One field split across several small boxes — padding's sides, the gap's two axes. */
 .lf-editor-inspector .setting-item-control.lf-parts {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+	/* Wraps to two rows rather than squeezing four boxes into a narrow column. */
+	grid-template-columns: repeat(auto-fit, minmax(62px, 1fr));
 	gap: 6px;
 	width: 100%;
 }
@@ -585,6 +711,12 @@
 .lf-help-icon .svg-icon {
 	width: 22px;
 	height: 22px;
+}
+
+.lf-help-css {
+	font-family: var(--font-monospace);
+	font-size: 12px;
+	color: var(--text-faint);
 }
 
 .lf-help-detail {

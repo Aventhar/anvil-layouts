@@ -23,7 +23,7 @@ const LAYOUT_LINE = /^\s*layout\s*:/;
  * The empty value is what makes it a placeholder rather than content — type anything
  * after the colon and it stops matching, so the line becomes yours and is preserved.
  */
-const ANNOTATION = /^([^\s:#][^:]*?)\s*:\s*#\s*filled from note property:/;
+const ANNOTATION = /^([^\s:#][^:]*?)\s*:\s*#\s*Property\s*>/i;
 
 /** One line of the list: either free text the note supplies, or a bound block. */
 export interface BlockListItem {
@@ -57,7 +57,7 @@ export function blockListPlan(template: LayoutTemplate): BlockListItem[] {
 }
 
 function annotationLine(item: BlockListItem): string {
-	return `${item.id}: # filled from note property: ${item.property}`;
+	return `${item.id}: # Property > ${item.property}`;
 }
 
 /** Block names in the order the layout renders them. */

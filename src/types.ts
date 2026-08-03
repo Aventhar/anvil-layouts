@@ -97,6 +97,17 @@ export interface BlockStyle {
 	imagePosition?: string;
 	/** Horizontal placement of the picture within its block. */
 	imageAlign?: "left" | "center" | "right";
+	/**
+	 * Paints an SVG in this color, by using its shape as a mask. Ignored for anything
+	 * that is not an SVG, where masking would flatten a picture to a silhouette.
+	 */
+	imageRecolor?: string;
+	/**
+	 * Root block only: where the layout sits across the note's width. Only visible
+	 * once the layout is narrower than the note, since a full-width one has nowhere
+	 * to move. Unset means centered.
+	 */
+	pageAlign?: "left" | "center" | "right";
 	/** Multi-column text flow inside a single block (magazine layouts). */
 	textColumns?: number;
 }

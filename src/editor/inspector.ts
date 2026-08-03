@@ -1,6 +1,7 @@
 import { App, Notice, Setting, setIcon, setTooltip } from "obsidian";
 import { CustomPreset } from "../presets";
-import { Block, BlockStyle, ContentSource, LayoutTemplate } from "../types";
+import { Block, BlockStyle, ContentSource, GridLayout, LayoutTemplate } from "../types";
+import { isSvgSource } from "../renderer";
 import { ColorPickerModal, resolveColor } from "./color";
 import { HelpKey, addHelpIcon } from "./help";
 import { ImagePickerModal } from "./image-picker";
@@ -15,6 +16,14 @@ import {
 	serializeBorder,
 } from "./shorthand";
 import { formatPlacement, parsePlacement } from "./placement";
+import {
+	Track,
+	TrackMode,
+	formatTracks,
+	isSimple,
+	parseTracks,
+	resizeTracks,
+} from "./tracks";
 import {
 	finalizeBlockId,
 	findParent,
@@ -43,6 +52,15 @@ export interface InspectorContext {
 	onChange(redraw?: { tree?: boolean; fields?: boolean }): void;
 	/** The block's name (and so its id) changed. Selection tracking has to follow it. */
 	onRename(oldId: string, newId: string): void;
+	/**
+	 * Show the fields most layouts never need. Off by default: a panel of forty
+	 * settings reads as a wall, and the ones left out are the ones a first layout can
+	 * be built without.
+	 */
+	advanced: boolean;
+	/** Whether Columns is being edited as a raw track list. */
+	cssColumns: boolean;
+	onCssColumns(value: boolean): void;
 	/** Saved presets, and the means to change them. */
 	presets: {
 		all: () => CustomPreset[];
@@ -69,6 +87,15 @@ const BLOCK_TYPES: Record<string, string> = {
 export interface FieldState {
 	isSet: () => boolean;
 	clear: () => void;
+}
+
+/**
+ * A section heading, stamped with its name so the panel can be scrolled back to it
+ * after a rebuild that changed what sits above.
+ */
+function sectionHeading(el: HTMLElement, name: string): void {
+	const setting = new Setting(el).setName(name).setHeading();
+	setting.settingEl.dataset.lfSection = name;
 }
 
 /** A setting with its help "?" already attached. Every inspector field uses this. */
@@ -181,7 +208,8 @@ function colorField(
 	placeholder: string,
 	read: () => string | undefined,
 	write: (value: string | undefined) => void,
-	desc?: string
+	desc?: string,
+	disabled = false
 ): void {
 	const setting = field(
 		el,
@@ -193,7 +221,9 @@ function colorField(
 		{ read, write: (v) => write(v) }
 	);
 
-	setting.addText((t) =>
+	if (disabled) setting.settingEl.addClass("lf-field-disabled");
+
+	setting.addText((t) => {
 		t
 			.setPlaceholder(placeholder)
 			.setValue(read() ?? "")
@@ -202,8 +232,9 @@ function colorField(
 				paint();
 				syncField(setting);
 				ctx.onChange();
-			})
-	);
+			});
+		if (disabled) t.setDisabled(true);
+	});
 
 	const swatch = setting.controlEl.createDiv({
 		cls: "lf-swatch",
@@ -219,6 +250,7 @@ function colorField(
 
 	const open = (evt: Event): void => {
 		evt.preventDefault();
+		if (disabled) return;
 		const current = resolveColor(read() ?? "", swatch) ?? { r: 0, g: 0, b: 0, a: 1 };
 		new ColorPickerModal(ctx.app, name, current, (value) => {
 			write(value);
@@ -384,13 +416,18 @@ export function renderInspector(
 ): void {
 	el.empty();
 
-	new Setting(el).setName("Block").setHeading();
+	sectionHeading(el, "Block");
 
 	if (block.id !== ctx.root.id) renderNameSetting(el, block, ctx);
 
 	field(el, ctx, "type", "Type", "Changing to or from a container rebuilds this block.")
 		.addDropdown((dd) => {
-			for (const [value, label] of Object.entries(BLOCK_TYPES)) dd.addOption(value, label);
+			// Sorted here rather than in the map, so a type added later lands in order
+			// without anyone having to remember where it belongs.
+			const types = Object.entries(BLOCK_TYPES).sort((a, b) =>
+				a[1].localeCompare(b[1])
+			);
+			for (const [value, label] of types) dd.addOption(value, label);
 			dd.setValue(block.type).onChange((value) => {
 				block.type = value as Block["type"];
 				if (block.type === "container") {
@@ -498,31 +535,124 @@ function renderNameSetting(el: HTMLElement, block: Block, ctx: InspectorContext)
 		});
 }
 
+/**
+ * Columns, asked as "how many, and how wide is each" rather than as a track list.
+ *
+ * The text box is still there behind "Edit as CSS", and takes over entirely when the
+ * tracks are beyond what the builder can describe — a hand-written track is shown as
+ * written rather than flattened into the nearest simple thing.
+ */
+function renderColumnBuilder(
+	el: HTMLElement,
+	ctx: InspectorContext,
+	layout: GridLayout
+): void {
+	const tracks = parseTracks(layout.columns);
+	const simple = isSimple(tracks);
+
+	const write = (next: Track[]): void => {
+		layout.columns = formatTracks(next);
+		ctx.onChange({ tree: true, fields: true });
+	};
+
+	if (!simple || ctx.cssColumns) {
+		valueField(
+			el,
+			ctx,
+			"columns",
+			"Column widths",
+			"2fr, 240px",
+			() => (layout.columns ?? []).join(", ") || undefined,
+			(v) => {
+				layout.columns = splitTracks(v ?? "");
+			},
+			// A bare number here would mean pixels, but a track list almost always wants fr.
+			{ redraw: { tree: true }, assumePx: false }
+		);
+	} else {
+		field(el, ctx, "columnCount", "How many columns").addDropdown((dd) => {
+			for (let i = 1; i <= 6; i++) dd.addOption(String(i), String(i));
+			dd.setValue(String(tracks.length)).onChange((v) => {
+				write(resizeTracks(tracks, Number(v)));
+			});
+		});
+
+		tracks.forEach((track, index) => {
+			const setting = field(
+				el,
+				ctx,
+				"columnWidth",
+				tracks.length === 1 ? "Its width" : `Column ${index + 1}`
+			);
+			setting.controlEl.addClass("lf-parts");
+
+			const modeCell = setting.controlEl.createDiv({ cls: "lf-parts-cell" });
+			const select = modeCell.createEl("select", { cls: "dropdown lf-parts-input" });
+			for (const [value, label] of [
+				["flexible", "Shares the space"],
+				["fixed", "Fixed width"],
+				["atLeast", "At least this wide"],
+			]) {
+				select.createEl("option", { value, text: label });
+			}
+			select.value = track.mode;
+			modeCell.createSpan({ cls: "lf-parts-caption", text: "width" });
+
+			const valueCell = setting.controlEl.createDiv({ cls: "lf-parts-cell" });
+			const input = valueCell.createEl("input", {
+				cls: "lf-parts-input",
+				attr: { type: "text", "aria-label": `Column ${index + 1} size` },
+			});
+			input.value = track.value;
+			valueCell.createSpan({
+				cls: "lf-parts-caption",
+				text: track.mode === "flexible" ? "share" : "pixels",
+			});
+
+			const commit = (mode: TrackMode, value: string): void => {
+				const next = [...tracks];
+				next[index] = { mode, value };
+				write(next);
+			};
+
+			select.addEventListener("change", () =>
+				// Rebuilt on purpose: the box beside it now means something else, and its
+				// caption has to say so.
+				commit(select.value as TrackMode, track.mode === select.value ? input.value : "")
+			);
+			input.addEventListener("input", () => {
+				const next = [...tracks];
+				next[index] = { mode: track.mode, value: input.value };
+				layout.columns = formatTracks(next);
+				ctx.onChange({ tree: true });
+			});
+		});
+	}
+
+	new Setting(el)
+		.setName("Edit as CSS")
+		.setDesc(simple ? "" : "These tracks are beyond the simple controls.")
+		.addToggle((toggle) =>
+			toggle
+				.setValue(ctx.cssColumns || !simple)
+				.setDisabled(!simple)
+				.onChange((value) => ctx.onCssColumns(value))
+		);
+}
+
 function renderLayoutSection(el: HTMLElement, block: Block, ctx: InspectorContext): void {
 	const layout = (block.layout = block.layout ?? { mode: "grid" });
 
-	new Setting(el).setName("Grid").setHeading();
+	sectionHeading(el, "Columns & rows");
 
-	valueField(
-		el,
-		ctx,
-		"columns",
-		"Columns",
-		"2fr, 240px",
-		() => (layout.columns ?? []).join(", ") || undefined,
-		(v) => {
-			layout.columns = splitTracks(v ?? "");
-		},
-		// A bare number here would mean pixels, but a track list almost always wants fr.
-		{ redraw: { tree: true }, assumePx: false }
-	);
+	renderColumnBuilder(el, ctx, layout);
 
-
-	valueField(
+	if (ctx.advanced)
+		valueField(
 		el,
 		ctx,
 		"rows",
-		"Rows",
+		"Row heights",
 		"auto, 300px",
 		() => (layout.rows ?? []).join(", ") || undefined,
 		(v) => {
@@ -539,7 +669,7 @@ function renderLayoutSection(el: HTMLElement, block: Block, ctx: InspectorContex
 		el,
 		ctx,
 		"gap",
-		"Gap",
+		"Space between blocks",
 		["row", "column"],
 		() => expandGap(layout.gap),
 		([row, column]) => {
@@ -555,7 +685,8 @@ function renderLayoutSection(el: HTMLElement, block: Block, ctx: InspectorContex
 		"16"
 	);
 
-	choiceField(
+	if (ctx.advanced)
+		choiceField(
 		el,
 		ctx,
 		"align",
@@ -619,7 +750,7 @@ function renderImageContentSection(
 ): void {
 	const content = (block.content = block.content ?? { source: "literal" });
 
-	new Setting(el).setName("Image").setHeading();
+	sectionHeading(el, "Image");
 
 	field(
 		el,
@@ -777,7 +908,7 @@ function renderInlineButton(el: HTMLElement, block: Block, ctx: InspectorContext
 function renderContentSection(el: HTMLElement, block: Block, ctx: InspectorContext): void {
 	const content = (block.content = block.content ?? { source: "literal" });
 
-	new Setting(el).setName("Content").setHeading();
+	sectionHeading(el, "Content");
 
 	// Source is always set to something, so it carries no modified marker.
 	field(
@@ -973,7 +1104,28 @@ function renderPlacementSection(
 	block: Block,
 	ctx: InspectorContext
 ): void {
-	new Setting(el).setName("Placement").setHeading();
+	sectionHeading(el, "Where it sits");
+
+	if (block.id === ctx.root.id) {
+		const style = (block.style = block.style ?? {});
+		choiceField(
+			el,
+			ctx,
+			"pageAlign",
+			"Position on the page",
+			[
+				["center", "Center"],
+				["left", "Left"],
+				["right", "Right"],
+			],
+			() => style.pageAlign ?? "center",
+			(v) => {
+				// Centered is the default, so it is stored as nothing at all.
+				style.pageAlign = v === "center" ? undefined : (v as BlockStyle["pageAlign"]);
+			}
+		);
+		return;
+	}
 
 	const placement = (block.placement = block.placement ?? {});
 	const parent = findParent(ctx.root, block.id);
@@ -1036,7 +1188,8 @@ function renderPlacementSection(
 		});
 	}
 
-	valueField(
+	if (ctx.advanced)
+		valueField(
 		el,
 		ctx,
 		"placementRow",
@@ -1064,7 +1217,7 @@ function renderStyleSection(el: HTMLElement, block: Block, ctx: InspectorContext
 	renderBoxFields(el, style, ctx);
 	renderBorderFields(el, style, ctx);
 	renderBackgroundFields(el, style, ctx);
-	if (block.type === "image") renderPictureFields(el, style, ctx);
+	if (block.type === "image") renderPictureFields(el, block, style, ctx);
 }
 
 /** A text box over one CSS property. The help key doubles as the style key. */
@@ -1099,7 +1252,7 @@ function renderTextFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	new Setting(el).setName("Text").setHeading();
+	sectionHeading(el, "Text");
 
 	colorField(
 		el,
@@ -1129,12 +1282,13 @@ function renderTextFields(
 	// Empty inherits the note's own size rather than defaulting to a number.
 	styleTextField(el, ctx, style, "Font size", "fontSize", "inherit");
 
-	styleTextField(
-		el,
-		ctx,
-		style,
-		"Font family",
-		"fontFamily",
+	if (ctx.advanced)
+		styleTextField(
+			el,
+			ctx,
+			style,
+			"Font",
+			"fontFamily",
 		"var(--font-text)",
 		undefined,
 		false
@@ -1144,7 +1298,7 @@ function renderTextFields(
 		el,
 		ctx,
 		"textAlign",
-		"Text align",
+		"Align text",
 		[
 			["", "Inherit (default)"],
 			["left", "Left"],
@@ -1158,11 +1312,12 @@ function renderTextFields(
 		}
 	);
 
-	choiceField(
+	if (ctx.advanced)
+		choiceField(
 		el,
 		ctx,
 		"textColumns",
-		"Text columns",
+		"Split into columns",
 		[
 			["", "One"],
 			["2", "Two"],
@@ -1183,13 +1338,13 @@ function renderBoxFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	new Setting(el).setName("Spacing & size").setHeading();
+	sectionHeading(el, "Space");
 
 	partsField(
 		el,
 		ctx,
 		"padding",
-		"Padding",
+		"Space inside",
 		["top", "right", "bottom", "left"],
 		() => expandBox(style.padding),
 		(v) => {
@@ -1204,23 +1359,26 @@ function renderBoxFields(
 		}
 	);
 
-	styleTextField(el, ctx, style, "Min height", "minHeight", "auto");
+	if (ctx.advanced) {
+		styleTextField(el, ctx, style, "Height at least", "minHeight", "auto");
+	}
 	styleTextField(
 		el,
 		ctx,
 		style,
-		"Max height",
+		"Height at most",
 		"maxHeight",
 		"420px",
 		"Setting this without an overflow rule below would clip content, so overflow defaults to Scroll."
 	);
 
 	// Sits with Max height because it only matters once a height is capped.
-	choiceField(
+	if (ctx.advanced)
+		choiceField(
 		el,
 		ctx,
 		"overflow",
-		"Overflow",
+		"If it does not fit",
 		[
 			["", "Automatic"],
 			["visible", "Show anyway"],
@@ -1244,7 +1402,7 @@ function renderBorderFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	new Setting(el).setName("Border").setHeading();
+	sectionHeading(el, "Edges");
 
 	const parts = parseBorder(style.border);
 	const apply = (): void => {
@@ -1256,7 +1414,7 @@ function renderBorderFields(
 		el,
 		ctx,
 		"borderWidth",
-		"Border width",
+		"Border thickness",
 		undefined,
 		{
 			isSet: () => parts.width !== "",
@@ -1326,7 +1484,7 @@ function renderBorderFields(
 		el,
 		ctx,
 		"borderRadius",
-		"Corner radius",
+		"Rounded corners",
 		["top L", "top R", "bottom R", "bottom L"],
 		() => expandBox(style.borderRadius),
 		(v) => {
@@ -1348,7 +1506,7 @@ function renderBackgroundFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	new Setting(el).setName("Background").setHeading();
+	sectionHeading(el, "Behind the block");
 
 	colorField(
 		el,
@@ -1452,7 +1610,8 @@ function renderBackgroundImageFields(
 		}
 	);
 
-	choiceField(
+	if (ctx.advanced)
+		choiceField(
 		el,
 		ctx,
 		"backgroundPosition",
@@ -1516,7 +1675,8 @@ function renderBackgroundImageFields(
 		}
 	);
 
-	choiceField(
+	if (ctx.advanced)
+		choiceField(
 		el,
 		ctx,
 		"backgroundRepeat",
@@ -1539,10 +1699,11 @@ function renderBackgroundImageFields(
 /** Placement of an image block's own picture, as opposed to a background image. */
 function renderPictureFields(
 	el: HTMLElement,
+	block: Block,
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	new Setting(el).setName("Picture").setHeading();
+	sectionHeading(el, "The image itself");
 
 	partsField(
 		el,
@@ -1588,7 +1749,8 @@ function renderPictureFields(
 		}
 	);
 
-	choiceField(
+	if (ctx.advanced)
+		choiceField(
 		el,
 		ctx,
 		"imagePosition",
