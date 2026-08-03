@@ -61,7 +61,9 @@ class NamePresetModal extends Modal {
 				evt.preventDefault();
 				commit();
 			});
-			window.setTimeout(() => t.inputEl.select(), 0);
+			// This modal's own window: a bare window belongs to the main one, and in a
+			// popout the timer would be scheduled against a window that is not showing it.
+			t.inputEl.win.setTimeout(() => t.inputEl.select(), 0);
 		});
 
 		new Setting(this.contentEl)

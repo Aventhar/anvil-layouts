@@ -52,14 +52,21 @@ interface LayoutForgeData {
 	presets: CustomPreset[];
 }
 
-const DEFAULT_DATA: LayoutForgeData = {
-	templates: [],
-	showGridInPreview: true,
-	editorInWindow: true,
-	autoUpdateNotes: false,
-	showAdvancedFields: false,
-	presets: [],
-};
+/*
+ * A function, not a constant. Object.assign is shallow, so a saved file missing a key
+ * would leave this object's own array in its place — and the first save would then
+ * push into the defaults themselves. Fresh arrays every time makes that impossible.
+ */
+function defaultData(): LayoutForgeData {
+	return {
+		templates: [],
+		showGridInPreview: true,
+		editorInWindow: true,
+		autoUpdateNotes: false,
+		showAdvancedFields: false,
+		presets: [],
+	};
+}
 
 /**
  * A popout opens at roughly the size the editor needs: three panes side by side are
@@ -68,13 +75,13 @@ const DEFAULT_DATA: LayoutForgeData = {
 const EDITOR_WINDOW_SIZE = { width: 1280, height: 860 };
 
 export default class LayoutForgePlugin extends Plugin implements TemplateLookup {
-	data: LayoutForgeData = DEFAULT_DATA;
+	data: LayoutForgeData = defaultData();
 
 	/** Fires "changed" with a template id. Render children listen and redraw. */
 	readonly templateEvents = new Events();
 
 	async onload(): Promise<void> {
-		this.data = Object.assign({}, DEFAULT_DATA, await this.loadData());
+		this.data = Object.assign(defaultData(), await this.loadData());
 
 		this.registerMarkdownCodeBlockProcessor(BLOCK_LANGUAGE, (source, el, ctx) => {
 			let spec: InstanceSpec | null = null;

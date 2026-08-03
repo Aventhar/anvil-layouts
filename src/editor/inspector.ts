@@ -1400,7 +1400,7 @@ function renderTextFields(
 	);
 
 	// Empty inherits the note's own size rather than defaulting to a number.
-	styleTextField(el, ctx, style, "Font size", "fontSize", "inherit");
+	styleTextField(el, ctx, style, "Font Size", "fontSize", "inherit");
 
 	if (ctx.advanced)
 		styleTextField(
@@ -1480,13 +1480,13 @@ function renderBoxFields(
 	);
 
 	if (ctx.advanced) {
-		styleTextField(el, ctx, style, "Height at least", "minHeight", "auto");
+		styleTextField(el, ctx, style, "Height at Least", "minHeight", "auto");
 	}
 	styleTextField(
 		el,
 		ctx,
 		style,
-		"Height at most",
+		"Height at Most",
 		"maxHeight",
 		"420px",
 		"Setting this without an overflow rule below would clip content, so overflow defaults to Scroll."

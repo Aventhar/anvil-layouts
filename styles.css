@@ -398,7 +398,15 @@
    be selected, drawn as a ghost so it is clear the note will not show it. */
 .lf-editor-preview .lf-would-hide {
 	opacity: 0.45;
-	outline-style: dashed !important;
+}
+
+/* Outranks the grid overlay on specificity rather than with !important. Both forms
+   are needed: the ghost has to read as a ghost whether the grid is shown or not. A
+   selected block keeps its solid accent ring — selection is the stronger signal. */
+.lf-editor-preview .lf-block.lf-would-hide:not(.lf-preview-selected),
+.lf-editor-preview.lf-show-grid .lf-block.lf-would-hide:not(.lf-preview-selected) {
+	outline: 1px dashed var(--background-modifier-border);
+	outline-offset: 1px;
 }
 
 /* Blocks are clickable to select. Signalled only with the grid on, so reading the
@@ -876,7 +884,13 @@
 	color: var(--text-muted);
 }
 
-/* Narrow screens: collapse every grid to a single column rather than squeezing. */
+/*
+ * Narrow screens: collapse every grid to a single column rather than squeezing.
+ *
+ * !important is required here, not stylistic. The renderer sets display and grid
+ * placement as inline styles, which no selector can outrank — inline loses only to
+ * !important. Removing these silently breaks every layout on a phone.
+ */
 @media (max-width: 700px) {
 	.layout-forge .lf-container {
 		display: block !important;
