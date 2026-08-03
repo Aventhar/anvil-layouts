@@ -118,14 +118,18 @@ export const HELP = {
 
 	templateRef: {
 		title: "Layout to nest",
-		summary: "Renders another saved layout in place, inside this one.",
+		summary:
+			"Renders another saved layout in place, live — it follows that layout as it " +
+			"changes.",
 		details: [
-			"The layout being edited is excluded from the list — a layout cannot contain " +
-				"itself. Nesting is capped at 10 levels deep.",
-			"Nested layouts travel with an export, so a layout arrives in another vault " +
-				"complete rather than broken.",
-			"The nested layout's own blocks belong to it: a note cannot type text into them " +
-				"through this layout, and clicking one in the preview selects this block.",
+			"The other form, “Nested layout (editable copy)”, brings the blocks in as this " +
+				"layout's own instead. Copy when you want to adjust them here; link when one " +
+				"change should reach every layout using it.",
+			"A link's blocks belong to the other layout: they cannot be edited here, a note " +
+				"cannot type into them, and clicking one in the preview selects this block. " +
+				"“Replace with a copy” below hands them over to this layout for good.",
+			"Nesting is capped at 10 levels, and linked layouts travel with an export so one " +
+				"arrives complete in another vault.",
 		],
 	},
 

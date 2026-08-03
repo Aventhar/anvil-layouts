@@ -20,12 +20,13 @@ import {
 import { blockListPlan, syncBlockList } from "../reorder";
 import { addPreset, removePreset } from "../presets";
 import { Block, BlockType, InstanceSpec, LayoutTemplate } from "../types";
-import { ChooseLayoutModal } from "./choose-layout";
+import { ChooseLayoutModal, PickLayoutModal } from "./choose-layout";
 import { renderInspector } from "./inspector";
 import {
 	blockLabel,
 	findBlock,
 	indentBlock,
+	copyOfTemplate,
 	makeBlock,
 	makeTemplate,
 	moveBlock,
@@ -46,8 +47,10 @@ const ADDABLE: Array<{ type: BlockType; label: string }> = [
 	{ type: "heading", label: "Heading" },
 	{ type: "image", label: "Image" },
 	{ type: "container", label: "Container" },
-	{ type: "templateRef", label: "Nested layout" },
 	{ type: "divider", label: "Divider" },
+	// A link, not a copy: its blocks stay with the other layout and follow it as it
+	// changes. Listed after the copy button, which is the usual answer.
+	{ type: "templateRef", label: "Nested layout (linked)" },
 ];
 
 export class LayoutEditorView extends ItemView {
@@ -175,6 +178,46 @@ export class LayoutEditorView extends ItemView {
 			.filter((t): t is LayoutTemplate => t !== undefined);
 
 		new ChooseLayoutModal(this.app, options, (id) => this.loadTemplate(id)).open();
+	}
+
+	/**
+	 * Drops another layout's blocks into this one as editable copies.
+	 *
+	 * Nothing links back afterwards: later changes to the source layout do not reach
+	 * this one, which is the point — the blocks are now part of this layout, editable
+	 * here and able to take a note's free text.
+	 */
+	private insertCopy(parent: Block): void {
+		if (!this.draft) return;
+		const draft = this.draft;
+
+		const options = this.plugin
+			.allTemplates()
+			.filter((template) => template.id !== draft.id);
+
+		new PickLayoutModal(
+			this.app,
+			options,
+			{
+				title: "Copy a layout into this one",
+				body:
+					"Its blocks are copied in as they are now, with names made unique. " +
+					"They become part of this layout — editing the original later will not " +
+					"change them.",
+				confirm: "Copy it in",
+			},
+			(id) => {
+				const source = this.plugin.get(id);
+				if (!source) return;
+
+				const copy = copyOfTemplate(source, draft.root);
+				parent.children = parent.children ?? [];
+				parent.children.push(copy);
+				this.selectedId = copy.id;
+				this.structuralChange();
+				new Notice(`Copied "${source.name}" in.`);
+			}
+		).open();
 	}
 
 	/** Which layout this tab holds, so a second tab is not opened on the same one. */
@@ -474,15 +517,27 @@ export class LayoutEditorView extends ItemView {
 		if (block.type === "container") {
 			const adder = parent.createDiv({ cls: "lf-tree-add" });
 			adder.style.paddingLeft = `${(depth + 1) * 14}px`;
+			const addBlock = (type: BlockType): void => {
+				const created = makeBlock(type, this.draft?.root);
+				block.children = block.children ?? [];
+				block.children.push(created);
+				this.selectedId = created.id;
+				this.structuralChange();
+			};
+
 			for (const { type, label } of ADDABLE) {
+				// The two forms of nesting sit together: same idea, one editable copy and
+				// one live link.
+				if (type === "templateRef") {
+					const copyBtn = adder.createEl("button", {
+						cls: "lf-tree-add-btn",
+						text: "+ Nested layout (editable copy)",
+					});
+					copyBtn.addEventListener("click", () => this.insertCopy(block));
+				}
+
 				const btn = adder.createEl("button", { cls: "lf-tree-add-btn", text: `+ ${label}` });
-				btn.addEventListener("click", () => {
-					const created = makeBlock(type, this.draft?.root);
-					block.children = block.children ?? [];
-					block.children.push(created);
-					this.selectedId = created.id;
-					this.structuralChange();
-				});
+				btn.addEventListener("click", () => addBlock(type));
 			}
 
 			for (const child of block.children ?? []) {

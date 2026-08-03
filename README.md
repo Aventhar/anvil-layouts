@@ -15,7 +15,7 @@ Define a layout once, then apply it to any note. Each block in the layout can:
 - **Take free-typed markdown** — the default. No configuration needed.
 - **Bind to a note property** — `title`, `ingredients`, whatever is in the frontmatter.
 - **Pull a section from the note body** — everything under a given `## Heading`.
-- **Nest another saved layout** — layouts compose.
+- **Nest another saved layout** — as an editable copy, or as a live link.
 - **Embed another note.**
 
 Binding is always optional and always falls back, so notes with incomplete
@@ -35,6 +35,20 @@ fixed and dynamic sizing in the same layout:
 
 Blocks can span (`1 / -1` for full width), and a single block can flow its text
 into newspaper-style columns.
+
+### Composing layouts
+
+A layout can be nested inside another two ways, both in the Blocks pane:
+
+| | **Nested layout (editable copy)** | **Nested layout (linked)** |
+|---|---|---|
+| Blocks belong to | this layout | the other layout |
+| Editable here | yes | no |
+| A note can type into them | yes | no |
+| Source changes later | no effect | flow through |
+
+A copy arrives with its names made unique, so the same layout can be copied in twice.
+A linked block offers **Replace with a copy** if you later want to adjust it here.
 
 ### Portability
 

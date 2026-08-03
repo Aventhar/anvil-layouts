@@ -82,6 +82,51 @@ export function makeBlock(type: BlockType, root?: Block): Block {
 	return block;
 }
 
+/**
+ * A deep copy of another layout's blocks, ready to drop into this one.
+ *
+ * A copy, not a link: once inserted these are ordinary blocks of this layout, editable
+ * here and able to take free text from a note — which a referenced layout's blocks
+ * never could, since they belong to a different template.
+ *
+ * Names are made unique against the layout receiving them, and against each other as
+ * they are assigned, so copying the same layout twice cannot collide.
+ */
+export function copyOfTemplate(template: LayoutTemplate, root: Block): Block {
+	const copy = JSON.parse(JSON.stringify(template.root)) as Block;
+	const taken = collectBlockIds(root);
+
+	const rename = (block: Block): void => {
+		const base = slugifyBlockId(block.id).replace(/[_-]+$/, "") || "block";
+		let id = base;
+		for (let n = 2; taken.has(id); n++) id = `${base}_${n}`;
+		taken.add(id);
+		block.id = id;
+		for (const child of block.children ?? []) rename(child);
+	};
+
+	rename(copy);
+	return copy;
+}
+
+/**
+ * Turns a reference into the thing it referred to, in place.
+ *
+ * The block keeps its own name and placement — it already sits somewhere in this
+ * layout — and takes on the referenced layout's shape and children.
+ */
+export function inlineTemplate(block: Block, template: LayoutTemplate, root: Block): void {
+	const copy = copyOfTemplate(template, root);
+
+	block.type = "container";
+	block.layout = copy.layout;
+	block.children = copy.children;
+	// The reference's own style stays: it was set on this block, in this layout.
+	block.style = { ...copy.style, ...block.style };
+	delete block.content;
+	delete block.level;
+}
+
 export function makeTemplate(name: string, id: string): LayoutTemplate {
 	const root: Block = {
 		id: "root",

@@ -16,6 +16,10 @@ import { LayoutTemplate, SCHEMA_VERSION } from "./types";
  *
  * Section-bound blocks fall back to free text, so "Fold section sources into the
  * layout block" works on them without changing the layout first.
+ *
+ * The taxonomy panel exists twice over: as its own layout, and copied into Species
+ * Card. Copying is what the editor offers now — the copy is editable in place and a
+ * note can type into its blocks, neither of which is true of a live reference.
  */
 export const BUILTIN_TEMPLATES: LayoutTemplate[] = [
 	{
@@ -109,9 +113,8 @@ export const BUILTIN_TEMPLATES: LayoutTemplate[] = [
 		name: "Species Card",
 		schemaVersion: SCHEMA_VERSION,
 		description:
-			"The full showcase: dimmed habitat photo, two-column account, nested taxonomy " +
-			"panel, property-bound specimen image, and a textured footer.",
-		dependencies: ["taxonomy-panel"],
+			"The full showcase: dimmed habitat photo, two-column account, a taxonomy panel " +
+			"copied in from another layout, property-bound specimen image, textured footer.",
 		root: {
 			id: "sc_root",
 			type: "container",
@@ -370,11 +373,83 @@ export const BUILTIN_TEMPLATES: LayoutTemplate[] = [
 						alt: "Specimen photograph",
 					},
 				},
+				// Copied in from Taxonomy Panel rather than linked: these are Species
+				// Card's own blocks now, editable here and able to take a note's text.
 				{
 					id: "panel",
-					type: "templateRef",
+					type: "container",
 					placement: { col: "2" },
-					content: { source: "template", templateId: "taxonomy-panel" },
+					layout: { mode: "grid", columns: ["1fr"], gap: "6px" },
+					style: {
+						background: "var(--background-secondary)",
+						padding: "14px 16px",
+						borderRadius: "10px",
+						border: "1px solid var(--background-modifier-border)",
+						labelColor: "var(--text-faint)",
+					},
+					children: [
+						{
+							id: "mark",
+							type: "image",
+							style: { imageWidth: "52px", imageAlign: "center" },
+							content: {
+								source: "literal",
+								value: "Attachments/leaf-mark.svg",
+								alt: "Leaf mark",
+							},
+						},
+						{
+							id: "panel_title",
+							type: "heading",
+							level: 4,
+							style: { textAlign: "center", padding: "0 0 4px 0" },
+							content: { source: "literal", value: "Taxonomy" },
+						},
+						{
+							id: "family",
+							type: "markdown",
+							content: {
+								source: "property",
+								property: "family",
+								label: "**Family**",
+								fallback: "_Unplaced_",
+							},
+						},
+						{
+							id: "binomial",
+							type: "markdown",
+							style: { fontFamily: "var(--font-monospace)" },
+							content: {
+								source: "property",
+								property: "binomial",
+								label: "**Binomial**",
+								fallback: "_Not yet named_",
+							},
+						},
+						{
+							id: "habit",
+							type: "markdown",
+							content: {
+								source: "property",
+								property: "habit",
+								label: "**Habit**",
+								// Falls back to whatever this note types for the block.
+								fallback: "literal",
+								value: "_Not recorded_",
+							},
+						},
+						{
+							id: "companions",
+							type: "markdown",
+							style: { fontSize: "13px", color: "var(--text-muted)" },
+							content: {
+								source: "property",
+								property: "companions",
+								label: "**Growing with**",
+								fallback: "_Nothing noted_",
+							},
+						},
+					],
 				},
 				{
 					id: "remote_badge",

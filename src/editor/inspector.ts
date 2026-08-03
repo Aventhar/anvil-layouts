@@ -15,7 +15,13 @@ import {
 	serializeBorder,
 } from "./shorthand";
 import { formatPlacement, parsePlacement } from "./placement";
-import { finalizeBlockId, findParent, slugifyBlockId, uniqueBlockId } from "./tree";
+import {
+	finalizeBlockId,
+	findParent,
+	inlineTemplate,
+	slugifyBlockId,
+	uniqueBlockId,
+} from "./tree";
 
 export interface InspectorContext {
 	/** For opening help dialogs. */
@@ -50,7 +56,9 @@ const BLOCK_TYPES: Record<string, string> = {
 	markdown: "Markdown",
 	heading: "Heading",
 	image: "Image",
-	templateRef: "Nested layout",
+	// Kept so existing references still render and can be edited; new nesting is a
+	// copy, offered from the Blocks pane rather than as a block type.
+	templateRef: "Nested layout (linked)",
 	divider: "Divider",
 };
 
@@ -596,6 +604,8 @@ function renderTemplateRefSection(
 				ctx.onChange({ tree: true });
 			});
 		});
+
+	renderInlineButton(el, block, ctx);
 }
 
 /**
@@ -734,6 +744,34 @@ function renderImageContentSection(
 		},
 		{ desc: "Grayed hint shown while no image is set.", assumePx: false }
 	);
+}
+
+/**
+ * A reference renders another layout live, which means its blocks belong to that
+ * layout: they cannot be edited here, and a note cannot type into them. Replacing it
+ * with a copy hands those blocks over to this layout for good.
+ */
+function renderInlineButton(el: HTMLElement, block: Block, ctx: InspectorContext): void {
+	const id = block.content?.templateId;
+	const source = id ? ctx.templates.find((t) => t.id === id) : undefined;
+	if (!source) return;
+
+	new Setting(el)
+		.setName("Make it part of this layout")
+		.setDesc(
+			`Replaces the link with a copy of "${source.name}" as it is now. The blocks ` +
+				"become editable here, and later changes to that layout stop reaching this one."
+		)
+		.addButton((btn) =>
+			btn
+				.setButtonText("Replace with a copy")
+				.setWarning()
+				.onClick(() => {
+					inlineTemplate(block, source, ctx.root);
+					ctx.onChange({ tree: true, fields: true });
+					new Notice(`"${source.name}" is now part of this layout.`);
+				})
+		);
 }
 
 function renderContentSection(el: HTMLElement, block: Block, ctx: InspectorContext): void {
