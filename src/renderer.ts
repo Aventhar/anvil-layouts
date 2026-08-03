@@ -15,8 +15,39 @@ import {
 	resolveLayoutMode,
 } from "./types";
 
+/**
+ * The red box, with the reason on top and what to do about it underneath.
+ *
+ * Every error here is reachable by an ordinary edit — a mistyped layout name, a file
+ * that moved — so the box has to say how to put it right. A reader who has to search
+ * the documentation to understand the message has been told nothing.
+ */
+export function renderErrorBox(
+	parent: HTMLElement,
+	message: string,
+	hint?: string,
+	example?: string
+): HTMLElement {
+	const box = parent.createDiv({ cls: "lf-error" });
+	box.createDiv({ cls: "lf-error-message", text: `Layout Forge: ${message}` });
+	if (hint) box.createDiv({ cls: "lf-error-hint", text: hint });
+	// Its own element rather than more lines of the hint: an example has to be
+	// monospaced and must not re-wrap, or its indentation stops meaning anything.
+	if (example) box.createEl("pre", { cls: "lf-error-example", text: example });
+	return box;
+}
+
+/** A short example of a correct block, for errors about the block's own text. */
+export function exampleFence(layout = "your-layout-name"): string {
+	return ["```layout-forge", `layout: ${layout}`, "blocks:", "  title: Some text", "```"].join(
+		"\n"
+	);
+}
+
 export interface TemplateLookup {
 	get(id: string): LayoutTemplate | undefined;
+	/** Every layout in the vault, for naming the alternatives when one is not found. */
+	allTemplates?(): LayoutTemplate[];
 	/**
 	 * Fires "changed" with a template id whenever a layout is saved, imported or
 	 * deleted. Optional: the editor's own preview drives its refreshes directly and
@@ -241,7 +272,9 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			if (!template) {
 				this.renderError(
 					root,
-					`Unknown layout "${this.spec.layout}". Check Settings → Layout Forge for available layouts.`
+					`No layout named "${this.spec.layout}" in this vault.`,
+					`The name after "layout:" is the layout's id, not its title — the editor ` +
+						`shows it under the name. ${this.availableLayouts()}`
 				);
 				return;
 			}
@@ -290,7 +323,12 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		seen: Set<string>
 	): Promise<void> {
 		if (depth > MAX_TEMPLATE_DEPTH) {
-			this.renderError(parent, `Nesting deeper than ${MAX_TEMPLATE_DEPTH} levels — stopping.`);
+			this.renderError(
+				parent,
+				`Nesting deeper than ${MAX_TEMPLATE_DEPTH} levels — stopping.`,
+				"A layout nests another, which nests another, and so on past what can be " +
+					"drawn. Usually a layout that reaches itself indirectly."
+			);
 			return;
 		}
 
@@ -344,20 +382,32 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 	): Promise<void> {
 		const id = block.content?.templateId;
 		if (!id) {
-			this.renderError(el, "Template block has no templateId.");
+			this.renderError(
+				el,
+				"A block links to another layout but does not say which one.",
+				"Open this layout in the editor, select the block, and choose one under " +
+					"Layout to Nest."
+			);
 			return;
 		}
 		// A -> B -> A would hang Obsidian. Refuse rather than recurse.
 		if (seen.has(id)) {
 			this.renderError(
 				el,
-				`Circular layout reference: "${id}" already appears higher in this tree.`
+				`Circular layout reference: "${id}" already appears higher in this tree.`,
+				"Two layouts include each other, so drawing one would never finish. Insert " +
+					"one of them as an editable copy instead of a link."
 			);
 			return;
 		}
 		const nested = this.templates.get(id);
 		if (!nested) {
-			this.renderError(el, `Nested layout "${id}" not found in this vault.`);
+			this.renderError(
+				el,
+				`Nested layout "${id}" not found in this vault.`,
+				"It was linked from another vault, or deleted since. Import it, or select " +
+					"the block and choose a different layout. " + this.availableLayouts()
+			);
 			return;
 		}
 		this.usedTemplates.add(id);
@@ -447,7 +497,12 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		const reference = stripEmbedSyntax(resolved.markdown);
 		const url = this.resolveImageUrl(reference);
 		if (!url) {
-			this.renderError(el, `Image not found: ${reference}`);
+			this.renderError(
+				el,
+				`Image not found: ${reference}`,
+				"Paths are relative to the vault root, like Attachments/photo.jpg. Check " +
+					"the file still exists and the spelling matches, capitals included."
+			);
 			return;
 		}
 
@@ -729,7 +784,23 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		return file instanceof TFile ? this.app.vault.getResourcePath(file) : null;
 	}
 
-	private renderError(parent: HTMLElement, message: string): void {
-		parent.createDiv({ cls: "lf-error", text: `Layout Forge: ${message}` });
+	private renderError(parent: HTMLElement, message: string, hint?: string): void {
+		renderErrorBox(parent, message, hint);
+	}
+
+	/** Names the layouts this vault does have, so a typo is obvious from the box. */
+	private availableLayouts(): string {
+		const all = this.templates.allTemplates?.() ?? [];
+		if (all.length === 0) {
+			return (
+				"This vault has no layouts yet. Open the command palette and run " +
+				"\u201cLayout Forge: Open layout editor\u201d to make one."
+			);
+		}
+		const names = all.map((t) => t.id).sort();
+		const shown = names.slice(0, 8).join(", ");
+		return names.length > 8
+			? `Layouts in this vault: ${shown}, and ${names.length - 8} more.`
+			: `Layouts in this vault: ${shown}.`;
 	}
 }

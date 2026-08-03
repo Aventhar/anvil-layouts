@@ -1,5 +1,6 @@
 import {
 	App,
+	ButtonComponent,
 	Editor,
 	Events,
 	Modal,
@@ -8,10 +9,10 @@ import {
 	Plugin,
 	PluginSettingTab,
 	Setting,
+	ToggleComponent,
 	WorkspaceLeaf,
 	parseYaml,
 } from "obsidian";
-import { BUILTIN_TEMPLATES } from "./src/builtins";
 import { EDITOR_VIEW_TYPE, LayoutEditorView } from "./src/editor/view";
 import { HELP, HelpKey } from "./src/editor/help";
 import { buildBundle, parseBundle, planImport } from "./src/bundle";
@@ -25,7 +26,12 @@ import {
 	parseConfig,
 	removePreset,
 } from "./src/presets";
-import { LayoutRenderChild, TemplateLookup } from "./src/renderer";
+import {
+	LayoutRenderChild,
+	TemplateLookup,
+	exampleFence,
+	renderErrorBox,
+} from "./src/renderer";
 import { Block, InstanceSpec, LayoutTemplate } from "./src/types";
 
 // Deliberately not shortened to "lf": a two-letter language is far more likely to
@@ -75,20 +81,28 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 			try {
 				spec = (parseYaml(source) ?? null) as InstanceSpec | null;
 			} catch (err) {
-				el.createDiv({
-					cls: "lf-error",
-					text: `Layout Forge: could not parse this block's YAML — ${
+				renderErrorBox(
+					el,
+					`could not read this block — ${
 						err instanceof Error ? err.message : String(err)
 					}`,
-				});
+					"The block is written as YAML: one setting per line, a colon after each " +
+						"name, and two spaces of indent under blocks:. Text containing a colon " +
+						'needs quotes, like title: "Genus: Quercus". A correct block looks ' +
+						"like this:",
+					exampleFence()
+				);
 				return;
 			}
 
 			if (!spec || typeof spec.layout !== "string" || spec.layout.length === 0) {
-				el.createDiv({
-					cls: "lf-error",
-					text: 'Layout Forge: this block needs a "layout:" line naming a saved layout.',
-				});
+				const first = this.allTemplates()[0];
+				renderErrorBox(
+					el,
+					'this block needs a "layout:" line naming a saved layout.',
+					"It says which layout to draw, and comes first. For example:",
+					exampleFence(first?.id)
+				);
 				return;
 			}
 
@@ -225,23 +239,12 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		return this.app.workspace.getLeaf(true);
 	}
 
-	/** User templates shadow builtins of the same id, so shipped examples stay editable. */
 	allTemplates(): LayoutTemplate[] {
-		const byId = new Map<string, LayoutTemplate>();
-		for (const t of BUILTIN_TEMPLATES) byId.set(t.id, t);
-		for (const t of this.data.templates) byId.set(t.id, t);
-		return Array.from(byId.values());
+		return this.data.templates;
 	}
 
 	get(id: string): LayoutTemplate | undefined {
 		return this.allTemplates().find((t) => t.id === id);
-	}
-
-	isBuiltin(id: string): boolean {
-		return (
-			BUILTIN_TEMPLATES.some((t) => t.id === id) &&
-			!this.data.templates.some((t) => t.id === id)
-		);
 	}
 
 	async save(): Promise<void> {
@@ -332,9 +335,8 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		return JSON.stringify(buildBundle([id], (t) => this.get(t), template?.id ?? id), null, 2);
 	}
 
-	/** Every layout in the vault, as one file. Nested dependencies come along once. */
-	exportAllLayouts(): string {
-		const ids = this.allTemplates().map((t) => t.id);
+	/** The chosen layouts as one file. Nested dependencies come along once. */
+	exportLayouts(ids: string[]): string {
 		return JSON.stringify(buildBundle(ids, (t) => this.get(t)), null, 2);
 	}
 
@@ -474,16 +476,14 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 		new Setting(containerEl).setName("Layouts").setHeading();
 
 		new Setting(containerEl)
-			.setName("Export all layouts")
+			.setName("Export selected layouts")
 			.setDesc(
-				"Every layout in this vault as one file. Each layout can also be exported " +
-					"on its own, below."
+				"Choose which layouts to export, as one file. To export just one, the " +
+					"Export button on it below is quicker."
 			)
 			.addButton((btn) =>
-				btn.setButtonText("Copy all").onClick(async () => {
-					const count = this.plugin.allTemplates().length;
-					await navigator.clipboard.writeText(this.plugin.exportAllLayouts());
-					new Notice(`Copied ${count} layout(s) to the clipboard.`);
+				btn.setButtonText("Choose…").onClick(() => {
+					new ExportModal(this.app, this.plugin).open();
 				})
 			);
 
@@ -500,12 +500,10 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 			);
 
 		for (const template of this.plugin.allTemplates()) {
-			const builtin = this.plugin.isBuiltin(template.id);
 			const setting = new Setting(containerEl)
 				.setName(template.name)
 				.setDesc(
-					`${template.id}${builtin ? " · shipped example" : ""}` +
-						(template.description ? ` — ${template.description}` : "")
+					template.id + (template.description ? ` — ${template.description}` : "")
 				);
 
 			setting.addButton((btn) =>
@@ -517,8 +515,10 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 
 			setting.addButton((btn) =>
 				btn
-					.setButtonText("Copy export")
-					.setTooltip("Copy this layout and its dependencies to the clipboard")
+					.setButtonText("Export")
+					.setTooltip(
+						"Copy this layout to the clipboard, with any layouts it nests"
+					)
 					.onClick(async () => {
 						await navigator.clipboard.writeText(
 							this.plugin.exportBundle(template.id)
@@ -527,20 +527,18 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 					})
 			);
 
-			if (!builtin) {
-				setting.addButton((btn) =>
-					btn
-						.setButtonText("Delete")
-						.setWarning()
-						.onClick(async () => {
-							this.plugin.data.templates = this.plugin.data.templates.filter(
-								(t) => t.id !== template.id
-							);
-							await this.plugin.save();
-							this.display();
-						})
-				);
-			}
+			setting.addButton((btn) =>
+				btn
+					.setButtonText("Delete")
+					.setWarning()
+					.onClick(async () => {
+						this.plugin.data.templates = this.plugin.data.templates.filter(
+							(t) => t.id !== template.id
+						);
+						await this.plugin.save();
+						this.display();
+					})
+			);
 		}
 	}
 }
@@ -706,6 +704,102 @@ class ImportConfigModal extends Modal {
 					}
 				})
 		);
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+	}
+}
+
+/**
+ * Picks which layouts to export.
+ *
+ * Nested layouts are not listed separately: exporting one that links another has to
+ * include it or the export arrives broken, so it comes along whether or not it was
+ * ticked. Listing it as an independent choice would suggest it could be left out.
+ */
+class ExportModal extends Modal {
+	private chosen = new Set<string>();
+
+	constructor(app: App, private plugin: LayoutForgePlugin) {
+		super(app);
+	}
+
+	onOpen(): void {
+		const templates = this.plugin.allTemplates();
+		this.titleEl.setText("Export layouts");
+
+		if (templates.length === 0) {
+			this.contentEl.createEl("p", { text: "There are no layouts to export yet." });
+			return;
+		}
+
+		this.contentEl.createEl("p", {
+			text:
+				"Tick the layouts to export. Any layout nested inside one you choose comes " +
+				"along with it.",
+		});
+
+		// Everything ticked to begin with: the old button exported the lot, and that is
+		// still the common case. Untick what you do not want.
+		for (const template of templates) this.chosen.add(template.id);
+
+		const rows = new Map<string, ToggleComponent>();
+
+		// Buttons rather than an "all" toggle, which would have to show three states —
+		// all, none, some — and whose own setValue fires its change handler, so keeping
+		// it in step with the rows would clear them.
+		const setAll = (value: boolean): void => {
+			for (const [id, row] of rows) {
+				row.setValue(value);
+				if (value) this.chosen.add(id);
+				else this.chosen.delete(id);
+			}
+			update();
+		};
+
+		const selectAll = new Setting(this.contentEl)
+			.addButton((btn) => btn.setButtonText("Select all").onClick(() => setAll(true)))
+			.addButton((btn) => btn.setButtonText("Select none").onClick(() => setAll(false)));
+		selectAll.settingEl.addClass("lf-export-all");
+
+		for (const template of templates) {
+			new Setting(this.contentEl)
+				.setName(template.name)
+				.setDesc(template.id)
+				.addToggle((toggle) => {
+					toggle.setValue(true).onChange((value) => {
+						if (value) this.chosen.add(template.id);
+						else this.chosen.delete(template.id);
+						update();
+					});
+					rows.set(template.id, toggle);
+				});
+		}
+
+		let copy: ButtonComponent;
+		new Setting(this.contentEl).addButton((btn) => {
+			copy = btn
+				.setButtonText("Copy")
+				.setCta()
+				.onClick(async () => {
+					const ids = templates
+						.map((t) => t.id)
+						.filter((id) => this.chosen.has(id));
+					await navigator.clipboard.writeText(this.plugin.exportLayouts(ids));
+					new Notice(`Copied ${ids.length} layout(s) to the clipboard.`);
+					this.close();
+				});
+		});
+
+		// Nothing ticked is not an export, so the button says so rather than copying an
+		// empty package.
+		const update = (): void => {
+			const count = this.chosen.size;
+			copy.setButtonText(count === 0 ? "Nothing selected" : `Copy ${count} layout(s)`);
+			copy.setDisabled(count === 0);
+		};
+		update();
 	}
 
 	onClose(): void {

@@ -115,8 +115,8 @@ Clone into `<vault>/.obsidian/plugins/layout-forge/`. Pair with
 [Hot Reload](https://github.com/pjeby/hot-reload) and add a `.hotreload` file to
 this folder to reload automatically on rebuild.
 
-Demo notes live in the vault root rather than in this repo, since notes only work
-inside a vault and `.obsidian/` is not indexed by Obsidian.
+A fresh install starts with no layouts. Create one from the editor's New button, or
+import one from the clipboard under Settings.
 
 ## Design
 

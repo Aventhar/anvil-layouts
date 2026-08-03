@@ -47,12 +47,41 @@
 	min-height: 24px;
 }
 
-.layout-forge .lf-error {
-	color: var(--text-error);
-	background: var(--background-modifier-error);
+.layout-forge .lf-error,
+.lf-error {
+	border: 1px solid var(--text-error);
 	border-radius: 6px;
-	padding: 8px 12px;
+	padding: 12px 14px;
 	font-size: 14px;
+	line-height: 1.5;
+}
+
+/* The reason, in the error color and a shade heavier than what follows it. */
+.lf-error-message {
+	color: var(--text-error);
+	font-weight: 600;
+}
+
+/* What to do about it — normal text color, since this is the half worth reading. */
+.lf-error-hint {
+	margin-top: 8px;
+	color: var(--text-normal);
+}
+
+/* A correct block to copy. Monospaced, and never re-wrapped — the indentation is
+   half of what it is demonstrating. */
+.lf-error-example {
+	margin: 10px 0 0 0;
+	padding: 10px 12px;
+	background: var(--background-secondary);
+	color: var(--text-normal);
+	border-radius: 4px;
+	font-family: var(--font-monospace);
+	font-size: 13px;
+	line-height: 1.45;
+	white-space: pre;
+	overflow-x: auto;
+	user-select: text;
 }
 
 /* Images should never blow out a fixed track. */
@@ -538,6 +567,13 @@
 	.lf-editor-tree-pane {
 		position: static;
 	}
+}
+
+/* Select all / none sits above the list it acts on, not among its rows. */
+.lf-export-all {
+	border-top: none;
+	padding-top: 0;
+	justify-content: flex-start;
 }
 
 .lf-import-textarea {

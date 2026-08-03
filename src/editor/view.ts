@@ -893,6 +893,12 @@ export class LayoutEditorView extends ItemView {
 		const lookup = {
 			get: (id: string): LayoutTemplate | undefined =>
 				id === draft.id ? draft : this.plugin.get(id),
+			// So an error about a missing layout can name the ones that do exist. The
+			// unsaved draft stands in for its saved self, which may not exist yet.
+			allTemplates: (): LayoutTemplate[] => [
+				draft,
+				...this.plugin.allTemplates().filter((t) => t.id !== draft.id),
+			],
 		};
 
 		const spec: InstanceSpec = { layout: draft.id };
