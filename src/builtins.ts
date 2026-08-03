@@ -180,15 +180,19 @@ export const BUILTIN_TEMPLATES: LayoutTemplate[] = [
 					},
 				},
 				// ── Field marks: a row of single-color UI icons at interface size ──
+				//
+				// Arranged side by side rather than on a six-column grid: each mark takes
+				// only the width it needs, and a note showing fewer of them leaves no gaps
+				// where the others would have been.
 				{
 					id: "marks",
 					type: "container",
 					placement: { col: "1" },
 					layout: {
-						mode: "grid",
-						columns: ["1fr", "1fr", "1fr", "1fr", "1fr", "1fr"],
+						mode: "row",
 						gap: "4px 8px",
 						align: "start",
+						justify: "space-between",
 					},
 					style: {
 						padding: "4px 0 8px 0",

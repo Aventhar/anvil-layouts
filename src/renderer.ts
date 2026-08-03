@@ -12,6 +12,7 @@ import {
 	InstanceSpec,
 	LayoutTemplate,
 	MAX_TEMPLATE_DEPTH,
+	resolveLayoutMode,
 } from "./types";
 
 export interface TemplateLookup {
@@ -618,7 +619,28 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 
 	private applyLayout(el: HTMLElement, block: Block): void {
 		const layout = block.layout;
-		if (!layout || layout.mode === "flow") return;
+		if (!layout) return;
+
+		const mode = resolveLayoutMode(layout);
+
+		// Stack: nothing to apply. Plain blocks already sit one under another, and the
+		// browser's own flow handles margins between them better than a grid would.
+		if (mode === "stack") return;
+
+		if (mode === "row") {
+			// A row makes a slot for each block that exists, rather than declaring tracks
+			// up front — so a layout showing three of six blocks has no empty tracks, and
+			// no gaps where the missing ones would have been.
+			el.style.display = "flex";
+			el.style.flexWrap = "wrap";
+			el.style.gap = layout.gap ?? "16px";
+			// Blocks keep their natural width and wrap to a new line when the row fills.
+			// Shrinking is left at the browser's default, which only takes effect when a
+			// single block is wider than the whole container.
+			if (layout.align) el.style.alignItems = layout.align;
+			if (layout.justify) el.style.justifyContent = layout.justify;
+			return;
+		}
 
 		el.style.display = "grid";
 		if (layout.columns?.length) {

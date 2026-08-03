@@ -1,6 +1,14 @@
 import { App, Notice, Setting, setIcon, setTooltip } from "obsidian";
 import { CustomPreset } from "../presets";
-import { Block, BlockStyle, ContentSource, GridLayout, LayoutTemplate } from "../types";
+import {
+	Block,
+	BlockStyle,
+	ContentSource,
+	GridLayout,
+	LayoutMode,
+	LayoutTemplate,
+	resolveLayoutMode,
+} from "../types";
 import { isSvgSource } from "../renderer";
 import { ColorPickerModal, resolveColor } from "./color";
 import { HelpKey, addHelpIcon } from "./help";
@@ -693,12 +701,40 @@ function renderColumnBuilder(
 
 function renderLayoutSection(el: HTMLElement, block: Block, ctx: InspectorContext): void {
 	const layout = (block.layout = block.layout ?? { mode: "grid" });
+	const mode = resolveLayoutMode(layout);
 
-	sectionHeading(el, "Columns & Rows");
+	sectionHeading(el, "Arrangement");
 
-	renderColumnBuilder(el, ctx, layout);
+	// Written out rather than via choiceField, which has no way to rebuild the panel
+	// and would read a grid — the default — as a changed value on every block.
+	field(
+		el,
+		ctx,
+		"layoutMode",
+		"Arrange Blocks",
+		undefined,
+		{
+			isSet: () => mode !== "grid",
+			clear: () => {
+				delete layout.mode;
+			},
+		}
+	).addDropdown((dd) => {
+		dd.addOption("grid", "In a grid of columns");
+		dd.addOption("row", "Side by side, wrapping");
+		dd.addOption("stack", "One under another");
+		dd.setValue(mode).onChange((v) => {
+			layout.mode = v as LayoutMode;
+			// Which fields apply changes with the mode, so the panel is rebuilt.
+			ctx.onChange({ tree: true, fields: true });
+		});
+	});
 
-	if (ctx.advanced)
+	// Columns and rows belong to the grid alone. A row makes its slots as it goes, and
+	// a stack has one block per line.
+	if (mode === "grid") renderColumnBuilder(el, ctx, layout);
+
+	if (ctx.advanced && mode === "grid")
 		valueField(
 		el,
 		ctx,
@@ -716,7 +752,8 @@ function renderLayoutSection(el: HTMLElement, block: Block, ctx: InspectorContex
 		}
 	);
 
-	partsField(
+	if (mode !== "stack")
+		partsField(
 		el,
 		ctx,
 		"gap",
@@ -736,7 +773,7 @@ function renderLayoutSection(el: HTMLElement, block: Block, ctx: InspectorContex
 		"16"
 	);
 
-	if (ctx.advanced)
+	if (ctx.advanced && mode !== "stack")
 		choiceField(
 		el,
 		ctx,
@@ -754,6 +791,25 @@ function renderLayoutSection(el: HTMLElement, block: Block, ctx: InspectorContex
 		},
 		"How blocks sit inside their row when the row is taller than they are."
 	);
+
+	if (mode === "row")
+		choiceField(
+			el,
+			ctx,
+			"justify",
+			"Horizontal Alignment",
+			[
+				["", "Left (default)"],
+				["center", "Center"],
+				["end", "Right"],
+				["space-between", "Spread out"],
+			],
+			() => layout.justify,
+			(v) => {
+				layout.justify = v;
+			},
+			"Where the blocks sit along the row, since they take only the width they need."
+		);
 }
 
 function renderTemplateRefSection(
@@ -1180,6 +1236,19 @@ function renderPlacementSection(
 
 	const placement = (block.placement = block.placement ?? {});
 	const parent = findParent(ctx.root, block.id);
+
+	// Column and row are grid ideas. In a row the blocks follow one another and wrap;
+	// in a stack each has its own line. Offering a column to sit in would be offering
+	// something the container cannot honor.
+	if (parent && resolveLayoutMode(parent.layout) !== "grid") {
+		const where = resolveLayoutMode(parent.layout) === "row" ? "side by side" : "one under another";
+		new Setting(el).setDesc(
+			`This block's container arranges its blocks ${where}, so there is no column ` +
+				`to place it in. Change its container to a grid to place blocks by column.`
+		);
+		return;
+	}
+
 	const columnCount = Math.max(parent?.layout?.columns?.length ?? 1, 1);
 	const current = parsePlacement(placement.col);
 

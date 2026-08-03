@@ -74,6 +74,37 @@ export const HELP = {
 		],
 	},
 
+	layoutMode: {
+		title: "Arrange Blocks",
+		css: "display",
+		summary: "How this container arranges the blocks inside it.",
+		details: [
+			"In a grid of columns — you say how many columns and how wide each is, and " +
+				"blocks fill them in order. Best when things must line up across rows.",
+			"Side by side, wrapping — each block takes only the width it needs and the " +
+				"line wraps when it fills. Best for a row of icons, tags or short labels, " +
+				"and for any row whose length varies from note to note.",
+			"One under another — no arrangement at all; blocks stack as ordinary text " +
+				"does, each on its own line.",
+			"Side by side makes a slot for each block that exists, so with Hide When " +
+				"Empty there is no gap where a missing block would have been. A grid " +
+				"declares its columns up front and keeps their gaps either way.",
+		],
+	},
+
+	justify: {
+		title: "Horizontal Alignment",
+		css: "justify-content",
+		summary:
+			"Where the blocks sit along the row, which matters because each takes only " +
+			"the width it needs.",
+		details: [
+			"Spread out pushes the first and last to the edges and divides what is left " +
+				"between the rest.",
+			"Only for rows. A grid's columns already account for the full width.",
+		],
+	},
+
 	columnCount: {
 		title: "How Many Columns",
 		css: "grid-template-columns",

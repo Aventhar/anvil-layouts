@@ -31,13 +31,42 @@ export interface BlockContent {
 	label?: string;
 }
 
+/**
+ * How a container arranges what it holds.
+ *
+ * "flow" is the original name for what is now "stack", kept so existing layouts keep
+ * working; both mean the same thing to the renderer.
+ */
+export type LayoutMode = "grid" | "row" | "stack" | "flow";
+
 export interface GridLayout {
-	mode?: "grid" | "flow";
+	mode?: LayoutMode;
 	/** CSS grid tracks. "1fr" dynamic, "240px" fixed, "minmax(180px, 1fr)" hybrid. */
 	columns?: string[];
 	rows?: string[];
 	gap?: string;
+	/** Cross-axis: how blocks sit when their line is taller than they are. */
 	align?: string;
+	/**
+	 * `row` mode: where the blocks sit along the line, since blocks sized to their
+	 * content rarely fill it. Grid has no equivalent field — its tracks already
+	 * account for the whole width.
+	 */
+	justify?: string;
+}
+
+/**
+ * The arrangement a container actually uses, with the legacy "flow" name resolved and
+ * the default filled in.
+ *
+ * Shared by the renderer and the editor so the two cannot disagree about what an old
+ * layout means — a container drawn one way and edited as another would be worse than
+ * either reading on its own.
+ */
+export function resolveLayoutMode(layout: GridLayout | undefined): "grid" | "row" | "stack" {
+	if (layout?.mode === "row") return "row";
+	if (layout?.mode === "stack" || layout?.mode === "flow") return "stack";
+	return "grid";
 }
 
 export interface Placement {
