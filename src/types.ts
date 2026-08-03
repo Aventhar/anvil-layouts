@@ -128,6 +128,15 @@ export interface Block {
 	style?: BlockStyle;
 	content?: BlockContent;
 	children?: Block[];
+	/**
+	 * Leave the block out of the note entirely when its content resolves to nothing,
+	 * rather than drawing an empty box. A container goes when everything inside it has
+	 * gone, so a layout can show as many blocks as the note has data for.
+	 *
+	 * Distinct from an empty block: an omitted block takes no grid cell, so the ones
+	 * after it move up to fill the space.
+	 */
+	hideWhenEmpty?: boolean;
 	/** `heading` type only. */
 	level?: number;
 	/** Optional CSS class hook so you can style from a snippet too. */

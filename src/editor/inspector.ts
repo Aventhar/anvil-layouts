@@ -32,6 +32,12 @@ import {
 	uniqueBlockId,
 } from "./tree";
 
+/**
+ * How far the column count offers to go on its own. Past this, the builder still
+ * handles whatever a layout already has — see the dropdown.
+ */
+const COLUMN_CHOICES = 20;
+
 export interface InspectorContext {
 	/** For opening help dialogs. */
 	app: App;
@@ -453,7 +459,7 @@ export function renderInspector(
 			el,
 			ctx,
 			"headingLevel",
-			"Heading level",
+			"Heading Level",
 			undefined,
 			{
 				isSet: () => block.level !== undefined && block.level !== 2,
@@ -468,6 +474,29 @@ export function renderInspector(
 				ctx.onChange({ tree: true });
 			});
 		});
+	}
+
+	// Every type but Divider, which has no content to be missing.
+	if (block.type !== "divider") {
+		field(
+			el,
+			ctx,
+			"hideWhenEmpty",
+			"Hide When Empty",
+			undefined,
+			{
+				isSet: () => block.hideWhenEmpty === true,
+				clear: () => {
+					delete block.hideWhenEmpty;
+				},
+			}
+		).addToggle((toggle) =>
+			toggle.setValue(block.hideWhenEmpty === true).onChange((value) => {
+				if (value) block.hideWhenEmpty = true;
+				else delete block.hideWhenEmpty;
+				ctx.onChange({ tree: true });
+			})
+		);
 	}
 
 	if (block.type === "container") renderLayoutSection(el, block, ctx);
@@ -560,7 +589,7 @@ function renderColumnBuilder(
 			el,
 			ctx,
 			"columns",
-			"Column widths",
+			"Column Widths",
 			"2fr, 240px",
 			() => (layout.columns ?? []).join(", ") || undefined,
 			(v) => {
@@ -570,8 +599,12 @@ function renderColumnBuilder(
 			{ redraw: { tree: true }, assumePx: false }
 		);
 	} else {
-		field(el, ctx, "columnCount", "How many columns").addDropdown((dd) => {
-			for (let i = 1; i <= 6; i++) dd.addOption(String(i), String(i));
+		field(el, ctx, "columnCount", "How Many Columns").addDropdown((dd) => {
+			// Always at least as far as the layout already goes. A count with no matching
+			// option would leave the dropdown showing "1", and the next click would
+			// silently cut the layout down to one column.
+			const most = Math.max(COLUMN_CHOICES, tracks.length);
+			for (let i = 1; i <= most; i++) dd.addOption(String(i), String(i));
 			dd.setValue(String(tracks.length)).onChange((v) => {
 				write(resizeTracks(tracks, Number(v)));
 			});
@@ -582,7 +615,7 @@ function renderColumnBuilder(
 				el,
 				ctx,
 				"columnWidth",
-				tracks.length === 1 ? "Its width" : `Column ${index + 1}`
+				tracks.length === 1 ? "Its Width" : `Column ${index + 1}`
 			);
 			setting.controlEl.addClass("lf-parts");
 
@@ -592,22 +625,31 @@ function renderColumnBuilder(
 				["flexible", "Shares the space"],
 				["fixed", "Fixed width"],
 				["atLeast", "At least this wide"],
+				["content", "Fits its content"],
 			]) {
 				select.createEl("option", { value, text: label });
 			}
 			select.value = track.mode;
 			modeCell.createSpan({ cls: "lf-parts-caption", text: "width" });
 
-			const valueCell = setting.controlEl.createDiv({ cls: "lf-parts-cell" });
-			const input = valueCell.createEl("input", {
-				cls: "lf-parts-input",
-				attr: { type: "text", "aria-label": `Column ${index + 1} size` },
-			});
-			input.value = track.value;
-			valueCell.createSpan({
-				cls: "lf-parts-caption",
-				text: track.mode === "flexible" ? "share" : "pixels",
-			});
+			// "Fits its content" has no number to give, so it gets no box — an empty one
+			// beside it would read as a value that had been left blank.
+			const input =
+				track.mode === "content"
+					? undefined
+					: (() => {
+							const valueCell = setting.controlEl.createDiv({ cls: "lf-parts-cell" });
+							const box = valueCell.createEl("input", {
+								cls: "lf-parts-input",
+								attr: { type: "text", "aria-label": `Column ${index + 1} size` },
+							});
+							box.value = track.value;
+							valueCell.createSpan({
+								cls: "lf-parts-caption",
+								text: track.mode === "flexible" ? "share" : "pixels",
+							});
+							return box;
+					  })();
 
 			const commit = (mode: TrackMode, value: string): void => {
 				const next = [...tracks];
@@ -616,34 +658,43 @@ function renderColumnBuilder(
 			};
 
 			select.addEventListener("change", () =>
-				// Rebuilt on purpose: the box beside it now means something else, and its
-				// caption has to say so.
-				commit(select.value as TrackMode, track.mode === select.value ? input.value : "")
+				// Rebuilt on purpose: the box beside it now means something else, its caption
+				// has to say so, and switching to "fits its content" removes it altogether.
+				commit(
+					select.value as TrackMode,
+					track.mode === select.value ? input?.value ?? "" : ""
+				)
 			);
-			input.addEventListener("input", () => {
+			input?.addEventListener("input", () => {
 				const next = [...tracks];
-				next[index] = { mode: track.mode, value: input.value };
+				// Spread, so a shrink guard or a non-default share survives retyping the number.
+				next[index] = { ...track, value: input.value };
 				layout.columns = formatTracks(next);
 				ctx.onChange({ tree: true });
 			});
 		});
 	}
 
-	new Setting(el)
-		.setName("Edit as CSS")
-		.setDesc(simple ? "" : "These tracks are beyond the simple controls.")
-		.addToggle((toggle) =>
-			toggle
-				.setValue(ctx.cssColumns || !simple)
-				.setDisabled(!simple)
-				.onChange((value) => ctx.onCssColumns(value))
+	if (simple) {
+		new Setting(el)
+			.setName("Edit as CSS")
+			.addToggle((toggle) =>
+				toggle.setValue(ctx.cssColumns).onChange((value) => ctx.onCssColumns(value))
+			);
+	} else {
+		// No switch at all rather than one wired to nothing: these tracks can only be
+		// edited as CSS, and a disabled toggle just invites clicking. Simplify the text
+		// box back to widths the builder knows and the builder comes back on its own.
+		new Setting(el).setDesc(
+			"These column widths are written in CSS, so the simple controls can't show them."
 		);
+	}
 }
 
 function renderLayoutSection(el: HTMLElement, block: Block, ctx: InspectorContext): void {
 	const layout = (block.layout = block.layout ?? { mode: "grid" });
 
-	sectionHeading(el, "Columns & rows");
+	sectionHeading(el, "Columns & Rows");
 
 	renderColumnBuilder(el, ctx, layout);
 
@@ -652,7 +703,7 @@ function renderLayoutSection(el: HTMLElement, block: Block, ctx: InspectorContex
 		el,
 		ctx,
 		"rows",
-		"Row heights",
+		"Row Heights",
 		"auto, 300px",
 		() => (layout.rows ?? []).join(", ") || undefined,
 		(v) => {
@@ -669,7 +720,7 @@ function renderLayoutSection(el: HTMLElement, block: Block, ctx: InspectorContex
 		el,
 		ctx,
 		"gap",
-		"Space between blocks",
+		"Space Between Blocks",
 		["row", "column"],
 		() => expandGap(layout.gap),
 		([row, column]) => {
@@ -690,7 +741,7 @@ function renderLayoutSection(el: HTMLElement, block: Block, ctx: InspectorContex
 		el,
 		ctx,
 		"align",
-		"Vertical alignment",
+		"Vertical Alignment",
 		[
 			["", "Stretch (default)"],
 			["start", "Top"],
@@ -716,7 +767,7 @@ function renderTemplateRefSection(
 		el,
 		ctx,
 		"templateRef",
-		"Layout to nest",
+		"Layout to Nest",
 		"This layout is excluded from the list — a layout cannot contain itself.",
 		{
 			isSet: () => content.templateId !== undefined,
@@ -756,7 +807,7 @@ function renderImageContentSection(
 		el,
 		ctx,
 		"source",
-		"Comes from",
+		"Comes From",
 		"A fixed picture, or one named by a property so each note brings its own."
 	).addDropdown((dd) => {
 		dd.addOption("literal", "A fixed image");
@@ -772,7 +823,7 @@ function renderImageContentSection(
 			el,
 			ctx,
 			"imageProperty",
-			"Property name",
+			"Property Name",
 			"cover",
 			() => content.property,
 			(v) => {
@@ -835,7 +886,7 @@ function renderImageContentSection(
 		el,
 		ctx,
 		"alt",
-		"Alt text",
+		"Alt Text",
 		"",
 		() => content.alt,
 		(v) => {
@@ -888,7 +939,7 @@ function renderInlineButton(el: HTMLElement, block: Block, ctx: InspectorContext
 	if (!source) return;
 
 	new Setting(el)
-		.setName("Make it part of this layout")
+		.setName("Make It Part of This Layout")
 		.setDesc(
 			`Replaces the link with a copy of "${source.name}" as it is now. The blocks ` +
 				"become editable here, and later changes to that layout stop reaching this one."
@@ -915,7 +966,7 @@ function renderContentSection(el: HTMLElement, block: Block, ctx: InspectorConte
 		el,
 		ctx,
 		"source",
-		"Comes from",
+		"Comes From",
 		"Free text is always available. Binding to a property is optional."
 	).addDropdown((dd) => {
 		for (const [value, label] of Object.entries(CONTENT_SOURCES)) dd.addOption(value, label);
@@ -949,7 +1000,7 @@ function renderContentSection(el: HTMLElement, block: Block, ctx: InspectorConte
 			el,
 			ctx,
 			"property",
-			"Property name",
+			"Property Name",
 			"title",
 			() => content.property,
 			(v) => {
@@ -989,7 +1040,7 @@ function renderContentSection(el: HTMLElement, block: Block, ctx: InspectorConte
 			el,
 			ctx,
 			"embed",
-			"Note or block to embed",
+			"Note or Block to Embed",
 			"Some Note#Heading",
 			() => content.target,
 			(v) => {
@@ -1004,7 +1055,7 @@ function renderContentSection(el: HTMLElement, block: Block, ctx: InspectorConte
 			el,
 			ctx,
 			"fallback",
-			"If empty, fall back to",
+			"If Empty, Fall Back To",
 			"Keeps notes with incomplete data looking intentional rather than broken.",
 			{
 				isSet: () => content.fallback !== undefined,
@@ -1034,7 +1085,7 @@ function renderContentSection(el: HTMLElement, block: Block, ctx: InspectorConte
 				el,
 				ctx,
 				"fallbackText",
-				"Fallback text",
+				"Fallback Text",
 				"_Not set_",
 				() => content.fallback,
 				(v) => {
@@ -1049,7 +1100,7 @@ function renderContentSection(el: HTMLElement, block: Block, ctx: InspectorConte
 		el,
 		ctx,
 		"defaultText",
-		"Default text",
+		"Default Text",
 		"Shown until the note supplies its own. Leave empty for none.",
 		{
 			isSet: () => content.value !== undefined,
@@ -1104,7 +1155,7 @@ function renderPlacementSection(
 	block: Block,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "Where it sits");
+	sectionHeading(el, "Where It Sits");
 
 	if (block.id === ctx.root.id) {
 		const style = (block.style = block.style ?? {});
@@ -1112,7 +1163,7 @@ function renderPlacementSection(
 			el,
 			ctx,
 			"pageAlign",
-			"Position on the page",
+			"Position on the Page",
 			[
 				["center", "Center"],
 				["left", "Left"],
@@ -1258,7 +1309,7 @@ function renderTextFields(
 		el,
 		ctx,
 		"color",
-		"Text color",
+		"Text Color",
 		"var(--text-muted)",
 		() => style.color,
 		(v) => {
@@ -1270,7 +1321,7 @@ function renderTextFields(
 		el,
 		ctx,
 		"labelColor",
-		"Label color",
+		"Label Color",
 		"var(--text-faint)",
 		() => style.labelColor,
 		(v) => {
@@ -1298,7 +1349,7 @@ function renderTextFields(
 		el,
 		ctx,
 		"textAlign",
-		"Align text",
+		"Align Text",
 		[
 			["", "Inherit (default)"],
 			["left", "Left"],
@@ -1317,7 +1368,7 @@ function renderTextFields(
 		el,
 		ctx,
 		"textColumns",
-		"Split into columns",
+		"Split Into Columns",
 		[
 			["", "One"],
 			["2", "Two"],
@@ -1344,7 +1395,7 @@ function renderBoxFields(
 		el,
 		ctx,
 		"padding",
-		"Space inside",
+		"Space Inside",
 		["top", "right", "bottom", "left"],
 		() => expandBox(style.padding),
 		(v) => {
@@ -1378,7 +1429,7 @@ function renderBoxFields(
 		el,
 		ctx,
 		"overflow",
-		"If it does not fit",
+		"If It Does Not Fit",
 		[
 			["", "Automatic"],
 			["visible", "Show anyway"],
@@ -1414,7 +1465,7 @@ function renderBorderFields(
 		el,
 		ctx,
 		"borderWidth",
-		"Border thickness",
+		"Border Thickness",
 		undefined,
 		{
 			isSet: () => parts.width !== "",
@@ -1450,7 +1501,7 @@ function renderBorderFields(
 		el,
 		ctx,
 		"borderStyle",
-		"Border style",
+		"Border Style",
 		[
 			["", "None"],
 			["solid", "Solid"],
@@ -1469,7 +1520,7 @@ function renderBorderFields(
 		el,
 		ctx,
 		"borderColor",
-		"Border color",
+		"Border Color",
 		"var(--background-modifier-border)",
 		() => parts.color || undefined,
 		(v) => {
@@ -1484,7 +1535,7 @@ function renderBorderFields(
 		el,
 		ctx,
 		"borderRadius",
-		"Rounded corners",
+		"Rounded Corners",
 		["top L", "top R", "bottom R", "bottom L"],
 		() => expandBox(style.borderRadius),
 		(v) => {
@@ -1506,13 +1557,13 @@ function renderBackgroundFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "Behind the block");
+	sectionHeading(el, "Behind the Block");
 
 	colorField(
 		el,
 		ctx,
 		"background",
-		"Background color",
+		"Background Color",
 		"var(--background-secondary)",
 		() => style.background,
 		(v) => {
@@ -1537,7 +1588,7 @@ function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundImage",
-		"Background image",
+		"Background Image",
 		"A vault image, or an external https:// URL.",
 		{
 			isSet: () => style.backgroundImage !== undefined,
@@ -1597,7 +1648,7 @@ function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundSize",
-		"Image size",
+		"Image Size",
 		[
 			["", "Original size"],
 			["cover", "Cover — fill the block, cropping the overflow"],
@@ -1615,7 +1666,7 @@ function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundPosition",
-		"Image position",
+		"Image Position",
 		[
 			["", "Top left (default)"],
 			["center", "Center"],
@@ -1637,7 +1688,7 @@ function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundDim",
-		"Dim image",
+		"Dim Image",
 		undefined,
 		{
 			isSet: () => style.backgroundDim !== undefined,
@@ -1664,7 +1715,7 @@ function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundDimTone",
-		"Dim toward",
+		"Dim Toward",
 		[
 			["dark", "Dark"],
 			["light", "Light"],
@@ -1680,7 +1731,7 @@ function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundRepeat",
-		"Image repeat",
+		"Image Repeat",
 		[
 			["no-repeat", "Show once"],
 			["repeat", "Tile in both directions"],
@@ -1703,13 +1754,13 @@ function renderPictureFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "The image itself");
+	sectionHeading(el, "The Image Itself");
 
 	partsField(
 		el,
 		ctx,
 		"imageSize",
-		"Picture size",
+		"Picture Size",
 		["width", "height"],
 		() => [style.imageWidth ?? "", style.imageHeight ?? ""],
 		([width, height]) => {
@@ -1735,7 +1786,7 @@ function renderPictureFields(
 		el,
 		ctx,
 		"imageFit",
-		"Picture fit",
+		"Picture Fit",
 		[
 			["", "Default — whole picture, may distort if both sizes are set"],
 			["cover", "Cover — fill the space, cropping the overflow"],
@@ -1754,7 +1805,7 @@ function renderPictureFields(
 		el,
 		ctx,
 		"imagePosition",
-		"Picture position",
+		"Picture Position",
 		[
 			["", "Center (default)"],
 			["top", "Top"],
@@ -1776,7 +1827,7 @@ function renderPictureFields(
 		el,
 		ctx,
 		"imageAlign",
-		"Picture alignment",
+		"Picture Alignment",
 		[
 			["left", "Left"],
 			["center", "Center"],

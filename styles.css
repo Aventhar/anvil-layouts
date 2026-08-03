@@ -215,13 +215,38 @@
 	padding: 8px 0;
 }
 
+/*
+ * Every block is a bordered box, so the tree reads as a stack of things rather than a
+ * list of text. Every border is the same hairline in the same color; only the
+ * selected block departs from it, taking the accent. Structure is read from the
+ * boxes themselves — what encloses what — rather than from their weight.
+ */
 .lf-tree-row {
 	display: flex;
 	align-items: center;
 	gap: 6px;
 	padding: 4px 6px;
+	margin-bottom: 3px;
+	border: 1px solid var(--background-modifier-border);
 	border-radius: 5px;
 	cursor: pointer;
+}
+
+/* The container's box: its row, its add buttons, and everything inside it. */
+.lf-tree-group {
+	margin-bottom: 3px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 6px;
+}
+
+.lf-tree-group.is-selected {
+	border-color: var(--interactive-accent);
+}
+
+/* Indentation comes from this padding, so a child is inside its container's border
+   rather than merely below it. With the 1px border, a level steps in by 28px. */
+.lf-tree-children {
+	padding: 5px 5px 2px 27px;
 }
 
 .lf-tree-row:hover {
@@ -229,8 +254,24 @@
 }
 
 .lf-tree-row.is-selected {
+	border-color: var(--interactive-accent);
 	background: var(--background-modifier-active-hover, var(--background-secondary));
-	box-shadow: inset 2px 0 0 var(--interactive-accent);
+}
+
+/* A container's own row is the head of its box, not a box of its own: the group
+   carries the border, so the row would otherwise draw a second one just inside it.
+   Listed after the selected rule, and more specific, so it wins in both states. */
+.lf-tree-row.lf-tree-head,
+.lf-tree-row.lf-tree-head.is-selected {
+	padding: 5px 7px;
+	margin-bottom: 0;
+	border: none;
+	border-radius: 4px 4px 0 0;
+	background: var(--background-secondary);
+}
+
+.lf-tree-row.lf-tree-head.is-selected {
+	background: var(--background-modifier-active-hover, var(--background-secondary));
 }
 
 .lf-tree-icon {
@@ -283,7 +324,13 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 4px;
-	padding-bottom: 6px;
+	/* Level with the container's own row, matching its horizontal padding. */
+	padding: 5px 6px;
+}
+
+/* No children yet: the padding would otherwise leave a gap under the buttons. */
+.lf-tree-children:empty {
+	padding: 0;
 }
 
 .lf-tree-add-btn {
@@ -303,24 +350,26 @@
 }
 
 /*
- * Selection ring in the editor preview. Uses outline rather than border so it
- * cannot shift the layout it is drawn around — a border would change the box
- * size and make the preview lie about spacing.
- */
-/*
- * Grid overlay: the same ring as the selection, dialled back, on every block.
- * Dashed and thinner so the selected block still reads as the selected one at a
- * glance rather than as one ring among many.
+ * Rings in the editor preview, matching the tree: one hairline in one color on every
+ * block, with only the selected block departing from it for the accent.
+ *
+ * Drawn as an outline rather than a border, which the tree can afford but this cannot
+ * — a border takes up space, and the preview would then lie about the layout's real
+ * spacing.
  */
 .lf-editor-preview.lf-show-grid .lf-block {
-	/* Built from Obsidian's accent components rather than color-mix(), which older
-	   Android webviews still lack. Falls back to a plain border color if unset. */
-	outline: 1px dashed
-		hsla(var(--accent-h, 254), var(--accent-s, 80%), var(--accent-l, 68%), 0.45);
+	outline: 1px solid var(--background-modifier-border);
 	outline-offset: 1px;
 	border-radius: 4px;
 	/* Empty blocks would otherwise draw a zero-height ring and vanish. */
 	min-height: 16px;
+}
+
+/* Marked "hide when empty" and currently empty: shown in the editor so it can still
+   be selected, drawn as a ghost so it is clear the note will not show it. */
+.lf-editor-preview .lf-would-hide {
+	opacity: 0.45;
+	outline-style: dashed !important;
 }
 
 /* Blocks are clickable to select. Signalled only with the grid on, so reading the
@@ -331,8 +380,8 @@
 
 .lf-editor-preview .lf-preview-selected,
 .lf-editor-preview.lf-show-grid .lf-preview-selected {
-	outline: 2px solid var(--interactive-accent);
-	outline-offset: 2px;
+	outline: 1px solid var(--interactive-accent);
+	outline-offset: 1px;
 	border-radius: 4px;
 	/* Empty containers would otherwise draw a zero-height ring. */
 	min-height: 16px;
@@ -433,10 +482,13 @@
  * width:100% is what produced the horizontal scrollbar: an input beside a swatch or a
  * picker button asked for the full width and refused to give any of it back. Flexing
  * from a small basis lets it fill a row it has to itself, and share one it does not.
+ *
+ * Direct children only. The four-box fields stack their input above a caption in a
+ * column, where a flex-basis would be read as a height rather than a width.
  */
-.lf-editor-inspector .setting-item-control input[type="text"],
-.lf-editor-inspector .setting-item-control textarea,
-.lf-editor-inspector .setting-item-control select {
+.lf-editor-inspector .setting-item-control > input[type="text"],
+.lf-editor-inspector .setting-item-control > textarea,
+.lf-editor-inspector .setting-item-control > select {
 	flex: 1 1 120px;
 	min-width: 0;
 	width: auto;

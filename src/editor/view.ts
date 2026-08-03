@@ -517,13 +517,22 @@ export class LayoutEditorView extends ItemView {
 		if (!this.draft) return;
 
 		el.createDiv({ cls: "lf-editor-pane-title", text: "Blocks" });
-		this.renderTreeNode(this.draft.root, el, 0);
+		this.renderTreeNode(this.draft.root, el);
 	}
 
-	private renderTreeNode(block: Block, parent: HTMLElement, depth: number): void {
-		const row = parent.createDiv({ cls: "lf-tree-row" });
-		row.style.paddingLeft = `${depth * 14}px`;
-		if (block.id === this.selectedId) row.addClass("is-selected");
+	private renderTreeNode(block: Block, parent: HTMLElement): void {
+		const container = block.type === "container";
+		const selected = block.id === this.selectedId;
+
+		// A container is drawn as a box around everything it holds — its own row, the
+		// buttons that add to it, and its children — so the border says what is inside
+		// it. Indentation then comes from that nesting rather than a margin per row.
+		const group = container ? parent.createDiv({ cls: "lf-tree-group" }) : undefined;
+		if (group && selected) group.addClass("is-selected");
+
+		const row = (group ?? parent).createDiv({ cls: "lf-tree-row" });
+		if (container) row.addClass("lf-tree-head");
+		if (selected) row.addClass("is-selected");
 
 		const icon = row.createSpan({ cls: "lf-tree-icon" });
 		setIcon(icon, iconFor(block.type));
@@ -571,9 +580,11 @@ export class LayoutEditorView extends ItemView {
 			}
 		}, isRoot);
 
-		if (block.type === "container") {
-			const adder = parent.createDiv({ cls: "lf-tree-add" });
-			adder.style.paddingLeft = `${(depth + 1) * 14}px`;
+		if (group) {
+			// The buttons belong to the container, not to the things it holds, so they sit
+			// at its own indent — outside the block that steps the children in.
+			const adder = group.createDiv({ cls: "lf-tree-add" });
+			const body = group.createDiv({ cls: "lf-tree-children" });
 			const addBlock = (type: BlockType): void => {
 				const created = makeBlock(type, this.draft?.root);
 				block.children = block.children ?? [];
@@ -599,7 +610,7 @@ export class LayoutEditorView extends ItemView {
 			}
 
 			for (const child of block.children ?? []) {
-				this.renderTreeNode(child, parent, depth + 1);
+				this.renderTreeNode(child, body);
 			}
 		}
 	}
@@ -892,6 +903,8 @@ export class LayoutEditorView extends ItemView {
 			spec,
 			file?.path ?? ""
 		);
+		// The preview is the one place these stay visible — see showHidden.
+		child.showHidden = true;
 		// Re-applied after every pass, including the metadata-triggered re-renders
 		// that would otherwise silently drop the highlight.
 		child.onRendered = () => this.applyPreviewHighlight(false);

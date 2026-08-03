@@ -166,6 +166,15 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 	 */
 	private usedTemplates = new Set<string>();
 
+	/**
+	 * Keep blocks marked "hide when empty" visible, shown as ghosts.
+	 *
+	 * Set by the editor preview only. There, a layout is drawn without a note's data,
+	 * so nearly every bound block is empty — honoring the setting would empty the
+	 * preview of the very blocks being configured, and leave them unclickable.
+	 */
+	showHidden = false;
+
 	constructor(
 		containerEl: HTMLElement,
 		private app: App,
@@ -247,6 +256,23 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		}
 	}
 
+	/**
+	 * Applies "hide when empty" to a block that came out empty. True once the block is
+	 * gone and the caller should stop.
+	 *
+	 * Removal, not `display: none`: a hidden grid item still occupies its cell, and the
+	 * point of this is that the blocks after it move up.
+	 */
+	private omitEmpty(el: HTMLElement, block: Block): boolean {
+		if (!block.hideWhenEmpty) return false;
+		if (this.showHidden) {
+			el.addClass("lf-would-hide");
+			return false;
+		}
+		el.remove();
+		return true;
+	}
+
 	/** Layout styles travel with the template, injected as scoped custom properties. */
 	private applyTemplateStyles(el: HTMLElement, template: LayoutTemplate): void {
 		if (!template.styles) return;
@@ -286,6 +312,9 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 				for (const child of block.children ?? []) {
 					await this.renderBlock(child, el, pass, depth, seen);
 				}
+				// Checked after the children, since what a container holds is what decides
+				// whether it is empty. Its own children may each have hidden themselves.
+				if (el.childElementCount === 0) this.omitEmpty(el, block);
 				return;
 
 			case "divider":
@@ -333,6 +362,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		this.usedTemplates.add(id);
 		this.applyTemplateStyles(el, nested);
 		await this.renderBlock(nested.root, el, pass, depth + 1, new Set([...seen, id]));
+		if (el.childElementCount === 0) this.omitEmpty(el, block);
 	}
 
 	private async renderContent(
@@ -343,6 +373,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		const resolved = await this.resolveContent(block);
 
 		if (resolved.empty) {
+			if (this.omitEmpty(el, block)) return;
 			el.addClass("lf-empty");
 			el.setText(resolved.markdown);
 			return;
@@ -399,6 +430,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		const resolved = await this.resolveContent(block);
 
 		if (resolved.empty) {
+			if (this.omitEmpty(el, block)) return;
 			el.addClass("lf-empty");
 			el.setText(resolved.markdown);
 			return;

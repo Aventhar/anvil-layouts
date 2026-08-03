@@ -48,8 +48,25 @@ export const HELP = {
 		],
 	},
 
+	hideWhenEmpty: {
+		title: "Hide When Empty",
+		summary:
+			"Leaves the block out of the note altogether when it has no content, instead " +
+			"of drawing an empty box.",
+		details: [
+			"The block takes no space when it goes, so the blocks after it move up to " +
+				"fill the gap. That is what lets one layout show three items for one note " +
+				"and six for another, without a hole where the missing ones would be.",
+			"A container goes once everything inside it has gone, so an entire section " +
+				"can disappear when the note supplies none of its parts.",
+			"The editor preview still shows these blocks, dimmed and dashed. A layout is " +
+				"drawn there without a note's data, so honoring this would hide the very " +
+				"blocks you are configuring.",
+		],
+	},
+
 	headingLevel: {
-		title: "Heading level",
+		title: "Heading Level",
 		summary: "Which HTML heading this renders as, H1 through H6.",
 		details: [
 			"The content renders inline inside the heading, so bold, links and other " +
@@ -58,7 +75,7 @@ export const HELP = {
 	},
 
 	columnCount: {
-		title: "How many columns",
+		title: "How Many Columns",
 		css: "grid-template-columns",
 		summary: "How many columns this container is divided into.",
 		details: [
@@ -67,19 +84,25 @@ export const HELP = {
 				"it sits.",
 			"Adding a column makes it flexible to begin with, which cannot leave a layout " +
 				"looking broken the way an invented fixed width could.",
+			"The list offers up to twenty. Past that, write the widths under Edit as CSS " +
+				"and the builder will show every one of them.",
 		],
 	},
 
 	columnWidth: {
-		title: "Column width",
+		title: "Column Width",
 		css: "grid-template-columns",
-		summary: "How wide one column is, in one of three ways.",
+		summary: "How wide one column is, in one of four ways.",
 		details: [
 			"Shares the space — the column takes a portion of whatever is left after the " +
 				"fixed ones. The number is its share, so 2 beside a 1 makes it twice as wide.",
 			"Fixed width — always that many pixels, whatever the window does.",
 			"At least this wide — never narrower than the number, and shares the leftover " +
 				"space above it. Good for a sidebar that must stay readable.",
+			"Fits its content — exactly as wide as what is inside it, and no wider. A row " +
+				"of icons or short labels sits together instead of spreading out.",
+			"With every column fitting its content, the leftover space collects at the " +
+				"right-hand end, since nothing is claiming it.",
 		],
 	},
 
@@ -137,7 +160,7 @@ export const HELP = {
 	},
 
 	align: {
-		title: "Vertical alignment",
+		title: "Vertical Alignment",
 		css: "align-items",
 		summary:
 			"How blocks sit inside their row when the row is taller than they are.",
@@ -149,7 +172,7 @@ export const HELP = {
 	},
 
 	templateRef: {
-		title: "Layout to nest",
+		title: "Layout to Nest",
 		summary:
 			"Renders another saved layout in place, live — it follows that layout as it " +
 			"changes.",
@@ -166,7 +189,7 @@ export const HELP = {
 	},
 
 	source: {
-		title: "Comes from",
+		title: "Comes From",
 		summary: "Where this block's content is read from.",
 		details: [
 			"Free text is typed per note, under `blocks:` in the note's fence. Property " +
@@ -198,7 +221,7 @@ export const HELP = {
 	},
 
 	property: {
-		title: "Property name",
+		title: "Property Name",
 		summary: "The frontmatter key to read from whichever note the layout renders in.",
 		details: [
 			"A YAML list renders as a markdown list rather than a run-on line. Nested " +
@@ -228,7 +251,7 @@ export const HELP = {
 	},
 
 	embed: {
-		title: "Note or block to embed",
+		title: "Note or Block to Embed",
 		summary:
 			"Renders an Obsidian embed. Whatever you would put inside ![[…]] goes here.",
 		examples: [
@@ -240,7 +263,7 @@ export const HELP = {
 	},
 
 	fallback: {
-		title: "If empty, fall back to",
+		title: "If Empty, Fall Back To",
 		summary: "What to show when the bound source resolves to nothing.",
 		details: [
 			"Free text falls back to whatever the note typed for this block, then to the " +
@@ -250,7 +273,7 @@ export const HELP = {
 	},
 
 	fallbackText: {
-		title: "Fallback text",
+		title: "Fallback Text",
 		summary: "The fixed message shown when the bound source is empty. Markdown works.",
 		examples: [
 			{ code: "_Not set_", note: "Italic, quiet — reads as deliberate" },
@@ -259,7 +282,7 @@ export const HELP = {
 	},
 
 	defaultText: {
-		title: "Default text",
+		title: "Default Text",
 		summary:
 			"Content carried by the layout itself, shown until a note supplies its own.",
 		details: [
@@ -280,7 +303,7 @@ export const HELP = {
 	},
 
 	pageAlign: {
-		title: "Position on the page",
+		title: "Position on the Page",
 		summary: "Where the whole layout sits across the width of the note.",
 		css: "margin",
 		details: [
@@ -350,7 +373,7 @@ export const HELP = {
 	},
 
 	color: {
-		title: "Text color",
+		title: "Text Color",
 		css: "color",
 		summary:
 			"Any CSS color. Click the swatch to pick one with an opacity slider, or type " +
@@ -370,7 +393,7 @@ export const HELP = {
 	},
 
 	labelColor: {
-		title: "Label color",
+		title: "Label Color",
 		summary:
 			"Colors the block's label independently of its value. Leave empty and the " +
 			"label takes the block's own text color.",
@@ -429,7 +452,7 @@ export const HELP = {
 	},
 
 	imageProperty: {
-		title: "Property name",
+		title: "Property Name",
 		summary:
 			"A frontmatter key naming the picture, so each note brings its own while the " +
 			"layout stays the same.",
@@ -445,7 +468,7 @@ export const HELP = {
 	},
 
 	alt: {
-		title: "Alt text",
+		title: "Alt Text",
 		summary:
 			"Describes the picture for screen readers, and appears in its place if the file " +
 			"cannot be found.",
@@ -456,7 +479,7 @@ export const HELP = {
 	},
 
 	imageSize: {
-		title: "Picture size",
+		title: "Picture Size",
 		css: "width / height",
 		summary:
 			"Width and height of the picture itself. Leave both empty and it keeps its own " +
@@ -475,7 +498,7 @@ export const HELP = {
 	},
 
 	imageFit: {
-		title: "Picture fit",
+		title: "Picture Fit",
 		css: "object-fit",
 		summary: "How the picture fills its box when you have fixed both width and height.",
 		details: [
@@ -487,7 +510,7 @@ export const HELP = {
 	},
 
 	imagePosition: {
-		title: "Picture position",
+		title: "Picture Position",
 		css: "object-position",
 		summary: "Which part of the picture survives when Cover crops it.",
 		details: [
@@ -515,7 +538,7 @@ export const HELP = {
 	},
 
 	imageAlign: {
-		title: "Picture alignment",
+		title: "Picture Alignment",
 		css: "margin",
 		summary:
 			"Where the picture sits horizontally when it is narrower than its block.",
@@ -526,7 +549,7 @@ export const HELP = {
 	},
 
 	backgroundImage: {
-		title: "Background image",
+		title: "Background Image",
 		css: "background-image",
 		summary:
 			"An image painted behind the block's content. Use the picker to choose one " +
@@ -550,7 +573,7 @@ export const HELP = {
 	},
 
 	backgroundSize: {
-		title: "Image size",
+		title: "Image Size",
 		css: "background-size",
 		summary: "How the image fills the block.",
 		details: [
@@ -562,7 +585,7 @@ export const HELP = {
 	},
 
 	backgroundPosition: {
-		title: "Image position",
+		title: "Image Position",
 		css: "background-position",
 		summary: "Which part of the image stays visible when it is cropped.",
 		details: [
@@ -572,7 +595,7 @@ export const HELP = {
 	},
 
 	backgroundDim: {
-		title: "Dim image",
+		title: "Dim Image",
 		summary:
 			"Lays a flat wash over the image so text on top stays readable. 0 leaves the " +
 			"image untouched.",
@@ -586,7 +609,7 @@ export const HELP = {
 	},
 
 	backgroundDimTone: {
-		title: "Dim toward",
+		title: "Dim Toward",
 		summary: "Whether the wash darkens the image or washes it out.",
 		details: [
 			"Dark for light text over the image, light for dark text. Which one you need " +
@@ -596,7 +619,7 @@ export const HELP = {
 	},
 
 	backgroundRepeat: {
-		title: "Image repeat",
+		title: "Image Repeat",
 		css: "background-repeat",
 		summary: "Whether the image tiles to fill the block.",
 		details: [
@@ -607,7 +630,7 @@ export const HELP = {
 	},
 
 	borderWidth: {
-		title: "Border width",
+		title: "Border Width",
 		css: "border-width",
 		summary: "How thick the border is, on all four sides.",
 		details: [
@@ -622,7 +645,7 @@ export const HELP = {
 	},
 
 	borderStyle: {
-		title: "Border style",
+		title: "Border Style",
 		css: "border-style",
 		summary: "The line's style. None removes the border entirely.",
 		details: [
@@ -632,7 +655,7 @@ export const HELP = {
 	},
 
 	borderColor: {
-		title: "Border color",
+		title: "Border Color",
 		css: "border-color",
 		summary:
 			"Any CSS color. Click the swatch to pick one with an opacity slider, or type " +
@@ -651,7 +674,7 @@ export const HELP = {
 	},
 
 	borderRadius: {
-		title: "Corner radius",
+		title: "Corner Radius",
 		css: "border-radius",
 		summary: "How rounded each corner is, clockwise from the top left.",
 		details: [
@@ -667,7 +690,7 @@ export const HELP = {
 	},
 
 	fontSize: {
-		title: "Font size",
+		title: "Font Size",
 		css: "font-size",
 		summary:
 			"Size of this block's text. Left empty, it inherits whatever the note around " +
@@ -684,7 +707,7 @@ export const HELP = {
 	},
 
 	fontFamily: {
-		title: "Font family",
+		title: "Font Family",
 		css: "font-family",
 		summary:
 			"Any CSS font stack. The bookmark beside the field name offers Obsidian's own " +
@@ -701,7 +724,7 @@ export const HELP = {
 	},
 
 	textAlign: {
-		title: "Text align",
+		title: "Text Align",
 		css: "text-align",
 		summary: "How text sits horizontally inside the block.",
 		details: [
@@ -713,7 +736,7 @@ export const HELP = {
 	},
 
 	minHeight: {
-		title: "Min height",
+		title: "Min Height",
 		css: "min-height",
 		summary:
 			"Floor for the block's height. Useful to stop an empty block collapsing to " +
@@ -722,7 +745,7 @@ export const HELP = {
 	},
 
 	maxHeight: {
-		title: "Max height",
+		title: "Max Height",
 		css: "max-height",
 		summary: "Ceiling for the block's height.",
 		details: [
@@ -743,7 +766,7 @@ export const HELP = {
 	},
 
 	textColumns: {
-		title: "Text columns",
+		title: "Text Columns",
 		css: "column-count",
 		summary:
 			"Flows this one block's text into newspaper-style columns, filling one before " +
