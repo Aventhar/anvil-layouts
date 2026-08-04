@@ -8,6 +8,27 @@ free-typed. Recipe cards, character sheets, project dashboards, magazine spreads
 > **Status: v0.1, early.** The renderer, the layout library and a form-based editor
 > all work. Drag-and-drop editing is not built yet.
 
+![The layout editor: blocks, settings and a live preview](docs/layout-forge-editor.jpg)
+
+*The editor. Blocks on the right, every setting for the selected one on the left, and
+a preview filled with the current note's data.*
+
+<table>
+<tr>
+<td width="33%"><img src="docs/recipe-example.jpg" alt="A recipe rendered from a layout"></td>
+<td width="33%"><img src="docs/statblock-example.jpg" alt="A Pathfinder 2e statblock rendered from a layout"></td>
+<td width="33%"><img src="docs/article-example.jpg" alt="A magazine feature rendered from a layout"></td>
+</tr>
+<tr>
+<td>A recipe — meta marks from frontmatter, and the ones the note leaves out simply
+do not appear.</td>
+<td>A statblock — trait pills, art cropped to fit, and five stat lines that hide when
+unset.</td>
+<td>A feature — two-column text flow, a figure with its caption, and a block pulled
+from the note's own section.</td>
+</tr>
+</table>
+
 ---
 
 ## Contents

@@ -16,3 +16,6 @@ data.json.*
 # Logs and OS cruft
 *.log
 .DS_Store
+
+# Working folder for full-size captures; the resized copies in docs/ are what ship
+Screen Captures/
