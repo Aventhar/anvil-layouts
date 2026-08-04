@@ -5,8 +5,10 @@ node_modules/
 main.js
 *.js.map
 
-# Plugin user data (saved layouts) — local to whichever vault this is installed in
+# Plugin user data (saved layouts) — local to whichever vault this is installed in.
+# The glob matters: hand-made backups are the same user data under another name.
 data.json
+data.json.*
 
 # Local dev marker for the Hot Reload plugin
 .hotreload
