@@ -68,7 +68,11 @@ Those three files are the whole plugin. Nothing else needs to be copied.
 
 ## Quick start
 
-A fresh install has no layouts. To make your first one:
+A fresh install has no layouts. To start from worked examples instead of a blank
+one, see [examples/](examples/) — three layouts and the notes that use them, as a
+folder to drop into your vault.
+
+To make your first layout by hand:
 
 1. Click the **grid icon** in the ribbon, or run **Layout Forge: Open layout editor**.
 2. Press **New**, and give the layout a name.
