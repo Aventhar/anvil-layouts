@@ -44,7 +44,7 @@ import {
  * How far the column count offers to go on its own. Past this, the builder still
  * handles whatever a layout already has — see the dropdown.
  */
-const COLUMN_CHOICES = 20;
+const COLUMN_CHOICES = 12;
 
 export interface InspectorContext {
 	/** For opening help dialogs. */

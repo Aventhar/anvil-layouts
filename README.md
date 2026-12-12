@@ -302,7 +302,7 @@ Select a container and set **Arrange Blocks**:
 
 ### Columns
 
-For a grid, set **How Many Columns** (up to 20), then each column's width:
+For a grid, set **How Many Columns** (up to 12), then each column's width:
 
 | Width | Meaning |
 |---|---|
