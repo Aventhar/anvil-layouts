@@ -147,6 +147,32 @@
 	flex: 0 0 auto;
 }
 
+/*
+ * The editor as a dialog. Sized like the popout window — the four panes need the
+ * room — but never past the screen, and fixed rather than sized to content so the
+ * dialog does not jump as panes fill and empty.
+ */
+.modal.lf-editor-modal {
+	width: min(1280px, 94vw);
+	max-width: none;
+	height: min(860px, 90vh);
+	max-height: none;
+	display: flex;
+	flex-direction: column;
+	/* Room above the panes for the close button, which sits in the top-right corner. */
+	padding: 32px 4px 4px;
+}
+
+.modal.lf-editor-modal > .modal-title:empty {
+	display: none;
+}
+
+.modal.lf-editor-modal > .modal-content.lf-editor {
+	flex: 1 1 auto;
+	height: auto;
+	min-height: 0;
+}
+
 .lf-editor-body {
 	flex: 1 1 auto;
 	display: grid;

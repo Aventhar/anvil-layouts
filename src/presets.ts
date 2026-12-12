@@ -14,9 +14,14 @@ export interface CustomPreset {
 	value: string;
 }
 
+/** Where the layout editor opens. */
+export type EditorMode = "modal" | "window" | "tab";
+
 export interface EditorPreferences {
 	showGridInPreview: boolean;
-	editorInWindow: boolean;
+	editorMode: EditorMode;
+	/** Superseded by editorMode. Still read, from configs exported before it existed. */
+	editorInWindow?: boolean;
 	autoUpdateNotes: boolean;
 	showAdvancedFields: boolean;
 }

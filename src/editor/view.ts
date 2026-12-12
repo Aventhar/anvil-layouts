@@ -1,7 +1,10 @@
 import {
+	App,
 	ButtonComponent,
+	Component,
 	ItemView,
 	Menu,
+	Modal,
 	Notice,
 	Setting,
 	TFile,
@@ -62,7 +65,14 @@ const ADDABLE = (
 	] satisfies Array<{ type: BlockType; label: string }>
 ).sort((a, b) => a.label.localeCompare(b.label));
 
-export class LayoutEditorView extends ItemView {
+/**
+ * The layout editor itself, independent of what holds it.
+ *
+ * A Component rather than a view so the same editor can live in a tab, a popout
+ * window or a modal: the host supplies the element to draw into and says when the
+ * editor is the thing the user is working in, and owns nothing else.
+ */
+export class LayoutEditor extends Component {
 	private draft: LayoutTemplate | null = null;
 	private selectedId: string | null = null;
 	private dirty = false;
@@ -101,23 +111,36 @@ export class LayoutEditorView extends ItemView {
 	private headerEl!: HTMLElement;
 	private previewChild: LayoutRenderChild | null = null;
 
-	constructor(leaf: WorkspaceLeaf, private plugin: LayoutForgePlugin) {
-		super(leaf);
+	/**
+	 * @param isActive whether keyboard shortcuts pressed anywhere in this window are
+	 *   meant for this editor. Each host answers differently — a tab by being the active
+	 *   view, a modal by being the topmost one.
+	 */
+	constructor(
+		readonly app: App,
+		private plugin: LayoutForgePlugin,
+		readonly contentEl: HTMLElement,
+		private isActive: () => boolean
+	) {
+		super();
 	}
 
-	getViewType(): string {
-		return EDITOR_VIEW_TYPE;
-	}
-
-	getDisplayText(): string {
+	get title(): string {
 		return this.draft ? `Layout: ${this.draft.name}` : "Layout Forge";
 	}
 
-	getIcon(): string {
-		return "layout-grid";
+	/** Whether there are edits that closing the editor now would throw away. */
+	get isDirty(): boolean {
+		return this.dirty;
 	}
 
-	async onOpen(): Promise<void> {
+	/** Asks before throwing away unsaved edits. True when it is fine to go ahead. */
+	confirmDiscard(): boolean {
+		return !this.dirty || this.confirm("Discard unsaved changes to this layout?");
+	}
+
+	/** Draws the editor and loads the current note's layout. Call once, after load(). */
+	async open(): Promise<void> {
 		const root = this.contentEl;
 		root.empty();
 		root.addClass("lf-editor");
@@ -157,13 +180,13 @@ export class LayoutEditorView extends ItemView {
 		// A structural edit rebuilds the tree, which destroys the button that was
 		// clicked — focus falls back to <body>, and a listener bound to this view's own
 		// element would never see the keypress. Gating on this being the active view
-		// keeps it from reaching notes or a second editor tab.
+		// keeps it from reaching notes, a second editor, or a dialog opened over this one.
 		//
 		// Bound to this view's own document, not the global one: in a popout window the
 		// editor's DOM belongs to a different document entirely, and a listener on the
 		// main window's document would never see a key pressed in the popout.
 		this.registerDomEvent(root.doc, "keydown", (evt) => {
-			if (this.app.workspace.getActiveViewOfType(LayoutEditorView) !== this) return;
+			if (!this.isActive()) return;
 			this.handleShortcut(evt);
 		});
 
@@ -277,12 +300,12 @@ export class LayoutEditorView extends ItemView {
 		).open();
 	}
 
-	/** Which layout this tab holds, so a second tab is not opened on the same one. */
+	/** Which layout this editor holds. */
 	get loadedTemplateId(): string | null {
 		return this.draft?.id ?? null;
 	}
 
-	async onClose(): Promise<void> {
+	onunload(): void {
 		this.teardownPreview();
 	}
 
@@ -312,7 +335,7 @@ export class LayoutEditorView extends ItemView {
 			dd.addOption("", "(choose a layout)");
 			for (const t of this.plugin.allTemplates()) dd.addOption(t.id, t.name);
 			dd.setValue(this.draft?.id ?? "").onChange((v) => {
-				if (this.dirty && !this.confirm("Discard unsaved changes to this layout?")) {
+				if (!this.confirmDiscard()) {
 					this.renderHeader();
 					return;
 				}
@@ -495,7 +518,7 @@ export class LayoutEditorView extends ItemView {
 	}
 
 	/**
-	 * Confirms in this view's own window.
+	 * Confirms in this editor's own window.
 	 *
 	 * A bare confirm() belongs to the main window, so in a popout the dialog opens over
 	 * there and drags focus out of the editor — which looks like the editor losing
@@ -1068,6 +1091,109 @@ export class LayoutEditorView extends ItemView {
 				done
 			).open();
 		});
+	}
+}
+
+/**
+ * The editor as a tab, or as a popout window — a popout is a tab in a window of its
+ * own, so one view serves both.
+ */
+export class LayoutEditorView extends ItemView {
+	private editor: LayoutEditor | null = null;
+
+	constructor(leaf: WorkspaceLeaf, private plugin: LayoutForgePlugin) {
+		super(leaf);
+	}
+
+	getViewType(): string {
+		return EDITOR_VIEW_TYPE;
+	}
+
+	getDisplayText(): string {
+		return this.editor?.title ?? "Layout Forge";
+	}
+
+	getIcon(): string {
+		return "layout-grid";
+	}
+
+	/** Which layout this tab holds, so a second tab is not opened on the same one. */
+	get loadedTemplateId(): string | null {
+		return this.editor?.loadedTemplateId ?? null;
+	}
+
+	loadTemplate(id: string | null): void {
+		this.editor?.loadTemplate(id);
+	}
+
+	async onOpen(): Promise<void> {
+		const editor = new LayoutEditor(
+			this.app,
+			this.plugin,
+			this.contentEl,
+			() => this.app.workspace.getActiveViewOfType(LayoutEditorView) === this
+		);
+		this.editor = editor;
+		this.addChild(editor);
+		await editor.open();
+	}
+
+	async onClose(): Promise<void> {
+		if (this.editor) this.removeChild(this.editor);
+		this.editor = null;
+	}
+}
+
+/**
+ * The editor as a dialog over the workspace.
+ *
+ * Every way of dismissing it — Escape, the close button, a click outside — comes
+ * through close(), so that is where unsaved edits are guarded. Losing an afternoon's
+ * work to a stray Escape is the one thing a modal must not do.
+ */
+export class LayoutEditorModal extends Modal {
+	private editor: LayoutEditor | null = null;
+
+	constructor(
+		app: App,
+		private plugin: LayoutForgePlugin,
+		private templateId?: string
+	) {
+		super(app);
+	}
+
+	async onOpen(): Promise<void> {
+		this.modalEl.addClass("lf-editor-modal");
+
+		const editor = new LayoutEditor(this.app, this.plugin, this.contentEl, () =>
+			this.isTopmost()
+		);
+		this.editor = editor;
+		editor.load();
+		await editor.open();
+
+		// With no explicit target the editor has already aimed itself at the active note.
+		if (this.templateId) editor.loadTemplate(this.templateId);
+	}
+
+	close(): void {
+		if (this.editor && !this.editor.confirmDiscard()) return;
+		super.close();
+	}
+
+	onClose(): void {
+		this.editor?.unload();
+		this.editor = null;
+		this.contentEl.empty();
+	}
+
+	/**
+	 * True unless another dialog — help, a picker, the note-update prompt — is open
+	 * above this one, in which case Cmd+Z there must not undo an edit in here.
+	 */
+	private isTopmost(): boolean {
+		const open = this.containerEl.doc.querySelectorAll(".modal-container");
+		return open.length > 0 && open[open.length - 1] === this.containerEl;
 	}
 }
 

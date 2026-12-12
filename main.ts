@@ -13,7 +13,7 @@ import {
 	WorkspaceLeaf,
 	parseYaml,
 } from "obsidian";
-import { EDITOR_VIEW_TYPE, LayoutEditorView } from "./src/editor/view";
+import { EDITOR_VIEW_TYPE, LayoutEditorModal, LayoutEditorView } from "./src/editor/view";
 import { HELP, HelpKey } from "./src/editor/help";
 import { buildBundle, parseBundle, planImport } from "./src/bundle";
 import { blockListPlan } from "./src/reorder";
@@ -21,6 +21,7 @@ import { layoutIdsIn } from "./src/fences";
 import { FoldOutcome, NEEDS_TEXT_FALLBACK, foldSections } from "./src/fold";
 import {
 	CustomPreset,
+	EditorMode,
 	exportConfig,
 	mergePresets,
 	parseConfig,
@@ -42,8 +43,8 @@ interface LayoutForgeData {
 	templates: LayoutTemplate[];
 	/** Editor-only: outline every block in the preview. Persisted so it survives reopening. */
 	showGridInPreview: boolean;
-	/** Open the editor in its own window rather than a tab. Ignored on mobile. */
-	editorInWindow: boolean;
+	/** Where the editor opens. Ignored on mobile, which always uses a tab. */
+	editorMode: EditorMode;
 	/** Update notes on save without asking first. */
 	autoUpdateNotes: boolean;
 	/** Show the inspector's rarely-needed fields. */
@@ -61,7 +62,7 @@ function defaultData(): LayoutForgeData {
 	return {
 		templates: [],
 		showGridInPreview: true,
-		editorInWindow: true,
+		editorMode: "modal",
 		autoUpdateNotes: false,
 		showAdvancedFields: false,
 		presets: [],
@@ -81,7 +82,16 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 	readonly templateEvents = new Events();
 
 	async onload(): Promise<void> {
-		this.data = Object.assign(defaultData(), await this.loadData());
+		const saved = (await this.loadData()) as
+			| (Partial<LayoutForgeData> & { editorInWindow?: boolean })
+			| null;
+		this.data = Object.assign(defaultData(), saved);
+		// Before there were three choices there was an on/off switch for a window. Off
+		// meant a tab, and stays one; on was simply the default, so it takes the new one.
+		if (saved && saved.editorMode === undefined && saved.editorInWindow === false) {
+			this.data.editorMode = "tab";
+		}
+		delete (this.data as { editorInWindow?: boolean }).editorInWindow;
 
 		this.registerMarkdownCodeBlockProcessor(BLOCK_LANGUAGE, (source, el, ctx) => {
 			let spec: InstanceSpec | null = null;
@@ -199,7 +209,10 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 	}
 
 	/**
-	 * Opens a layout in its own tab.
+	 * Opens a layout in the editor, wherever the settings say the editor goes.
+	 *
+	 * A modal covers the workspace, so only one can be open and there is nothing to
+	 * reuse. In a tab or window:
 	 *
 	 * An existing editor is only ever reused when it is already on the layout being
 	 * asked for — otherwise a second tab opens alongside it. Editors are therefore
@@ -207,6 +220,11 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 	 * up open twice in two tabs that could disagree with each other.
 	 */
 	async openEditor(templateId?: string): Promise<void> {
+		if (this.editorMode() === "modal") {
+			new LayoutEditorModal(this.app, this, templateId).open();
+			return;
+		}
+
 		const target = templateId ?? (await this.activeNoteLayouts())[0];
 
 		// With nothing to aim at, any open editor will do — better than stacking up
@@ -240,10 +258,18 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 	 * Popouts are desktop-only, so mobile quietly gets a tab instead of an error.
 	 */
 	private newEditorLeaf(): WorkspaceLeaf {
-		if (this.data.editorInWindow && !Platform.isMobile) {
+		if (this.editorMode() === "window") {
 			return this.app.workspace.openPopoutLeaf({ size: EDITOR_WINDOW_SIZE });
 		}
 		return this.app.workspace.getLeaf(true);
+	}
+
+	/**
+	 * Where the editor actually opens. Mobile always gets a tab: there is no room for a
+	 * window, and a dialog on a phone screen is a tab with less space.
+	 */
+	private editorMode(): EditorMode {
+		return Platform.isMobile ? "tab" : this.data.editorMode;
 	}
 
 	allTemplates(): LayoutTemplate[] {
@@ -305,7 +331,7 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 	exportConfig(): string {
 		return exportConfig(this.data.presets, {
 			showGridInPreview: this.data.showGridInPreview,
-			editorInWindow: this.data.editorInWindow,
+			editorMode: this.data.editorMode,
 			autoUpdateNotes: this.data.autoUpdateNotes,
 			showAdvancedFields: this.data.showAdvancedFields,
 		});
@@ -323,8 +349,12 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		if (bundle.preferences.showGridInPreview !== undefined) {
 			this.data.showGridInPreview = bundle.preferences.showGridInPreview;
 		}
-		if (bundle.preferences.editorInWindow !== undefined) {
-			this.data.editorInWindow = bundle.preferences.editorInWindow;
+		const mode = bundle.preferences.editorMode;
+		if (mode === "modal" || mode === "window" || mode === "tab") {
+			this.data.editorMode = mode;
+		} else if (bundle.preferences.editorInWindow === false) {
+			// A config exported before there were three choices.
+			this.data.editorMode = "tab";
 		}
 		if (bundle.preferences.autoUpdateNotes !== undefined) {
 			this.data.autoUpdateNotes = bundle.preferences.autoUpdateNotes;
@@ -428,16 +458,22 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 		new Setting(containerEl).setName("Editor").setHeading();
 
 		new Setting(containerEl)
-			.setName("Open the editor in its own window")
+			.setName("Open the editor as")
 			.setDesc(
-				"A separate window can sit beside the note you are styling. Turn this off " +
-					"to open the editor as a tab instead. Always a tab on mobile."
+				"A dialog sits over the workspace and closes when you are done. A window " +
+					"can sit beside the note you are styling. A tab sits among your notes. " +
+					"Always a tab on mobile."
 			)
-			.addToggle((toggle) =>
-				toggle.setValue(this.plugin.data.editorInWindow).onChange(async (value) => {
-					this.plugin.data.editorInWindow = value;
-					await this.plugin.save();
-				})
+			.addDropdown((dropdown) =>
+				dropdown
+					.addOption("modal", "A dialog over Obsidian")
+					.addOption("window", "A separate window")
+					.addOption("tab", "A tab")
+					.setValue(this.plugin.data.editorMode)
+					.onChange(async (value) => {
+						this.plugin.data.editorMode = value as EditorMode;
+						await this.plugin.save();
+					})
 			);
 
 		new Setting(containerEl)

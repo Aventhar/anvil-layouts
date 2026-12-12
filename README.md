@@ -167,11 +167,15 @@ editor offers to add and update these lines when you save.
 ## The editor
 
 Open it from the ribbon's grid icon, or the **Open layout editor** command. It opens
-in its own window by default; a tab instead if you prefer (Settings → Editor).
+as a dialog over Obsidian by default; a separate window or a tab instead if you
+prefer (Settings → Editor).
+
+As a dialog, it asks before closing if there are unsaved changes — so a stray
+`Esc` or a click outside it cannot throw away your work.
 
 It opens on the layout the **current note** uses, so you land where you already are.
-If the note uses several, it asks which. Editors opened repeatedly stack up as
-separate tabs rather than replacing one another.
+If the note uses several, it asks which. In a window or a tab, editors opened
+repeatedly stack up rather than replacing one another.
 
 ### The four panes
 
@@ -428,8 +432,8 @@ separately, so "my setup" and "this design" travel independently.
 
 **Editor**
 
-- *Open the editor in its own window* — off to use a tab instead. Always a tab on
-  mobile.
+- *Open the editor as* — a dialog over Obsidian (the default), a separate window,
+  or a tab. Always a tab on mobile.
 - *Update notes without asking* — apply note updates on save without the dialog.
 
 **Config** — export and import presets and preferences.
