@@ -172,6 +172,11 @@ interface Resolved {
 	noteText?: string;
 }
 
+/** The note a link points at: its target without any #heading, ^block or |alias. */
+export function linkTarget(href: string): string {
+	return href.split("|")[0].split("#")[0].trim();
+}
+
 /** A property value as markdown. A group of values shows as JSON, readable if not pretty. */
 export function propertyText(raw: unknown): string {
 	if (typeof raw === "object" && raw !== null) return "```json\n" + JSON.stringify(raw, null, 2) + "\n```";
@@ -560,7 +565,9 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		}
 
 		const label = block.content?.label?.trim();
-		const placement = labelPlacement(resolved.markdown, label);
+		// Asked for above or beside, a markdown block's label gets its own element.
+		const position = block.type === "markdown" && label ? block.style?.labelPosition : undefined;
+		const placement = position ? "block" : labelPlacement(resolved.markdown, label);
 		const markdown =
 			placement === "inline" && label
 				? withInlineLabel(resolved.markdown, label)
@@ -570,13 +577,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			const level = Math.min(Math.max(block.level ?? 2, 1), 6);
 			const heading = el.createEl(`h${level}` as keyof HTMLElementTagNameMap);
 			// Headings render inline so bold/links still work inside them.
-			await MarkdownRenderer.render(
-				this.app,
-				markdown,
-				heading as HTMLElement,
-				this.sourcePath,
-				pass
-			);
+			await this.renderMarkdown(markdown, heading as HTMLElement, pass);
 			this.unwrapSingleParagraph(heading as HTMLElement);
 			return;
 		}
@@ -586,14 +587,22 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		// that is itself a heading or quote still parses as one.
 		if (placement === "block" && label) {
 			const labelEl = el.createDiv({ cls: "lf-label" });
-			await MarkdownRenderer.render(this.app, label, labelEl, this.sourcePath, pass);
+			await this.renderMarkdown(label, labelEl, pass);
 			// Only collapses a plain paragraph — a heading label keeps its heading.
 			this.unwrapSingleParagraph(labelEl);
 		}
 
+		// Beside: label and text become the two cells of a row, so the text goes in a
+		// cell of its own rather than straight into the block.
+		let target = el;
+		if (position === "beside") {
+			el.addClass("lf-label-beside");
+			target = el.createDiv({ cls: "lf-label-value" });
+		}
+
 		// This is what makes other plugins' code blocks work: render() runs every
 		// registered markdown post-processor, so dataview/charts/tasks all fire.
-		await MarkdownRenderer.render(this.app, markdown, el, this.sourcePath, pass);
+		await this.renderMarkdown(markdown, target, pass);
 	}
 
 
@@ -620,7 +629,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		const label = block.content?.label?.trim();
 		if (label) {
 			const caption = el.createDiv({ cls: "lf-label lf-image-label" });
-			await MarkdownRenderer.render(this.app, label, caption, this.sourcePath, pass);
+			await this.renderMarkdown(label, caption, pass);
 			this.unwrapSingleParagraph(caption);
 		}
 
@@ -791,6 +800,25 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		// so that width and height behave predictably.
 		if (style.imageAlign === "center") s.margin = "0 auto";
 		else if (style.imageAlign === "right") s.marginLeft = "auto";
+	}
+
+	/**
+	 * Draws markdown, then marks links to notes that do not exist.
+	 *
+	 * Obsidian's reading view adds that mark itself after drawing a note, but the
+	 * renderer plugins call does not — so without this, a link to a missing note looked
+	 * exactly like one to a real note, in every layout.
+	 */
+	private async renderMarkdown(markdown: string, el: HTMLElement, pass: Component): Promise<void> {
+		await MarkdownRenderer.render(this.app, markdown, el, this.sourcePath, pass);
+		for (const link of Array.from(el.querySelectorAll<HTMLElement>("a.internal-link"))) {
+			const href = link.getAttribute("data-href") ?? link.getAttribute("href") ?? "";
+			const path = linkTarget(href);
+			// A link within this note (#Heading) always has somewhere to go.
+			if (!path) continue;
+			const found = this.app.metadataCache.getFirstLinkpathDest(path, this.sourcePath);
+			link.toggleClass("is-unresolved", !found);
+		}
 	}
 
 	/** A heading whose content came back wrapped in <p> looks wrong — flatten it. */

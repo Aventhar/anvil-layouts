@@ -4,6 +4,7 @@ import {
 	gradientImage,
 	isSvgSource,
 	labelPlacement,
+	linkTarget,
 	listItems,
 	propertyText,
 	stripEmbedSyntax,
@@ -110,5 +111,15 @@ describe("one block per list item", () => {
 	it("shows a group inside a list as JSON", () => {
 		expect(listItems([{ name: "Bite" }])).toEqual(['```json\n{\n  "name": "Bite"\n}\n```']);
 		expect(propertyText("Bite")).toBe("Bite");
+	});
+});
+
+describe("link targets", () => {
+	it("keeps only the note a link points at", () => {
+		expect(linkTarget("Golden Gate")).toBe("Golden Gate");
+		expect(linkTarget("Golden Gate#History")).toBe("Golden Gate");
+		expect(linkTarget("Golden Gate#^abc123")).toBe("Golden Gate");
+		expect(linkTarget("folder/Golden Gate|the strait")).toBe("folder/Golden Gate");
+		expect(linkTarget("#History")).toBe("");
 	});
 });

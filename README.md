@@ -383,6 +383,9 @@ Two more fields shape it:
 - **Label** — a prefix, written as markdown and used exactly as typed. `**Name**`
   for bold, `Name` for plain. It disappears entirely when the block is empty, so a
   missing property leaves no orphaned label.
+  **Label Position**, under Text, moves it above the text or **beside** it: label in
+  a column on the left, text on the right, like the rows of a fact box. With Hide
+  When Empty, a row whose property is missing disappears, label and all.
 - **Placeholder** — greyed hint shown in an empty block while you are writing.
 
 ### Folding sections into the fence

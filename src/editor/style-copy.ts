@@ -21,6 +21,8 @@ export function styleKeyApplies(key: keyof BlockStyle, type: BlockType): boolean
 		case "labelColor":
 			// Containers and dividers carry no label.
 			return type !== "container" && type !== "divider";
+		case "labelPosition":
+			return type === "markdown";
 		case "color":
 		case "textAlign":
 			// A divider's ornament takes the line's color, and sits in the middle.

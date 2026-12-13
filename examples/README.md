@@ -1,6 +1,6 @@
 # Examples
 
-`layout-forge-examples.zip` contains a folder of worked examples — three layouts,
+`layout-forge-examples.zip` contains a folder of worked examples — four layouts,
 five notes, and the images they use.
 
 ## Installing them
@@ -21,8 +21,8 @@ images by vault path, so moving the folder means editing those references.
 |---|---|---|
 | Cheeseburger | Recipe Card | Hide When Empty, a wrapping row of meta marks, a recolored SVG, frontmatter lists |
 | Adult Red Dragon | PF2e Statblock | Everything since 0.4: one pill per trait and one line per strike, defense and action, from lists; rarity styled by value, with Common hidden; ability modifiers and saves under dotted names (`abilities.str`, `saves.fort`); saved styles and palette colors; sections kept whole when printed; GM notes typed in the note, editable with Fill in |
-| Giant Spider | PF2e Statblock | The same layout with a smaller creature, and a portrait — the dragon has none, so its portrait block is left out |
 | Moon Phases | Magazine Feature | Two-column text flow, figures with captions, a block bound to a note section |
+| Golden Gate Bridge | Encyclopedia Article | An encyclopedia page: the article typed in the note and editable in place, a fact box from properties with labels beside their values (rows a note lacks disappear), red links to notes that don't exist yet, categories from a list, one column on a phone |
 
 `Kitchen Notes` is an ordinary note with no layout, linked from the recipe — Layout
 Forge notes and normal notes sit side by side.
@@ -32,15 +32,17 @@ Forge notes and normal notes sit side by side.
 The photographs come from Wikimedia Commons:
 
 - Cheeseburger — Renee Comet, public domain
-- Orb-weaver spider — Charles J. Sharp, CC BY-SA 3.0
 - Full moon — Gregory H. Revera, CC BY-SA 3.0
 
-The two that require attribution are credited inside the notes that use them, so the
+The one that requires attribution is credited inside the note that uses it, so the
 credit travels with the example rather than living only here.
 
 Every diagram and icon — the moon phases, the orbit, the recipe marks, the spider
-and flame sigils, the parchment — was drawn for these examples and carries no
-restrictions.
+and flame sigils, the parchment, the bridge — was drawn for these examples and
+carries no restrictions.
+
+The Golden Gate Bridge article was written for this example; the figures in its
+fact box were checked against the English Wikipedia article on the bridge.
 
 The creature statistics are from Paizo's *Pathfinder Bestiary* (the Adult Red Dragon
 is legacy content; the Remaster replaced it with the Adult Cinder Dragon),

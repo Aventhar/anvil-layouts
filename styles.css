@@ -748,6 +748,29 @@
 	color: var(--lf-label-color, inherit);
 }
 
+/* Label Position: beside. A fact row: label in a column of its own, text beside it. */
+.layout-forge .lf-label-beside {
+	display: grid;
+	grid-template-columns: var(--lf-label-width, 40%) minmax(0, 1fr);
+	column-gap: 0.75em;
+	align-items: baseline;
+}
+
+.layout-forge .lf-label-beside > .lf-label > :first-child,
+.layout-forge .lf-label-value > :first-child {
+	margin-top: 0;
+}
+
+.layout-forge .lf-label-beside > .lf-label > :last-child,
+.layout-forge .lf-label-value > :last-child {
+	margin-bottom: 0;
+}
+
+/* Editing a fact row in place: the box spans both columns. */
+.layout-forge .lf-label-beside > .lf-inline-editor {
+	grid-column: 1 / -1;
+}
+
 /* One field split across several small boxes — padding's sides, the gap's two axes. */
 .lf-editor-inspector .setting-item-control.lf-parts {
 	display: grid;

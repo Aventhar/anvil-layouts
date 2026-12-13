@@ -90,6 +90,12 @@ export interface BlockStyle {
 	 * invalid value is dropped by the browser instead of corrupting the content.
 	 */
 	labelColor?: string;
+	/**
+	 * Where the label sits. Unset: before the text, or above it when the text is more
+	 * than a line. "beside" makes two columns, label left and text right — a fact row.
+	 * Markdown blocks only; a heading or picture keeps its label as it is.
+	 */
+	labelPosition?: "above" | "beside";
 	padding?: string;
 	border?: string;
 	borderRadius?: string;

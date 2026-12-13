@@ -286,6 +286,23 @@ export function renderTextFields(
 		"Colors the block's label only. Leave empty to match the text."
 	);
 
+	if (shows(block, style, "labelPosition"))
+	choiceField(
+		el,
+		ctx,
+		"labelPosition",
+		"Label Position",
+		[
+			["", "Before the text (default)"],
+			["above", "Above the text"],
+			["beside", "Beside the text, in two columns"],
+		],
+		() => style.labelPosition,
+		(v) => {
+			style.labelPosition = v as BlockStyle["labelPosition"];
+		}
+	);
+
 	if (shows(block, style, "textAlign"))
 	choiceField(
 		el,

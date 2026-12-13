@@ -504,6 +504,24 @@ export const HELP = {
 		],
 	},
 
+	labelPosition: {
+		title: "Label Position",
+		summary: "Where the block's label sits: before the text, above it, or beside it.",
+		details: [
+			"Before the text is the default: the label starts the line, and moves above " +
+				"the text when the text runs to more than one paragraph or starts with a " +
+				"list or heading.",
+			"Beside puts the label in a column of its own on the left, with the text in " +
+				"a column on the right — the rows of a fact box. The label column takes " +
+				"40% of the block's width; set --lf-label-width in a CSS snippet to change it.",
+			"A block with nothing to show still disappears entirely, label and all, when " +
+				"it hides when empty — so a fact box shows only the rows a note has.",
+		],
+		examples: [
+			{ code: "Beside", note: "Opened · May 27, 1937" },
+		],
+	},
+
 	labelColor: {
 		title: "Label Color",
 		summary:
