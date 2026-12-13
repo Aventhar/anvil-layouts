@@ -14,8 +14,8 @@ import { Fence, findFences, indentOf, layoutIdOf, unquote } from "./fences";
 import { Block, LayoutTemplate } from "./types";
 
 const ENTRY_KEY = /^(\s*)("[^"]+"|'[^']+'|[^\s:#][^:]*?)\s*:(?=\s|$)/;
-const BLOCKS_LINE = /^(\s*)blocks\s*:\s*(\S.*)?$/;
-const LAYOUT_LINE = /^\s*layout\s*:/;
+export const BLOCKS_LINE = /^(\s*)blocks\s*:\s*(\S.*)?$/;
+export const LAYOUT_LINE = /^\s*layout\s*:/;
 /**
  * A placeholder this file wrote: the block's own key, no value, and a comment saying
  * where the content comes from.
@@ -71,7 +71,7 @@ export function blockOrder(template: LayoutTemplate): string[] {
 	return order;
 }
 
-interface Item {
+export interface Item {
 	key: string;
 	/** True for a line this file wrote, which may be replaced or dropped. */
 	annotation: boolean;
@@ -80,7 +80,7 @@ interface Item {
 }
 
 /** Splits a `blocks:` mapping into whole items, keeping each one's text intact. */
-function readItems(
+export function readItems(
 	lines: string[],
 	fence: Fence
 ): { at: number; end: number; indent: string; items: Item[] } | null {

@@ -1278,3 +1278,70 @@ button.lf-starter-card:focus-visible {
 	color: var(--text-muted);
 	line-height: 1.35;
 }
+
+/* ---------------------------------------------------------------- fill in -- */
+
+/* The button on a rendered layout: out of the way until the layout is pointed at. */
+.lf-has-fill-in {
+	position: relative;
+}
+
+.lf-has-fill-in > .lf-fill-in-button {
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	z-index: 2;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	height: auto;
+	padding: 2px 8px;
+	font-size: var(--font-ui-smaller);
+	opacity: 0;
+	transition: opacity 120ms ease-in-out;
+}
+
+.lf-has-fill-in:hover > .lf-fill-in-button,
+.lf-has-fill-in > .lf-fill-in-button:focus-visible {
+	opacity: 1;
+}
+
+/* Live Preview puts its own "edit block" button in the corner. */
+.markdown-source-view .lf-has-fill-in > .lf-fill-in-button {
+	right: 40px;
+}
+
+.lf-fill-in-icon {
+	display: inline-flex;
+}
+
+.lf-fill-in-icon svg {
+	width: 14px;
+	height: 14px;
+}
+
+/* Touch screens have no hover, so the button stays visible there. */
+@media (hover: none) {
+	.lf-has-fill-in > .lf-fill-in-button {
+		opacity: 1;
+	}
+}
+
+@media print {
+	.lf-fill-in-button {
+		display: none;
+	}
+}
+
+/* The form: long text gets the full width under its name. */
+.lf-fill-in-modal .lf-fill-in-long {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 8px;
+}
+
+.lf-fill-in-modal .lf-fill-in-long textarea {
+	width: 100%;
+	min-height: 4em;
+	resize: vertical;
+}

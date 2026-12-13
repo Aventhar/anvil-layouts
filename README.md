@@ -161,6 +161,19 @@ blocks:
 The comment is a signpost, not a setting — the binding lives in the layout. The
 editor offers to add and update these lines when you save.
 
+### Filling in a note's text
+
+You never have to write the `blocks:` list by hand. Point at a rendered layout and
+press **Fill in** (top right; always shown on touch screens), or run **Fill in this
+note's layout** from the command palette. A form lists every block whose text the
+note supplies — nested layouts' included — with the note's current text, and the
+layout's own text as a hint. Blocks bound to a property or section appear too when
+they fall back to free text, marked with when that text is shown.
+
+**Save** writes only the fields you changed into the note's layout block; every
+other line stays exactly as it was. Clearing a field removes the note's text, so the
+layout's own shows again. `Cmd/Ctrl+Enter` saves from anywhere in the form.
+
 > **Live Preview note:** Obsidian shows the raw source of whichever block contains
 > the cursor, so a fence on line 1 of a note appears unrendered when the note opens.
 > Start notes with frontmatter, or leave a blank line above the fence — the **Insert
@@ -628,6 +641,7 @@ separately, so "my setup" and "this design" travel independently.
 | Command | What it does |
 |---|---|
 | **Open layout editor** | Opens the editor, on the current note's layout |
+| **Fill in this note's layout** | A form for the text this note supplies to its layout |
 | **Insert layout block** | Inserts a fence at the cursor, naming your first layout and listing its property-filled blocks |
 | **Fold section sources into the layout block** | Moves section text into the fence so it is not shown twice |
 

@@ -3,6 +3,7 @@ import {
 	ButtonComponent,
 	Editor,
 	Events,
+	MarkdownPostProcessorContext,
 	Modal,
 	Notice,
 	Platform,
@@ -15,6 +16,7 @@ import {
 	WorkspaceLeaf,
 	normalizePath,
 	parseYaml,
+	setIcon,
 } from "obsidian";
 import {
 	EDITOR_VIEW_TYPE,
@@ -57,6 +59,8 @@ import {
 	usesOf,
 } from "./src/saved-styles";
 import { openFloatingOverFullScreen } from "./src/editor/window-float";
+import { FillInModal } from "./src/fill-in-modal";
+import { PickLayoutModal } from "./src/editor/choose-layout";
 import { FontEditModal, chooseFiles, importFontFiles } from "./src/font-import";
 import { blockListPlan } from "./src/reorder";
 import { layoutIdsIn } from "./src/fences";
@@ -194,9 +198,23 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 				return;
 			}
 
+			// The layout draws into its own element: it empties that on every redraw,
+			// which would take the Fill in button with it.
 			ctx.addChild(
-				new LayoutRenderChild(el, this.app, this, spec, ctx.sourcePath)
+				new LayoutRenderChild(el.createDiv(), this.app, this, spec, ctx.sourcePath)
 			);
+			this.addFillInButton(el, spec.layout, ctx);
+		});
+
+		this.addCommand({
+			id: "fill-in-layout",
+			name: "Fill in this note's layout",
+			checkCallback: (checking) => {
+				const file = this.app.workspace.getActiveFile();
+				if (!file || file.extension !== "md") return false;
+				if (!checking) void this.fillInNote(file);
+				return true;
+			},
 		});
 
 		this.registerView(
@@ -655,6 +673,67 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 	}
 
 	/** Where a style is used, for the settings list. */
+	/**
+	 * The Fill in button on a rendered layout, for layouts with text a note supplies.
+	 * Shown on hover, so reading the note is undisturbed.
+	 */
+	private addFillInButton(el: HTMLElement, layoutId: string, ctx: MarkdownPostProcessorContext): void {
+		const file = this.app.vault.getAbstractFileByPath(ctx.sourcePath);
+		const template = this.get(layoutId);
+		const lookup = (id: string): LayoutTemplate | undefined => this.get(id);
+		if (!(file instanceof TFile) || file.extension !== "md" || !template) return;
+		if (!FillInModal.hasFields(template, lookup)) return;
+
+		el.addClass("lf-has-fill-in");
+		const button = el.createEl("button", {
+			cls: "lf-fill-in-button",
+			attr: { "aria-label": "Fill in this note's text for the layout" },
+		});
+		setIcon(button.createSpan({ cls: "lf-fill-in-icon" }), "pencil-line");
+		button.createSpan({ text: "Fill in" });
+		// In Live Preview a click on the block would otherwise open its source.
+		button.addEventListener("mousedown", (evt) => evt.stopPropagation());
+		button.addEventListener("click", (evt) => {
+			evt.preventDefault();
+			evt.stopPropagation();
+			const current = this.get(layoutId);
+			if (!current) return;
+			new FillInModal(this.app, file, current, lookup, ctx.getSectionInfo(el)?.lineStart).open();
+		});
+	}
+
+	/** The command: the note's layout, or a choice when it uses several. */
+	private async fillInNote(file: TFile): Promise<void> {
+		const ids = layoutIdsIn(await this.app.vault.cachedRead(file));
+		const lookup = (id: string): LayoutTemplate | undefined => this.get(id);
+		const fillable = ids
+			.map((id) => this.get(id))
+			.filter((t): t is LayoutTemplate => !!t && FillInModal.hasFields(t, lookup));
+		if (fillable.length === 0) {
+			new Notice(
+				ids.length === 0
+					? "This note has no layout block."
+					: "This note's layout has no text to fill in — its blocks read from properties and sections."
+			);
+			return;
+		}
+		const open = (id: string): void => {
+			const template = this.get(id);
+			if (template) new FillInModal(this.app, file, template, lookup).open();
+		};
+		if (fillable.length === 1) return open(fillable[0].id);
+		new PickLayoutModal(
+			this.app,
+			fillable,
+			{
+				title: "Fill in which layout?",
+				body: "This note uses more than one layout with text to fill in.",
+				confirm: "Fill in",
+			},
+			open
+		).open();
+	}
+
 	/** The note chosen for a layout's editor preview, or null to follow the open note. */
 	previewNote(layoutId: string): TFile | null {
 		const path = this.data.previewNotes[layoutId];
