@@ -200,6 +200,13 @@ throws them away and returns to the last saved state.
 **Show grid in preview** outlines every block, and makes them clickable: click a
 block in the preview to select it in the tree.
 
+The preview fills the layout with a real note's data — its properties and sections —
+named at the top of the preview. By default that is the last note you had open.
+**Preview with…** beside it picks another: notes using the layout are listed first,
+marked *uses this layout*, then every other note, most recently changed first. The
+choice stays with that layout until you pick another, or **The open note** to go back
+to following whichever note is open, for as long as Obsidian is running.
+
 ### Editing
 
 - **Undo / redo** — the arrow buttons beside Save, or `Cmd/Ctrl+Z` and
@@ -541,7 +548,7 @@ where a missing one would have been. A grid declares its columns up front and ke
 their spacing either way.
 
 The editor's preview deliberately ignores this and shows those blocks as ghosts —
-dimmed and dashed. A layout is previewed without a note's data, so honoring it there
+dimmed and dashed. Whichever note the preview borrows its data from, honoring it there
 would hide the very blocks you are configuring.
 
 ---

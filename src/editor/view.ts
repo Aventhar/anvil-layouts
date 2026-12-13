@@ -29,6 +29,7 @@ import { Block, BlockType, InstanceSpec, LayoutTemplate } from "../types";
 import { ChooseLayoutModal, PickLayoutModal } from "./choose-layout";
 import { renderInspector } from "./inspector";
 import { StarterModal } from "./starter-modal";
+import { PreviewNoteModal, copyPreviewPin, pinPreviewNote, pinnedPreviewNote } from "./preview-note";
 import { Starter } from "../starters";
 import { InspectorContext } from "./inspector/context";
 import { filterSections, groupSections } from "./sections";
@@ -429,8 +430,10 @@ export class LayoutEditor extends Component {
 					.setButtonText("Duplicate")
 					.onClick(() => {
 						if (!this.draft) return;
+						const from = this.draft.id;
 						this.draft = JSON.parse(JSON.stringify(this.draft)) as LayoutTemplate;
 						this.draft.id = newBlockId("layout");
+						copyPreviewPin(from, this.draft.id);
 						this.draft.name = `${this.draft.name} copy`;
 						this.dirty = true;
 						this.resetHistory();
@@ -1253,13 +1256,27 @@ export class LayoutEditor extends Component {
 		this.applyGridClass();
 		if (!this.draft) return;
 
-		const file = this.previewFile();
+		const pinned = pinnedPreviewNote(this.app, this.draft.id);
+		const file = pinned ?? this.previewFile();
 		const banner = this.previewEl.createDiv({ cls: "lf-editor-preview-source" });
-		banner.setText(
-			file
-				? `Showing data from "${file.basename}"`
-				: "No note open — property and section blocks will show placeholders."
-		);
+		banner.createSpan({
+			cls: "lf-editor-preview-source-text",
+			text: file
+				? `Showing data from “${file.basename}”${pinned ? "" : ", the open note"}.`
+				: "No note open — property and section blocks show placeholders.",
+		});
+		const choose = banner.createEl("button", {
+			cls: "lf-editor-preview-source-button",
+			text: "Preview with…",
+			attr: { "aria-label": "Choose which note the preview takes its data from" },
+		});
+		const layoutId = this.draft.id;
+		choose.addEventListener("click", () => {
+			void PreviewNoteModal.open(this.app, layoutId, file, (chosen) => {
+				pinPreviewNote(layoutId, chosen);
+				void this.renderPreview();
+			});
+		});
 
 		// The draft is not saved yet, so the preview resolves layouts from a lookup
 		// that prefers the in-progress copy over what is on disk.
