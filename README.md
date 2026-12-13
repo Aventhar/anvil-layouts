@@ -175,6 +175,10 @@ prefer (Settings → Editor).
 As a dialog, it asks before closing if there are unsaved changes — so a stray
 `Esc` or a click outside it cannot throw away your work.
 
+As a separate window it opens at a regular size. On a Mac with Obsidian in full
+screen, it floats over Obsidian, as the Settings window does, instead of taking a
+full-screen space of its own; it stays in front of the main window while it is open.
+
 It opens on the layout the **current note** uses, so you land where you already are.
 If the note uses several, it asks which. In a window or a tab, editors opened
 repeatedly stack up rather than replacing one another.

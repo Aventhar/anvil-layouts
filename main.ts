@@ -42,6 +42,7 @@ import {
 	toBase64,
 } from "./src/fonts";
 import { CopiedStyle } from "./src/editor/style-copy";
+import { openFloatingOverFullScreen } from "./src/editor/window-float";
 import { FontEditModal, chooseFiles, importFontFiles } from "./src/font-import";
 import { blockListPlan } from "./src/reorder";
 import { layoutIdsIn } from "./src/fences";
@@ -530,7 +531,10 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 	 */
 	private newEditorLeaf(): WorkspaceLeaf {
 		if (this.editorMode() === "window") {
-			return this.app.workspace.openPopoutLeaf({ size: EDITOR_WINDOW_SIZE });
+			return openFloatingOverFullScreen(
+				() => this.app.workspace.openPopoutLeaf({ size: EDITOR_WINDOW_SIZE }),
+				EDITOR_WINDOW_SIZE
+			);
 		}
 		return this.app.workspace.getLeaf(true);
 	}
