@@ -1148,3 +1148,13 @@ button.lf-title-icon {
 .lf-section-body > .lf-search-miss {
 	display: none;
 }
+
+/* Undo and Redo in the editor header: icons, so the row of words stays short. */
+.lf-history-button {
+	padding-inline: 8px;
+}
+
+.lf-history-button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}

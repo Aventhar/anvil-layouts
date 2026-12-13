@@ -57,7 +57,7 @@ const RUNNING_TEXT = new Set<keyof BlockStyle>([
 	"textOutlineColor",
 ]);
 
-/** A copied style: the settings, and the block they came from for the notice. */
+/** A copied style: the settings, and the block they came from as shown to the user. */
 export interface CopiedStyle {
 	style: BlockStyle;
 	from: string;

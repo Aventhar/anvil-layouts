@@ -196,8 +196,9 @@ block in the preview to select it in the tree.
 
 ### Editing
 
-- **Undo / redo** — `Cmd/Ctrl+Z` and `Cmd/Ctrl+Shift+Z` (or `Ctrl+Y`). Edits made
-  close together merge into one step, so a typed word undoes as a word.
+- **Undo / redo** — the arrow buttons beside Save, or `Cmd/Ctrl+Z` and
+  `Cmd/Ctrl+Shift+Z` (or `Ctrl+Y`), in a tab, a dialog or the editor's own window.
+  Edits made close together merge into one step, so a typed word undoes as a word.
 - New blocks are **selected automatically** and scrolled into view.
 - The Selected Block panel keeps its scroll position as you work, and jumps to the
   relevant section when a setting changes which other settings exist.
@@ -219,8 +220,11 @@ block in the preview to select it in the tree.
 
 ### Copying a style
 
-The two icons beside the panel title — or right-clicking a block in the Blocks pane —
-**Copy style** and **Paste style**. Pasting makes the block look like the one copied:
+The two icons beside the panel title **Copy style** and **Paste style**, and so does
+right-clicking a block, either in the Blocks pane or in the preview. A right-click in
+the preview selects the block it lands on and names it in the menu; since a container
+is mostly covered by what it holds, **Select the container around it** steps out to
+it, one level at a time. Pasting makes the block look like the one copied:
 its own style is replaced, apart from where it sits on the page. Settings the target
 cannot use, such as picture effects pasted onto a heading, are left out, and a notice
 says how many. A paste is one undo step, and the copy carries across layouts until

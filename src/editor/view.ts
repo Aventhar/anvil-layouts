@@ -33,6 +33,7 @@ import { copyStyle, pasteStyle } from "./style-copy";
 import {
 	blockLabel,
 	findBlock,
+	findParent,
 	indentBlock,
 	copyOfTemplate,
 	makeBlock,
@@ -120,6 +121,8 @@ export class LayoutEditor extends Component {
 	private inspectorEl!: HTMLElement;
 	private previewEl!: HTMLElement;
 	private headerEl!: HTMLElement;
+	private undoButton: ButtonComponent | null = null;
+	private redoButton: ButtonComponent | null = null;
 	private previewChild: LayoutRenderChild | null = null;
 
 	/**
@@ -185,6 +188,9 @@ export class LayoutEditor extends Component {
 		// One listener on the container, not per render: the preview is rebuilt
 		// constantly and per-block handlers would have to be re-attached every time.
 		this.registerDomEvent(this.previewEl, "click", (evt) => this.handlePreviewClick(evt));
+		this.registerDomEvent(this.previewEl, "contextmenu", (evt) =>
+			this.handlePreviewMenu(evt)
+		);
 
 		// Lets the pane itself hold focus when a rebuild destroys whatever button had it.
 		root.tabIndex = -1;
@@ -199,9 +205,24 @@ export class LayoutEditor extends Component {
 		// Bound to this view's own document, not the global one: in a popout window the
 		// editor's DOM belongs to a different document entirely, and a listener on the
 		// main window's document would never see a key pressed in the popout.
-		this.registerDomEvent(root.doc, "keydown", (evt) => {
+		//
+		// And re-bound when the editor moves. Opened as its own window, the view is
+		// built in the main window and only then carried into the popout — so the
+		// document it started in is not the one its keys will be pressed in.
+		const onKey = (evt: KeyboardEvent): void => {
 			if (!this.isActive()) return;
 			this.handleShortcut(evt);
+		};
+		let keyDoc = root.doc;
+		keyDoc.addEventListener("keydown", onKey);
+		const stopFollowing = root.onWindowMigrated((win) => {
+			keyDoc.removeEventListener("keydown", onKey);
+			keyDoc = win.document;
+			keyDoc.addEventListener("keydown", onKey);
+		});
+		this.register(() => {
+			stopFollowing();
+			keyDoc.removeEventListener("keydown", onKey);
 		});
 
 		if (start === "new") this.startNew();
@@ -393,6 +414,25 @@ export class LayoutEditor extends Component {
 					})
 			);
 
+			const mod = Platform.isMacOS ? "⌘" : "Ctrl+";
+			picker.addButton((b) => {
+				this.undoButton = b
+					.setIcon("undo-2")
+					.setTooltip(`Undo (${mod}Z)`)
+					.setClass("lf-history-button")
+					.onClick(() => this.undo());
+				b.buttonEl.setAttr("aria-label", "Undo");
+			});
+			picker.addButton((b) => {
+				this.redoButton = b
+					.setIcon("redo-2")
+					.setTooltip(`Redo (${Platform.isMacOS ? "⇧⌘Z" : "Ctrl+Y"})`)
+					.setClass("lf-history-button")
+					.onClick(() => this.redo());
+				b.buttonEl.setAttr("aria-label", "Redo");
+			});
+			this.syncHistoryButtons();
+
 			// A layout that has never been saved has nothing to revert to — discarding it
 			// is what the layout picker and Obsidian's own tab close already handle.
 			const saved = this.plugin.get(this.draft.id) !== undefined;
@@ -462,33 +502,77 @@ export class LayoutEditor extends Component {
 		this.previewEl.toggleClass("lf-show-grid", this.plugin.data.showGridInPreview);
 	}
 
+	/** Selects the block that was clicked in the preview. */
+	private handlePreviewClick(evt: MouseEvent): void {
+		// Finishing a drag-select of text should not also move the selection.
+		if (this.hasTextSelection()) return;
+		const block = this.blockInPreview(evt.target);
+		if (block) this.selectBlock(block.id, true);
+	}
+
 	/**
-	 * Selects the block that was clicked in the preview.
+	 * Copy style and Paste style on the block under the pointer, which is selected
+	 * first so the highlight and the panel show what the menu will act on.
+	 *
+	 * With text selected the browser's own menu is left alone, so the words can still
+	 * be copied.
+	 */
+	private handlePreviewMenu(evt: MouseEvent): void {
+		if (this.hasTextSelection()) return;
+		const block = this.blockInPreview(evt.target);
+		if (!block || !this.draft) return;
+		evt.preventDefault();
+
+		this.selectBlock(block.id, true);
+
+		const menu = new Menu();
+		this.addStyleItems(menu, block, true);
+
+		// A container is mostly covered by what it holds, so it is hard to point at
+		// directly. This steps out to it — and again from there, one level at a time.
+		const parent = findParent(this.draft.root, block.id);
+		if (parent) {
+			menu.addSeparator();
+			menu.addItem((item) =>
+				item
+					.setTitle(`Select the container around it (${this.blockName(parent)})`)
+					.setIcon("square-dashed")
+					.onClick(() => this.selectBlock(parent.id, true))
+			);
+		}
+
+		menu.showAtMouseEvent(evt);
+	}
+
+	/** Read from this view's window, which in a popout is not the global one. */
+	private hasTextSelection(): boolean {
+		const selection = this.contentEl.win.getSelection();
+		return selection !== null && !selection.isCollapsed && selection.toString().length > 0;
+	}
+
+	/**
+	 * The block of this layout under a point in the preview.
 	 *
 	 * Walks outwards rather than trusting the nearest match: a nested layout renders
 	 * ITS blocks with ITS ids, which do not exist in this draft. Climbing until an id
 	 * resolves lands on the templateRef block that owns them, which is the only thing
 	 * in this layout the user can actually edit.
 	 */
-	private handlePreviewClick(evt: MouseEvent): void {
-		if (!this.draft) return;
-
-		// Finishing a drag-select of text should not also move the selection. Read from
-		// this view's window, which in a popout is not the global one.
-		const selection = this.contentEl.win.getSelection();
-		if (selection && !selection.isCollapsed && selection.toString().length > 0) return;
-
-		const target = evt.target as HTMLElement | null;
-		let el = target?.closest<HTMLElement>("[data-lf-block-id]") ?? null;
-
+	private blockInPreview(target: EventTarget | null): Block | null {
+		if (!this.draft) return null;
+		let el = (target as HTMLElement | null)?.closest<HTMLElement>("[data-lf-block-id]") ?? null;
 		while (el) {
 			const id = el.dataset.lfBlockId;
-			if (id && findBlock(this.draft.root, id)) {
-				this.selectBlock(id, true);
-				return;
-			}
+			const block = id ? findBlock(this.draft.root, id) : null;
+			if (block) return block;
 			el = el.parentElement?.closest<HTMLElement>("[data-lf-block-id]") ?? null;
 		}
+		return null;
+	}
+
+	/** How a block is named to the user: the outermost one has no name of its own. */
+	private blockName(block: Block): string {
+		return block.id === this.draft?.root.id ? "the whole layout" : `“${block.id}”`;
 	}
 
 	/** `fromPreview` keeps the preview still and reveals the row in the tree instead. */
@@ -666,16 +750,26 @@ export class LayoutEditor extends Component {
 	}
 
 	/** Copy style and Paste style, for a block's right-click menu. */
-	private addStyleItems(menu: Menu, block: Block): void {
+	/**
+	 * `named` spells out which block the items act on — needed in the preview, where
+	 * nothing else under the pointer says which of several nested blocks was hit.
+	 */
+	private addStyleItems(menu: Menu, block: Block, named = false): void {
+		const copied = this.plugin.styleClipboard;
+		const name = this.blockName(block);
 		menu.addItem((item) =>
 			item
-				.setTitle("Copy style")
+				.setTitle(named ? `Copy the style of ${name}` : "Copy style")
 				.setIcon("copy")
 				.onClick(() => this.copyStyleOf(block))
 		);
 		menu.addItem((item) =>
 			item
-				.setTitle(this.pasteTooltip())
+				.setTitle(
+					named && copied
+						? `Paste the style of ${copied.from} onto ${name}`
+						: this.pasteTooltip()
+				)
 				.setIcon("clipboard-paste")
 				.setDisabled(this.plugin.styleClipboard === null)
 				.onClick(() => this.pasteStyleOnto(block))
@@ -684,17 +778,19 @@ export class LayoutEditor extends Component {
 
 	private pasteTooltip(): string {
 		const copied = this.plugin.styleClipboard;
-		return copied ? `Paste the style of “${copied.from}”` : "Paste style — copy one first";
+		return copied ? `Paste the style of ${copied.from}` : "Paste style — copy one first";
 	}
 
 	private copyStyleOf(block: Block): void {
 		const copied = copyStyle(block);
+		// Kept as the user sees it, so later messages read right for the whole layout too.
+		copied.from = this.blockName(block);
 		this.plugin.styleClipboard = copied;
 		const count = Object.keys(copied.style).length;
 		new Notice(
 			count === 0
-				? `Copied the style of “${block.id}”. It has none of its own, so pasting it clears a style.`
-				: `Copied the style of “${block.id}”: ${count} setting${count === 1 ? "" : "s"}.`
+				? `Copied the style of ${this.blockName(block)}. It has none of its own, so pasting it clears a style.`
+				: `Copied the style of ${this.blockName(block)}: ${count} setting${count === 1 ? "" : "s"}.`
 		);
 		// The paste button's tooltip names the source; the panel is otherwise unchanged.
 		this.renderInspectorPane();
@@ -710,7 +806,7 @@ export class LayoutEditor extends Component {
 		this.structuralChange();
 		if (skipped.length > 0) {
 			new Notice(
-				`Pasted the style of “${copied.from}”. ${skipped.length} setting` +
+				`Pasted the style of ${copied.from}. ${skipped.length} setting` +
 					`${skipped.length === 1 ? " does" : "s do"} not apply to this kind of block and ` +
 					`${skipped.length === 1 ? "was" : "were"} left out.`
 			);
@@ -782,6 +878,16 @@ export class LayoutEditor extends Component {
 		}
 
 		this.baseline = JSON.stringify(this.draft);
+		this.syncHistoryButtons();
+	}
+
+	/**
+	 * Enables Undo and Redo to match the history. Updated in place rather than by
+	 * redrawing the header, which would take the Name box out from under the cursor.
+	 */
+	private syncHistoryButtons(): void {
+		this.undoButton?.setDisabled(this.undoStack.length === 0);
+		this.redoButton?.setDisabled(this.redoStack.length === 0);
 	}
 
 	private undo(): void {
@@ -866,6 +972,7 @@ export class LayoutEditor extends Component {
 		this.redoStack = [];
 		this.baseline = this.draft ? JSON.stringify(this.draft) : null;
 		this.lastPushAt = 0;
+		this.syncHistoryButtons();
 	}
 
 	private renderInspectorPane(): void {
