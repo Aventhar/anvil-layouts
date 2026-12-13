@@ -507,6 +507,18 @@ list. Deleting a color writes its value into each setting that used it, so nothi
 changes how it looks. The colors are ordinary CSS variables, so your own CSS snippets
 can use them too.
 
+### Hard-to-read text
+
+The editor checks each text block's color against the background behind it, as the
+preview actually draws them — theme, saved style and see-through colors included. A
+block below the reading guideline (WCAG: 4.5 : 1 for body text, 3 : 1 for large
+text) gets a warning mark in the Blocks pane, and a note under **Text Color** saying
+how faint it is. Change either color and the warning goes as soon as it reads well.
+
+It checks in the current theme only, so try light and dark if your notes are read in
+both. Text over a picture or gradient, or with a shadow or outline, is not checked:
+there is no one number for it.
+
 ### Printing and PDF
 
 Layouts print, and export to PDF, the way they look: columns stay columns, and

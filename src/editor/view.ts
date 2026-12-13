@@ -32,6 +32,7 @@ import { renderInspector } from "./inspector";
 import { StarterModal } from "./starter-modal";
 import { PreviewNoteModal } from "./preview-note";
 import { FENCE_HINT, findFences, indentOf, layoutIdOf } from "../fences";
+import { contrastRatio, composite, effectiveBackground, parseComputedColor, requiredRatio } from "../contrast";
 import { Starter } from "../starters";
 import { InspectorContext } from "./inspector/context";
 import { filterSections, groupSections } from "./sections";
@@ -134,6 +135,8 @@ export class LayoutEditor extends Component {
 	private previewRun = 0;
 	/** The note the preview currently shows data from. */
 	private previewPath: string | null = null;
+	/** Text blocks the preview drew too faint to read easily, by block name. */
+	private contrastIssues = new Map<string, { ratio: number; required: number }>();
 
 	/**
 	 * @param isActive whether keyboard shortcuts pressed anywhere in this window are
@@ -728,6 +731,7 @@ export class LayoutEditor extends Component {
 
 		el.createDiv({ cls: "lf-editor-pane-title", text: "Blocks" });
 		this.renderTreeNode(this.draft.root, el);
+		this.showContrastIssues();
 	}
 
 	private renderTreeNode(block: Block, parent: HTMLElement): void {
@@ -741,6 +745,7 @@ export class LayoutEditor extends Component {
 		if (group && selected) group.addClass("is-selected");
 
 		const row = (group ?? parent).createDiv({ cls: "lf-tree-row" });
+		row.dataset.lfTreeId = block.id;
 		if (container) row.addClass("lf-tree-head");
 		if (selected) row.addClass("is-selected");
 
@@ -1289,6 +1294,7 @@ export class LayoutEditor extends Component {
 			},
 		});
 		applySearch();
+		this.showContrastIssues();
 
 		// Restored only now the panel has been rebuilt, so the container has its full
 		// height again. The browser clamps if the new panel is shorter — switching a
@@ -1372,10 +1378,83 @@ export class LayoutEditor extends Component {
 		child.showHidden = true;
 		// Re-applied after every pass, including the metadata-triggered re-renders
 		// that would otherwise silently drop the highlight.
-		child.onRendered = () => this.applyPreviewHighlight(false);
+		child.onRendered = () => {
+			this.applyPreviewHighlight(false);
+			this.checkContrast();
+		};
 
 		this.previewChild = child;
 		this.addChild(child);
+	}
+
+	/**
+	 * Measures each text block the preview drew: its text colour against whatever is
+	 * behind it, as the browser actually painted them — theme, saved style and
+	 * transparency included. Blocks over a picture or gradient, or with a shadow or
+	 * outline helping the text, are not judged: there is no single number for those.
+	 */
+	private checkContrast(): void {
+		this.contrastIssues.clear();
+		const win = this.previewEl.win;
+		const page = parseComputedColor(win.getComputedStyle(this.previewEl.doc.body).backgroundColor);
+		const base = page && page.a > 0 ? composite(page, { r: 255, g: 255, b: 255, a: 1 }) : undefined;
+
+		for (const el of Array.from(this.previewEl.querySelectorAll<HTMLElement>("[data-lf-block-id]"))) {
+			const id = el.dataset.lfBlockId;
+			if (!id || this.contrastIssues.has(id)) continue;
+			if (!el.hasClass("lf-markdown") && !el.hasClass("lf-heading")) continue;
+			// Placeholder text is meant to look faint, and there is nothing else to read.
+			if (el.hasClass("lf-empty") || !el.textContent?.trim()) continue;
+
+			const style = win.getComputedStyle(el);
+			if (style.textShadow !== "none") continue;
+			if (parseFloat(style.getPropertyValue("-webkit-text-stroke-width")) > 0) continue;
+			const text = parseComputedColor(style.color);
+			if (!text) continue;
+
+			const layers: Array<{ color: string; image: string }> = [];
+			for (let node: HTMLElement | null = el; node; node = node.parentElement) {
+				const css = win.getComputedStyle(node);
+				layers.push({ color: css.backgroundColor, image: css.backgroundImage });
+			}
+			const background = effectiveBackground(layers, base);
+			if (!background) continue;
+
+			const ratio = contrastRatio(composite(text, background), background);
+			const required = requiredRatio(parseFloat(style.fontSize), parseInt(style.fontWeight, 10) || 400);
+			if (ratio < required) this.contrastIssues.set(id, { ratio, required });
+		}
+		this.showContrastIssues();
+	}
+
+	/** Marks faint blocks in the tree, and explains under Text Color for the selected one. */
+	private showContrastIssues(): void {
+		for (const mark of Array.from(this.contentEl.querySelectorAll(".lf-contrast-mark, .lf-contrast-note"))) {
+			mark.remove();
+		}
+		for (const [id, issue] of this.contrastIssues) {
+			const row = this.treeEl?.querySelector<HTMLElement>(`.lf-tree-row[data-lf-tree-id="${CSS.escape(id)}"]`);
+			if (!row) continue;
+			const mark = createSpan({
+				cls: "lf-contrast-mark",
+				attr: { "aria-label": `Hard to read: ${issue.ratio.toFixed(1)} : 1 contrast` },
+			});
+			setIcon(mark, "alert-triangle");
+			row.querySelector(".lf-tree-label")?.after(mark);
+		}
+
+		const issue = this.selectedId ? this.contrastIssues.get(this.selectedId) : undefined;
+		const field = this.inspectorEl?.querySelector<HTMLElement>('.setting-item[data-lf-key="color"]');
+		if (!issue || !field) return;
+		const note = createDiv({ cls: "lf-contrast-note" });
+		setIcon(note.createSpan({ cls: "lf-contrast-note-icon" }), "alert-triangle");
+		note.createSpan({
+			text:
+				`Hard to read: ${issue.ratio.toFixed(1)} : 1 against its background, in the current ` +
+				`theme. Text this size needs at least ${issue.required} : 1 — choose a darker or ` +
+				"lighter Text Color, or change the background.",
+		});
+		field.after(note);
 	}
 
 	/**

@@ -1459,3 +1459,41 @@ button.lf-palette-swatch:focus-visible {
 	width: 9em;
 	font-family: var(--font-monospace);
 }
+
+/* -------------------------------------------------------------- contrast -- */
+
+/* A text block the preview drew too faint to read easily. */
+.lf-contrast-mark {
+	display: inline-flex;
+	margin-left: 4px;
+	color: var(--text-warning);
+}
+
+.lf-contrast-mark svg {
+	width: 13px;
+	height: 13px;
+}
+
+.lf-contrast-note {
+	display: flex;
+	gap: 6px;
+	align-items: flex-start;
+	margin: 0 8px 8px;
+	padding: 6px 8px;
+	border-radius: var(--radius-s);
+	background: rgba(var(--color-orange-rgb), 0.1);
+	color: var(--text-normal);
+	font-size: var(--font-ui-smaller);
+	line-height: 1.4;
+}
+
+.lf-contrast-note-icon {
+	display: inline-flex;
+	color: var(--text-warning);
+	flex-shrink: 0;
+}
+
+.lf-contrast-note-icon svg {
+	width: 14px;
+	height: 14px;
+}
