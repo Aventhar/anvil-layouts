@@ -711,9 +711,11 @@ until you build. Pair with [Hot Reload](https://github.com/pjeby/hot-reload) and
 a `.hotreload` file here to reload automatically on rebuild.
 
 Release with `npm version patch|minor|major`, which carries the new number into
-`manifest.json` and `versions.json`. Attach `main.js`, `manifest.json` and
-`styles.css` to a GitHub release tagged with the bare version — `0.2.0`, not
-`v0.2.0`, which Obsidian will not match.
+`manifest.json` and `versions.json` and tags the bare version — `0.2.0`, not
+`v0.2.0`, which Obsidian will not match. Pushing the tag (`git push origin 0.2.0`)
+runs the tests, builds, and leaves a draft GitHub release with `main.js`,
+`manifest.json` and `styles.css` attached and the tag's message as its notes;
+publish it from GitHub once it reads right.
 
 ## Design
 
