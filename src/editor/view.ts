@@ -6,6 +6,7 @@ import {
 	Menu,
 	Modal,
 	Notice,
+	Platform,
 	Setting,
 	TFile,
 	WorkspaceLeaf,
@@ -27,6 +28,8 @@ import { fontFamilyValue } from "../fonts";
 import { Block, BlockType, InstanceSpec, LayoutTemplate } from "../types";
 import { ChooseLayoutModal, PickLayoutModal } from "./choose-layout";
 import { renderInspector } from "./inspector";
+import { filterSections, groupSections } from "./sections";
+import { copyStyle, pasteStyle } from "./style-copy";
 import {
 	blockLabel,
 	findBlock,
@@ -108,6 +111,10 @@ export class LayoutEditor extends Component {
 
 	/** A section to bring to the top of the panel on the next rebuild, once. */
 	private revealSection: string | null = null;
+
+	/** What the block panel is filtered to. Kept across rebuilds, like the scroll. */
+	private inspectorQuery = "";
+	private searchInputEl: HTMLInputElement | null = null;
 
 	private treeEl!: HTMLElement;
 	private inspectorEl!: HTMLElement;
@@ -583,6 +590,12 @@ export class LayoutEditor extends Component {
 			if ((evt.target as HTMLElement).closest(".lf-tree-actions")) return;
 			this.selectBlock(block.id);
 		});
+		row.addEventListener("contextmenu", (evt) => {
+			evt.preventDefault();
+			const menu = new Menu();
+			this.addStyleItems(menu, block);
+			menu.showAtMouseEvent(evt);
+		});
 
 		const actions = row.createDiv({ cls: "lf-tree-actions" });
 		const isRoot = block.id === this.draft?.root.id;
@@ -649,6 +662,58 @@ export class LayoutEditor extends Component {
 			for (const child of block.children ?? []) {
 				this.renderTreeNode(child, body);
 			}
+		}
+	}
+
+	/** Copy style and Paste style, for a block's right-click menu. */
+	private addStyleItems(menu: Menu, block: Block): void {
+		menu.addItem((item) =>
+			item
+				.setTitle("Copy style")
+				.setIcon("copy")
+				.onClick(() => this.copyStyleOf(block))
+		);
+		menu.addItem((item) =>
+			item
+				.setTitle(this.pasteTooltip())
+				.setIcon("clipboard-paste")
+				.setDisabled(this.plugin.styleClipboard === null)
+				.onClick(() => this.pasteStyleOnto(block))
+		);
+	}
+
+	private pasteTooltip(): string {
+		const copied = this.plugin.styleClipboard;
+		return copied ? `Paste the style of “${copied.from}”` : "Paste style — copy one first";
+	}
+
+	private copyStyleOf(block: Block): void {
+		const copied = copyStyle(block);
+		this.plugin.styleClipboard = copied;
+		const count = Object.keys(copied.style).length;
+		new Notice(
+			count === 0
+				? `Copied the style of “${block.id}”. It has none of its own, so pasting it clears a style.`
+				: `Copied the style of “${block.id}”: ${count} setting${count === 1 ? "" : "s"}.`
+		);
+		// The paste button's tooltip names the source; the panel is otherwise unchanged.
+		this.renderInspectorPane();
+	}
+
+	private pasteStyleOnto(block: Block): void {
+		const copied = this.plugin.styleClipboard;
+		if (!copied || !this.draft) return;
+		// The block from this draft, not a stale object from before an undo.
+		const target = findBlock(this.draft.root, block.id);
+		if (!target) return;
+		const skipped = pasteStyle(copied, target);
+		this.structuralChange();
+		if (skipped.length > 0) {
+			new Notice(
+				`Pasted the style of “${copied.from}”. ${skipped.length} setting` +
+					`${skipped.length === 1 ? " does" : "s do"} not apply to this kind of block and ` +
+					`${skipped.length === 1 ? "was" : "were"} left out.`
+			);
 		}
 	}
 
@@ -774,6 +839,13 @@ export class LayoutEditor extends Component {
 		if (!(evt.metaKey || evt.ctrlKey) || evt.altKey) return;
 
 		const key = evt.key.toLowerCase();
+		if (key === "f" && !evt.shiftKey && this.searchInputEl?.isConnected) {
+			evt.preventDefault();
+			evt.stopPropagation();
+			this.searchInputEl.focus();
+			this.searchInputEl.select();
+			return;
+		}
 		const isUndo = key === "z" && !evt.shiftKey;
 		const isRedo = (key === "z" && evt.shiftKey) || key === "y";
 		if (!isUndo && !isRedo) return;
@@ -827,8 +899,25 @@ export class LayoutEditor extends Component {
 
 		const titleRow = this.inspectorEl.createDiv({ cls: "lf-editor-pane-title lf-title-row" });
 		titleRow.createSpan({ text: "Selected block" });
+		const titleTools = titleRow.createDiv({ cls: "lf-title-tools" });
 
-		const advanced = titleRow.createEl("button", {
+		if (block) {
+			const copy = new ButtonComponent(titleTools)
+				.setIcon("copy")
+				.setTooltip("Copy this block's style")
+				.setClass("lf-title-icon")
+				.onClick(() => this.copyStyleOf(block));
+			copy.buttonEl.setAttr("aria-label", "Copy style");
+			const paste = new ButtonComponent(titleTools)
+				.setIcon("clipboard-paste")
+				.setTooltip(this.pasteTooltip())
+				.setClass("lf-title-icon")
+				.setDisabled(this.plugin.styleClipboard === null)
+				.onClick(() => this.pasteStyleOnto(block));
+			paste.buttonEl.setAttr("aria-label", "Paste style");
+		}
+
+		const advanced = titleTools.createEl("button", {
 			cls: "lf-advanced-toggle",
 			text: this.plugin.data.showAdvancedFields ? "Fewer settings" : "All settings",
 		});
@@ -846,7 +935,45 @@ export class LayoutEditor extends Component {
 			return;
 		}
 
-		renderInspector(this.inspectorEl.createDiv(), block, {
+		const search = this.inspectorEl.createDiv({ cls: "lf-inspector-search" });
+		const searchInput = search.createEl("input", {
+			attr: {
+				type: "search",
+				placeholder: `Find a setting… (${Platform.isMacOS ? "⌘F" : "Ctrl+F"})`,
+				"aria-label": "Find a setting",
+				spellcheck: "false",
+			},
+		});
+		searchInput.value = this.inspectorQuery;
+		this.searchInputEl = searchInput;
+		const searchNote = search.createDiv({ cls: "lf-inspector-search-note" });
+
+		const body = this.inspectorEl.createDiv({ cls: "lf-inspector-body" });
+		const applySearch = (): void => {
+			const found = filterSections(body, this.inspectorQuery);
+			const searching = this.inspectorQuery.trim() !== "";
+			searchNote.toggle(searching && found === 0);
+			searchNote.setText(
+				this.plugin.data.showAdvancedFields
+					? "No setting matches."
+					: "No setting matches. More are shown under All settings."
+			);
+		};
+		searchInput.addEventListener("input", () => {
+			this.inspectorQuery = searchInput.value;
+			applySearch();
+		});
+		searchInput.addEventListener("keydown", (evt) => {
+			if (evt.key !== "Escape" || searchInput.value === "") return;
+			// Clears the search first; a second Escape is left to close the dialog.
+			evt.preventDefault();
+			evt.stopPropagation();
+			searchInput.value = "";
+			this.inspectorQuery = "";
+			applySearch();
+		});
+
+		renderInspector(body, block, {
 			app: this.app,
 			templates: this.plugin.allTemplates(),
 			editingId: this.draft.id,
@@ -870,7 +997,7 @@ export class LayoutEditor extends Component {
 				// Swapping the builder for the text box changes the height of everything
 				// below it, so holding the old scroll position would leave the section
 				// that just changed somewhere off screen.
-				this.revealSection = "Columns & rows";
+				this.revealSection = "Arrangement";
 				this.renderInspectorPane();
 			},
 			presets: {
@@ -899,6 +1026,20 @@ export class LayoutEditor extends Component {
 			},
 		});
 
+		groupSections(body, {
+			isCollapsed: (name) => this.plugin.data.collapsedSections.includes(name),
+			setCollapsed: (names, collapsed) => {
+				const set = new Set(this.plugin.data.collapsedSections);
+				for (const name of names) {
+					if (collapsed) set.add(name);
+					else set.delete(name);
+				}
+				this.plugin.data.collapsedSections = Array.from(set);
+				void this.plugin.save();
+			},
+		});
+		applySearch();
+
 		// Restored only now the panel has been rebuilt, so the container has its full
 		// height again. The browser clamps if the new panel is shorter — switching a
 		// block to a type with fewer fields lands at the bottom rather than nowhere.
@@ -906,9 +1047,11 @@ export class LayoutEditor extends Component {
 
 		// A requested section wins over the remembered position, and only applies once.
 		if (this.revealSection) {
-			this.inspectorEl
-				.querySelector(`[data-lf-section="${CSS.escape(this.revealSection)}"]`)
-				?.scrollIntoView({ block: "start" });
+			const heading = this.inspectorEl.querySelector(
+				`[data-lf-section="${CSS.escape(this.revealSection)}"]`
+			);
+			heading?.closest(".lf-section")?.removeClass("is-collapsed");
+			heading?.scrollIntoView({ block: "start" });
 			this.revealSection = null;
 		}
 	}

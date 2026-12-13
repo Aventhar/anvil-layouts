@@ -13,6 +13,7 @@ import { isSvgSource } from "../renderer";
 import { ColorPickerModal, resolveColor } from "./color";
 import { HelpKey, addHelpIcon } from "./help";
 import { ImagePickerModal } from "./image-picker";
+import { styleKeyApplies } from "./style-copy";
 import { PresetIO, addPresetIcon } from "./preset-menu";
 import {
 	assumePixels,
@@ -124,6 +125,8 @@ function field(
 	io?: PresetIO
 ): Setting {
 	const setting = new Setting(el).setName(name);
+	// For the panel's search, which also matches the key and the CSS property behind it.
+	setting.settingEl.dataset.lfKey = key;
 	// The description rides on the help icon rather than under the name: with sixty
 	// fields in one panel, a line of grey text per field buries the names themselves.
 	addHelpIcon(ctx.app, setting, key, desc);
@@ -485,36 +488,52 @@ export function renderInspector(
 		});
 	}
 
-	// Every type but Divider, which has no content to be missing.
-	if (block.type !== "divider") {
-		field(
-			el,
-			ctx,
-			"hideWhenEmpty",
-			"Hide When Empty",
-			undefined,
-			{
-				isSet: () => block.hideWhenEmpty === true,
-				clear: () => {
-					delete block.hideWhenEmpty;
-				},
-			}
-		).addToggle((toggle) =>
-			toggle.setValue(block.hideWhenEmpty === true).onChange((value) => {
-				if (value) block.hideWhenEmpty = true;
-				else delete block.hideWhenEmpty;
-				ctx.onChange({ tree: true });
-			})
-		);
-	}
+	// A container's emptiness is its blocks', so it is decided with the block itself;
+	// for everything else it is about content, and sits at the end of that section.
+	if (block.type === "container") renderHideWhenEmpty(el, block, ctx);
 
 	if (block.type === "container") renderLayoutSection(el, block, ctx);
 	else if (block.type === "templateRef") renderTemplateRefSection(el, block, ctx);
 	else if (block.type === "image") renderImageContentSection(el, block, ctx);
 	else if (block.type !== "divider") renderContentSection(el, block, ctx);
 
+	// Every type but Divider, which has no content to be missing.
+	if (block.type !== "container" && block.type !== "divider") {
+		renderHideWhenEmpty(el, block, ctx);
+	}
+
+	// The block's own subject — its picture, its line — before how it sits and looks.
+	const style = (block.style = block.style ?? {});
+	if (block.type === "image") {
+		renderPictureFields(el, block, style, ctx);
+		renderPictureEffectsFields(el, style, ctx);
+	}
+	if (block.type === "divider") renderDividerFields(el, style, ctx);
+
 	renderPlacementSection(el, block, ctx);
 	renderStyleSection(el, block, ctx);
+}
+
+function renderHideWhenEmpty(el: HTMLElement, block: Block, ctx: InspectorContext): void {
+	field(
+		el,
+		ctx,
+		"hideWhenEmpty",
+		"Hide When Empty",
+		undefined,
+		{
+			isSet: () => block.hideWhenEmpty === true,
+			clear: () => {
+				delete block.hideWhenEmpty;
+			},
+		}
+	).addToggle((toggle) =>
+		toggle.setValue(block.hideWhenEmpty === true).onChange((value) => {
+			if (value) block.hideWhenEmpty = true;
+			else delete block.hideWhenEmpty;
+			ctx.onChange({ tree: true });
+		})
+	);
 }
 
 /**
@@ -1334,20 +1353,25 @@ function renderPlacementSection(
 function renderStyleSection(el: HTMLElement, block: Block, ctx: InspectorContext): void {
 	const style = (block.style = block.style ?? {});
 
-	if (block.type === "divider") renderDividerFields(el, style, ctx);
-	renderTextFields(el, style, ctx);
+	renderTextFields(el, block, style, ctx);
 	// A picture and a rule have no running text to set.
 	if (block.type !== "image" && block.type !== "divider") {
 		renderTypographyFields(el, block, style, ctx);
 		renderTextEffectsFields(el, style, ctx);
 	}
-	renderBoxFields(el, style, ctx);
+	renderBoxFields(el, block, style, ctx);
 	renderBorderFields(el, style, ctx);
 	renderBackgroundFields(el, style, ctx);
-	if (block.type === "image") {
-		renderPictureFields(el, block, style, ctx);
-		renderPictureEffectsFields(el, style, ctx);
-	}
+	renderEffectsFields(el, style, ctx);
+}
+
+/**
+ * Whether to draw a style field on this block: when it does something here, or when
+ * it holds a value anyway — from before, or from a change of block type — so it can
+ * still be seen and cleared.
+ */
+function shows(block: Block, style: BlockStyle, key: keyof BlockStyle): boolean {
+	return styleKeyApplies(key, block.type) || style[key] !== undefined;
 }
 
 /**
@@ -1756,42 +1780,19 @@ function styleTextField(
 /** How the block's words look. */
 function renderTextFields(
 	el: HTMLElement,
+	block: Block,
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "Text");
-
-	colorField(
-		el,
-		ctx,
-		"color",
-		"Text Color",
-		"var(--text-muted)",
-		() => style.color,
-		(v) => {
-			style.color = v;
-		}
-	);
-
-	colorField(
-		el,
-		ctx,
-		"labelColor",
-		"Label Color",
-		"var(--text-faint)",
-		() => style.labelColor,
-		(v) => {
-			style.labelColor = v;
-		},
-		"Colors the block's label only. Leave empty to match the text."
-	);
-
-	// Empty inherits the note's own size rather than defaulting to a number.
-	styleTextField(el, ctx, style, "Font Size", "fontSize", "inherit");
+	// On a divider the only text is the ornament, and only its letterforms are its own.
+	sectionHeading(el, block.type === "divider" ? "Ornament Text" : "Text");
 
 	// Always shown, not only under All settings: a font imported into the vault is
 	// chosen here, and someone who has just imported one should not have to hunt.
 	styleTextField(el, ctx, style, "Font", "fontFamily", "var(--font-text)", undefined, false);
+
+	// Empty inherits the note's own size rather than defaulting to a number.
+	styleTextField(el, ctx, style, "Font Size", "fontSize", "inherit");
 
 	choiceField(
 		el,
@@ -1832,6 +1833,34 @@ function renderTextFields(
 		}
 	);
 
+	if (shows(block, style, "color"))
+	colorField(
+		el,
+		ctx,
+		"color",
+		"Text Color",
+		"var(--text-muted)",
+		() => style.color,
+		(v) => {
+			style.color = v;
+		}
+	);
+
+	if (shows(block, style, "labelColor"))
+	colorField(
+		el,
+		ctx,
+		"labelColor",
+		"Label Color",
+		"var(--text-faint)",
+		() => style.labelColor,
+		(v) => {
+			style.labelColor = v;
+		},
+		"Colors the block's label only. Leave empty to match the text."
+	);
+
+	if (shows(block, style, "textAlign"))
 	choiceField(
 		el,
 		ctx,
@@ -1850,7 +1879,7 @@ function renderTextFields(
 		}
 	);
 
-	if (ctx.advanced)
+	if (ctx.advanced && shows(block, style, "textColumns"))
 		choiceField(
 		el,
 		ctx,
@@ -1873,6 +1902,7 @@ function renderTextFields(
 /** The block's own size and inner spacing, and what happens when content exceeds it. */
 function renderBoxFields(
 	el: HTMLElement,
+	block: Block,
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
@@ -1880,6 +1910,39 @@ function renderBoxFields(
 
 	styleTextField(el, ctx, style, "Width", "width", "auto");
 	styleTextField(el, ctx, style, "Width at Most", "maxWidth", "none");
+
+	if (ctx.advanced && shows(block, style, "minHeight")) {
+		styleTextField(el, ctx, style, "Height at Least", "minHeight", "auto");
+	}
+	if (shows(block, style, "maxHeight"))
+	styleTextField(
+		el,
+		ctx,
+		style,
+		"Height at Most",
+		"maxHeight",
+		"420px",
+		"Setting this without an overflow rule below would clip content, so overflow defaults to Scroll."
+	);
+
+	// Sits with Max height because it only matters once a height is capped.
+	if (ctx.advanced && shows(block, style, "overflow"))
+		choiceField(
+		el,
+		ctx,
+		"overflow",
+		"If It Does Not Fit",
+		[
+			["", "Automatic"],
+			["visible", "Show anyway"],
+			["hidden", "Clip"],
+			["auto", "Scroll"],
+		],
+		() => style.overflow,
+		(v) => {
+			style.overflow = v as BlockStyle["overflow"];
+		}
+	);
 
 	partsField(
 		el,
@@ -1918,6 +1981,11 @@ function renderBoxFields(
 			},
 		}
 	);
+}
+
+/** How the block as a whole stands off the page: shadow, see-through, frosted. */
+function renderEffectsFields(el: HTMLElement, style: BlockStyle, ctx: InspectorContext): void {
+	sectionHeading(el, "Effects");
 
 	styleTextField(el, ctx, style, "Shadow", "boxShadow", "none", undefined, false);
 
@@ -1945,38 +2013,6 @@ function renderBoxFields(
 			}
 		);
 	}
-
-	if (ctx.advanced) {
-		styleTextField(el, ctx, style, "Height at Least", "minHeight", "auto");
-	}
-	styleTextField(
-		el,
-		ctx,
-		style,
-		"Height at Most",
-		"maxHeight",
-		"420px",
-		"Setting this without an overflow rule below would clip content, so overflow defaults to Scroll."
-	);
-
-	// Sits with Max height because it only matters once a height is capped.
-	if (ctx.advanced)
-		choiceField(
-		el,
-		ctx,
-		"overflow",
-		"If It Does Not Fit",
-		[
-			["", "Automatic"],
-			["visible", "Show anyway"],
-			["hidden", "Clip"],
-			["auto", "Scroll"],
-		],
-		() => style.overflow,
-		(v) => {
-			style.overflow = v as BlockStyle["overflow"];
-		}
-	);
 }
 
 /**
@@ -2067,25 +2103,6 @@ function renderBorderFields(
 		}
 	);
 
-	partsField(
-		el,
-		ctx,
-		"borderRadius",
-		"Rounded Corners",
-		["top L", "top R", "bottom R", "bottom L"],
-		() => expandBox(style.borderRadius),
-		(v) => {
-			style.borderRadius = collapseBox(v as [string, string, string, string]);
-		},
-		undefined,
-		{
-			read: () => style.borderRadius,
-			write: (v) => {
-				style.borderRadius = v;
-			},
-		}
-	);
-
 	choiceField(
 		el,
 		ctx,
@@ -2103,6 +2120,25 @@ function renderBorderFields(
 		() => style.borderSides,
 		(v) => {
 			style.borderSides = v;
+		}
+	);
+
+	partsField(
+		el,
+		ctx,
+		"borderRadius",
+		"Rounded Corners",
+		["top L", "top R", "bottom R", "bottom L"],
+		() => expandBox(style.borderRadius),
+		(v) => {
+			style.borderRadius = collapseBox(v as [string, string, string, string]);
+		},
+		undefined,
+		{
+			read: () => style.borderRadius,
+			write: (v) => {
+				style.borderRadius = v;
+			},
 		}
 	);
 
@@ -2284,8 +2320,6 @@ function renderBackgroundFields(
 		"Obsidian CSS variables keep this theme-aware in both light and dark."
 	);
 
-	renderBackgroundImageFields(el, style, ctx);
-
 	colorField(
 		el,
 		ctx,
@@ -2328,19 +2362,8 @@ function renderBackgroundFields(
 		}
 	);
 
-	if (style.backgroundImage) {
-		choiceField(
-			el,
-			ctx,
-			"backgroundBlend",
-			"Blend Picture",
-			BLEND_MODES,
-			() => style.backgroundBlend,
-			(v) => {
-				style.backgroundBlend = v;
-			}
-		);
-	}
+	renderBackgroundImageFields(el, style, ctx);
+
 }
 
 /**
@@ -2406,6 +2429,7 @@ function renderBackgroundImageFields(
 					delete style.backgroundRepeat;
 					delete style.backgroundDim;
 					delete style.backgroundDimTone;
+					delete style.backgroundBlend;
 					ctx.onChange({ fields: true });
 				})
 		);
@@ -2452,6 +2476,26 @@ function renderBackgroundImageFields(
 		}
 	);
 
+	if (ctx.advanced)
+		choiceField(
+		el,
+		ctx,
+		"backgroundRepeat",
+		"Image Repeat",
+		[
+			["no-repeat", "Show once"],
+			["repeat", "Tile in both directions"],
+			["repeat-x", "Tile across"],
+			["repeat-y", "Tile down"],
+		],
+		// CSS defaults to repeat, which is almost never wanted for a photo — but an
+		// unset value has to keep meaning what CSS means by it.
+		() => style.backgroundRepeat ?? "repeat",
+		(v) => {
+			style.backgroundRepeat = v;
+		}
+	);
+
 	const dimSetting = field(
 		el,
 		ctx,
@@ -2494,23 +2538,15 @@ function renderBackgroundImageFields(
 		}
 	);
 
-	if (ctx.advanced)
-		choiceField(
+	choiceField(
 		el,
 		ctx,
-		"backgroundRepeat",
-		"Image Repeat",
-		[
-			["no-repeat", "Show once"],
-			["repeat", "Tile in both directions"],
-			["repeat-x", "Tile across"],
-			["repeat-y", "Tile down"],
-		],
-		// CSS defaults to repeat, which is almost never wanted for a photo — but an
-		// unset value has to keep meaning what CSS means by it.
-		() => style.backgroundRepeat ?? "repeat",
+		"backgroundBlend",
+		"Blend Picture",
+		BLEND_MODES,
+		() => style.backgroundBlend,
 		(v) => {
-			style.backgroundRepeat = v;
+			style.backgroundBlend = v;
 		}
 	);
 }
@@ -2640,6 +2676,25 @@ function renderPictureFields(
 		}
 	);
 	styleTextField(el, ctx, style, "Picture Shadow", "imageShadow", "none", undefined, false);
+
+	// Only an SVG can be recolored. A picture from a property is unknown until a note
+	// renders it, so it is left available; the renderer ignores it on anything else.
+	const source = block.content?.source ?? "literal";
+	const value = block.content?.value ?? "";
+	const notSvg = source === "literal" && value.trim() !== "" && !isSvgSource(value);
+	colorField(
+		el,
+		ctx,
+		"imageRecolor",
+		"Recolor",
+		"var(--text-normal)",
+		() => style.imageRecolor,
+		(v) => {
+			style.imageRecolor = v;
+		},
+		notSvg ? "Only an SVG can be recolored." : undefined,
+		notSvg && style.imageRecolor === undefined
+	);
 }
 
 function splitTracks(value: string): string[] | undefined {

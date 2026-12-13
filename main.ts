@@ -41,6 +41,7 @@ import {
 	sameBytes,
 	toBase64,
 } from "./src/fonts";
+import { CopiedStyle } from "./src/editor/style-copy";
 import { FontEditModal, chooseFiles, importFontFiles } from "./src/font-import";
 import { blockListPlan } from "./src/reorder";
 import { layoutIdsIn } from "./src/fences";
@@ -75,6 +76,8 @@ interface LayoutForgeData {
 	autoUpdateNotes: boolean;
 	/** Show the inspector's rarely-needed fields. */
 	showAdvancedFields: boolean;
+	/** Block panel sections the user has folded, by name. */
+	collapsedSections: string[];
 	/** Named values the user saved on individual fields. */
 	presets: CustomPreset[];
 	/** Fonts imported into the vault. The files live under `folder`/Fonts. */
@@ -95,6 +98,7 @@ function defaultData(): LayoutForgeData {
 		editorMode: "modal",
 		autoUpdateNotes: false,
 		showAdvancedFields: false,
+		collapsedSections: [],
 		presets: [],
 		fonts: [],
 		folder: "Layout Forge",
@@ -118,6 +122,13 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 
 	/** Imported fonts, registered with every open window. */
 	readonly fonts = new FontLibrary(this.app, () => this.data.fonts);
+
+	/**
+	 * A block's style, copied in one editor to paste in another — or in the same one
+	 * after switching layouts. Kept for the session only: it is a clipboard, not a
+	 * setting.
+	 */
+	styleClipboard: CopiedStyle | null = null;
 
 	async onload(): Promise<void> {
 		const saved = (await this.loadData()) as

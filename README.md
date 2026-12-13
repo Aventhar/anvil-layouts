@@ -202,6 +202,30 @@ block in the preview to select it in the tree.
 - The Selected Block panel keeps its scroll position as you work, and jumps to the
   relevant section when a setting changes which other settings exist.
 
+### Finding and folding settings
+
+- **Find a setting** — the box at the top of the Selected Block panel (`Cmd/Ctrl+F`)
+  shows only the fields that match. It knows the CSS names too: `margin` finds Space
+  Outside, `radius` finds Rounded Corners. When nothing matches by name it searches
+  the help text, so `frosted` finds Blur Behind. Type a section's name to see all of
+  that section. `Esc` clears it.
+- **Fold a section** — click its heading. `Option/Alt`-click folds or unfolds them
+  all. Folded sections stay folded between blocks and sessions, and open on their own
+  while a search finds something inside them.
+- **Only what applies** — the panel leaves out fields that would do nothing on the
+  selected kind of block: no label color on a container, no text color or alignment
+  on a divider (its ornament gets its own font settings instead). A field that does
+  nothing here but still holds a value is shown anyway, so it can be cleared.
+
+### Copying a style
+
+The two icons beside the panel title — or right-clicking a block in the Blocks pane —
+**Copy style** and **Paste style**. Pasting makes the block look like the one copied:
+its own style is replaced, apart from where it sits on the page. Settings the target
+cannot use, such as picture effects pasted onto a heading, are left out, and a notice
+says how many. A paste is one undo step, and the copy carries across layouts until
+Obsidian closes.
+
 ### Every setting has three controls
 
 - **?** — what the field does, with examples and the CSS it drives.
@@ -334,13 +358,27 @@ matters once the layout is narrower than the note.
 
 ## Styling
 
-Every block has styling sections for its text, its size and space, its edges and what
-sits behind it; image and divider blocks add their own. All of them are optional, and
-everything is stored with the layout, so it travels with an export. Fields marked *all
-settings* only show when the panel is switched to **All settings**.
+Every block has styling sections for its text, its size and space, its edges, what
+sits behind it and its effects; image and divider blocks add their own, at the top of
+the panel — a picture's or a line's own settings come before how the block sits and
+looks. All of them are optional, and everything is stored with the layout, so it
+travels with an export. Fields marked *all settings* only show when the panel is
+switched to **All settings**.
 
-**Text** — Text Color, Label Color, Align Text, Split Into Columns (magazine flow
-inside one block), Font Size, Font, Font Weight, Italic.
+**The Image Itself** (image blocks) — Picture Size, Picture Fit, Picture Position,
+Picture Alignment, Crop to a Shape (square, 4 : 3, 16 : 9…), Picture Corners, Picture
+Border, Picture Shadow, and **Recolor**. Alt Text sits with the image under **Image**.
+
+**Picture Effects** (image blocks) — Grayscale, Sepia, Brightness, Contrast,
+Saturation and Blur sliders, Blend, Rotate (including a slight tilt) and Flip.
+
+**The Line** (divider blocks) — Line Thickness, Line Style, Line Color, Line Length,
+Space Around, and an **Ornament** — a character or short text such as `❦` or `* * *`
+set in the middle of the line. On a divider the Text section becomes **Ornament
+Text**: the ornament's font, size, weight and italic.
+
+**Text** — Font, Font Size, Font Weight, Italic, Text Color, Label Color, Align Text,
+and *all settings:* Split Into Columns (magazine flow inside one block).
 
 **Typography** — Line Height, Letter Spacing, Letter Case (UPPERCASE, lowercase, Title
 Case), Small Caps, and **Drop Cap** (markdown blocks; the first letter sinks 2–5 lines
@@ -355,32 +393,23 @@ Headings inside a block follow all of these. Obsidian normally styles headings
 itself, so a heading keeps its own weight, spacing and so on until the block says
 otherwise.
 
-**Size & Space** — Width, Width at Most, Space Inside (padding, per side), Space
-Outside (margin, per side), Height at Least, Height at Most, **If It Does Not Fit** for
-when a capped height would clip content, and Shadow. *All settings:* Opacity, and Blur
-Behind — frosted glass, for a translucent background over a picture.
+**Size & Space** — Width, Width at Most, Height at Most, Space Inside (padding, per
+side), Space Outside (margin, per side). *All settings:* Height at Least, and **If It
+Does Not Fit** for when a capped height would clip content.
 
-**Edges** — Border Thickness, Border Style, Border Color, Rounded Corners (per
-corner), and Border On, to draw the border on chosen sides only. **Second Frame** draws
-another line around the block, with its own style, color, and gap (negative to draw
-it inside). *All settings:* **Frame Picture**, an image used as an ornamental frame —
-its corners stay as drawn and its sides stretch or tile.
+**Edges** — Border Thickness, Border Style, Border Color, Border On (to draw the border
+on chosen sides only), Rounded Corners (per corner). **Second Frame** draws another
+line around the block, with its own style, color, and gap (negative to draw it
+inside). *All settings:* **Frame Picture**, an image used as an ornamental frame — its
+corners stay as drawn and its sides stretch or tile.
 
-**Behind the Block** — Background Color, Background Image, Image Size, Image
-Position, Image Repeat, **Dim Image** (a wash over the picture so text on top stays
-readable, toward dark or light), a two-color Gradient over it, and Blend Picture to mix
-the picture into the background color.
+**Behind the Block** — Background Color, a two-color Gradient over it, and a
+Background Image on top with its Size, Position, Repeat, **Dim Image** (a wash over the
+picture so text on top stays readable, toward dark or light), and Blend Picture to mix
+the picture into what is beneath it.
 
-**The Image Itself** (image blocks) — Picture Size, Picture Fit, Picture Position,
-Picture Alignment, Crop to a Shape (square, 4 : 3, 16 : 9…), Picture Corners, Picture
-Border, Picture Shadow, Alt Text, and **Recolor**.
-
-**Picture Effects** (image blocks) — Grayscale, Sepia, Brightness, Contrast,
-Saturation and Blur sliders, Blend, Rotate (including a slight tilt) and Flip.
-
-**The Line** (divider blocks) — Line Thickness, Line Style, Line Color, Line Length,
-Space Around, and an **Ornament** — a character or short text such as `❦` or `* * *`
-set in the middle of the line.
+**Effects** — Shadow. *All settings:* Opacity, and Blur Behind — frosted glass, for a
+translucent background over a picture.
 
 ### Recoloring an SVG
 

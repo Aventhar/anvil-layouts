@@ -1049,3 +1049,102 @@
 	flex: 0 0 auto;
 	line-height: 1;
 }
+
+/* ------------------------------------------------- block panel: fold & find -- */
+
+.lf-title-tools {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.lf-title-icon.clickable-icon,
+button.lf-title-icon {
+	padding: 2px 4px;
+	height: auto;
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-muted);
+}
+
+.lf-title-icon:hover:not(:disabled) {
+	color: var(--text-normal);
+}
+
+.lf-title-icon:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.lf-title-icon svg {
+	width: 14px;
+	height: 14px;
+}
+
+.lf-inspector-search {
+	margin: 4px 0 8px;
+}
+
+.lf-inspector-search input {
+	width: 100%;
+}
+
+.lf-inspector-search-note {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	padding: 8px 2px 0;
+}
+
+/* A section heading folds its section. The chevron turns, as in Obsidian's outlines. */
+.lf-section-heading {
+	cursor: pointer;
+	user-select: none;
+}
+
+.lf-section-heading .setting-item-name {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.lf-section-chevron {
+	display: inline-flex;
+	color: var(--text-faint);
+	transition: transform 120ms ease;
+}
+
+.lf-section-chevron svg {
+	width: 14px;
+	height: 14px;
+}
+
+.lf-section.is-collapsed .lf-section-chevron {
+	transform: rotate(-90deg);
+}
+
+.lf-section.is-collapsed > .lf-section-body {
+	display: none;
+}
+
+.lf-section-heading:focus-visible {
+	box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+	border-radius: var(--radius-s);
+}
+
+/* While searching, every section with a match is open, and only matches show. */
+.is-searching .lf-section.is-collapsed > .lf-section-body {
+	display: block;
+}
+
+.is-searching .lf-section-heading {
+	cursor: default;
+}
+
+.is-searching .lf-section-chevron {
+	visibility: hidden;
+}
+
+.lf-section.lf-search-empty,
+.lf-section-body > .lf-search-miss {
+	display: none;
+}
