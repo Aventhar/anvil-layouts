@@ -640,6 +640,34 @@ set up in advance.
 - The layout still has one block. The Blocks pane shows it as "each item of traits",
   and clicking any copy in the preview selects it.
 
+### Style by value
+
+**Style by Value**, on markdown and heading blocks, restyles or hides a block depending
+on what its text says. Each rule names a word, then what to do when the block's text
+is that word: change its background, text and border colors, or hide the block.
+
+| When the text is | Then |
+|---|---|
+| Common | Hide the block |
+| Uncommon | Orange background |
+| Rare | Dark blue background |
+| Unique | Purple background |
+
+That is the rarity pill in the PF2e example. A note can keep `rarity: Common` for
+sorting and searches, and the layout simply does not show it.
+
+- Matching ignores capitals, the space around the text, and bold or link markup
+  around it: `Rare`, `RARE`, `**Rare**` and `[[Rare]]` all match a rule for rare. The
+  rule has to match the whole text, not part of it.
+- The first rule that matches wins. Text that no rule matches keeps the block's own
+  style.
+- Hide works like Hide When Empty: the blocks after it move up, and the editor
+  preview shows the block as a ghost so it can still be selected.
+- With **One Block per Item**, each copy is matched on its own item, so one trait in
+  a row can stand out from the rest.
+- Rule colors can be palette colors, and deleting a palette color writes its value
+  into rules as it does everywhere else.
+
 ---
 
 ## Saving, and what it does to your notes

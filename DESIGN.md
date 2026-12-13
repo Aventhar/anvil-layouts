@@ -56,6 +56,15 @@ fewer. Copies share the block's id: the layout has one block, and the editor tre
 every copy as that block. A non-list value or an empty list does not repeat, so it
 takes the ordinary path through fallback and Hide When Empty.
 
+`byValue` rules restyle or hide a markdown or heading block by its text. The renderer
+resolves the content before creating the block's element, since a rule decides both
+the style the element is created with and whether it is created at all; the resolved
+content is then handed down so it is not read twice. Matching is whole-text, ignoring
+case and surrounding markup — a rule is a word, not a pattern, which keeps it
+writable by someone who has never seen a regular expression. A rule carries its own
+colors rather than naming a saved style for now, so saved-style export, renaming and
+deletion need not reach into rules.
+
 ## Where free-typed content lives
 
 Two storage strategies, chosen per block by content weight. The GUI lets you type

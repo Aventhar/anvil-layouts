@@ -110,6 +110,13 @@ function eachStyleValue(
 	};
 	const walk = (block: Block, layoutId: string): void => {
 		inStyle(block.style, layoutId);
+		// A rule's colours are settings like any other, and can name a palette colour.
+		for (const rule of block.byValue ?? []) {
+			for (const key of ["background", "color", "borderColor"] as const) {
+				const value = rule[key];
+				if (value) visit(value, (next) => (rule[key] = next), layoutId);
+			}
+		}
 		for (const child of block.children ?? []) walk(child, layoutId);
 	};
 	for (const template of templates) {

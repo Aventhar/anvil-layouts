@@ -4,6 +4,7 @@ import { finalizeBlockId, slugifyBlockId, uniqueBlockId } from "../tree";
 import { renderLayoutSection } from "./arrangement";
 import { renderBackgroundFields } from "./background";
 import { renderBoxFields, renderEffectsFields } from "./box";
+import { renderByValueSection } from "./by-value";
 import { renderContentSection, renderImageContentSection, renderTemplateRefSection } from "./content";
 import { InspectorContext } from "./context";
 import { renderBorderFields } from "./edges";
@@ -104,6 +105,8 @@ export function renderInspector(
 	if (block.type !== "container" && block.type !== "divider") {
 		renderHideWhenEmpty(el, block, ctx);
 	}
+
+	if (block.type === "markdown" || block.type === "heading") renderByValueSection(el, block, ctx);
 
 	// The block's own subject — its picture, its line — before how it sits and looks.
 	const style = (block.style = block.style ?? {});

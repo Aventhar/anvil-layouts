@@ -1,4 +1,5 @@
 import { SavedStyle, resolveStyle } from "./saved-styles";
+import { matchRule, styleWithRule } from "./by-value";
 import {
 	App,
 	Component,
@@ -14,6 +15,7 @@ import {
 	LayoutTemplate,
 	MAX_TEMPLATE_DEPTH,
 	resolveLayoutMode,
+	ValueRule,
 } from "./types";
 
 /**
@@ -156,6 +158,12 @@ export function backgroundLayers(url: string | null, style: BackgroundStyle): Ba
 /** The background layers for a block with an image. Kept for its callers; see backgroundLayers. */
 export function composeBackground(url: string, style: BackgroundStyle): BackgroundLayers {
 	return backgroundLayers(url, style) ?? { image: "none" };
+}
+
+/** What a block's content came to: markdown to draw, or the placeholder if empty. */
+interface Resolved {
+	markdown: string;
+	empty: boolean;
 }
 
 /** A property value as markdown. A group of values shows as JSON, readable if not pretty. */
@@ -420,6 +428,20 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			return;
 		}
 
+		// Style by value needs the text before the block is drawn, since it decides how
+		// the block looks or whether it is drawn at all. Resolved once and handed on.
+		let preset: Resolved | undefined = item !== undefined ? { markdown: item, empty: false } : undefined;
+		let rule: ValueRule | undefined;
+		let ruleHides = false;
+		if (block.byValue?.length && (block.type === "markdown" || block.type === "heading")) {
+			preset = preset ?? (await this.resolveContent(block));
+			rule = preset.empty ? undefined : matchRule(block.byValue, preset.markdown);
+			if (rule?.hide) {
+				if (!this.showHidden) return;
+				ruleHides = true;
+			}
+		}
+
 		const el = parent.createDiv({ cls: `lf-block lf-${block.type}` });
 		// Lets the editor highlight the rendered counterpart of a selected block
 		// without re-rendering the preview.
@@ -431,7 +453,10 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (depth === 0) el.dataset.lfBlockId = block.id;
 		if (block.className) el.addClass(block.className);
 		this.applyPlacement(el, block);
-		this.applyStyle(el, block.style);
+		this.applyStyle(el, styleWithRule(block.style, rule));
+		if (rule?.borderColor && !rule.hide) el.style.borderColor = rule.borderColor;
+		// In the editor, a block a rule hides is shown as a ghost, like Hide When Empty.
+		if (ruleHides) el.addClass("lf-would-hide");
 
 		switch (block.type) {
 			case "container":
@@ -453,11 +478,11 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 				return;
 
 			case "image":
-				await this.renderImage(block, el, pass, item);
+				await this.renderImage(block, el, pass, preset);
 				return;
 
 			default:
-				await this.renderContent(block, el, pass, item);
+				await this.renderContent(block, el, pass, preset);
 		}
 	}
 
@@ -508,9 +533,9 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		block: Block,
 		el: HTMLElement,
 		pass: Component,
-		item?: string
+		preset?: Resolved
 	): Promise<void> {
-		const resolved = item !== undefined ? { markdown: item, empty: false } : await this.resolveContent(block);
+		const resolved = preset ?? (await this.resolveContent(block));
 
 		if (resolved.empty) {
 			if (this.omitEmpty(el, block)) return;
@@ -566,9 +591,9 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		block: Block,
 		el: HTMLElement,
 		pass: Component,
-		item?: string
+		preset?: Resolved
 	): Promise<void> {
-		const resolved = item !== undefined ? { markdown: item, empty: false } : await this.resolveContent(block);
+		const resolved = preset ?? (await this.resolveContent(block));
 
 		if (resolved.empty) {
 			if (this.omitEmpty(el, block)) return;
@@ -761,9 +786,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		}
 	}
 
-	private async resolveContent(
-		block: Block
-	): Promise<{ markdown: string; empty: boolean }> {
+	private async resolveContent(block: Block): Promise<Resolved> {
 		const content = block.content;
 		if (!content) return { markdown: "", empty: true };
 

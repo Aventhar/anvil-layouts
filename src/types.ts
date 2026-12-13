@@ -288,10 +288,28 @@ export interface Block {
 	 * after it move up to fill the space.
 	 */
 	hideWhenEmpty?: boolean;
+	/**
+	 * Markdown and heading blocks: rules that restyle or hide the block depending on
+	 * what its text says. The first rule that matches wins. With "one block per item",
+	 * each copy is matched on its own item.
+	 */
+	byValue?: ValueRule[];
 	/** `heading` type only. */
 	level?: number;
 	/** Optional CSS class hook so you can style from a snippet too. */
 	className?: string;
+}
+
+/** One "when the text is…" rule. See Block.byValue. */
+export interface ValueRule {
+	/** The text to match, ignoring capitals and the space around it. */
+	is: string;
+	/** Leave the block out, as Hide When Empty would. */
+	hide?: boolean;
+	background?: string;
+	color?: string;
+	/** Replaces only the border's colour, keeping its width and style. */
+	borderColor?: string;
 }
 
 export interface LayoutTemplate {

@@ -19,7 +19,7 @@ images by vault path, so moving the folder means editing those references.
 | Note | Layout | What it demonstrates |
 |---|---|---|
 | Cheeseburger | Recipe Card | Hide When Empty, a wrapping row of meta marks, a recolored SVG, frontmatter lists |
-| Giant Spider | PF2e Statblock | Trait pills, one per item of a `traits` list; content-sized columns; an image cropped with fit and position |
+| Giant Spider | PF2e Statblock | Trait pills, one per item of a `traits` list; rarity colored by value, with Common hidden; content-sized columns; an image cropped with fit and position |
 | Moon Phases | Magazine Feature | Two-column text flow, figures with captions, a block bound to a note section |
 
 `Kitchen Notes` is an ordinary note with no layout, linked from the recipe — Layout

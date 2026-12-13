@@ -79,4 +79,13 @@ describe("changing and deleting colours", () => {
 		]);
 		expect(missingColors(templates, styles, [accent, ink])).toEqual([]);
 	});
+
+	it("counts and bakes the colours in style-by-value rules", () => {
+		const block = text("pill");
+		block.byValue = [{ is: "Rare", background: paletteReference(accent), borderColor: paletteReference(accent) }];
+		const templates = [layout("rules", [block])];
+		expect(colorUses(templates, [], "accent").settings).toBe(2);
+		bakeColor(templates, [], accent);
+		expect(block.byValue[0]).toEqual({ is: "Rare", background: "#b33", borderColor: "#b33" });
+	});
 });

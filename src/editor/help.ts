@@ -65,6 +65,65 @@ export const HELP = {
 		],
 	},
 
+	byValue: {
+		title: "Style by Value",
+		summary:
+			"Rules that restyle this block, or hide it, depending on what its text says.",
+		details: [
+			"Each rule names a word and what to do when the block's text is that word: " +
+				"change its colors, or leave the block out. The first rule that matches " +
+				"wins, and text no rule matches keeps the block's own style.",
+			"Matching ignores capitals, the space around the text, and bold or link " +
+				"markup around it — Rare, RARE, **Rare** and [[Rare]] all match a rule " +
+				"for rare.",
+			"With One Block per Item, each copy is matched on its own item, so one " +
+				"trait in a row can stand out from the rest.",
+		],
+		examples: [
+			{ code: "Uncommon → orange background", note: "A PF2e rarity pill" },
+			{ code: "Common → hide", note: "Keep the property, show nothing" },
+		],
+	},
+
+	ruleIs: {
+		title: "When the Text Is",
+		summary: "The word this rule looks for. It must be the block's whole text.",
+		details: [
+			"Capitals and the space around it do not matter. A rule left empty matches " +
+				"nothing.",
+		],
+	},
+
+	ruleThen: {
+		title: "Then",
+		summary: "What happens when the text matches: new colors, or no block at all.",
+		details: [
+			"Hide leaves the block out as Hide When Empty does, so the blocks after it " +
+				"move up. The editor preview still shows it, dimmed and dashed.",
+		],
+	},
+
+	ruleBackground: {
+		title: "Background",
+		summary: "The background when this rule matches, in place of the block's own.",
+		details: ["Leave it empty to keep the block's background."],
+	},
+
+	ruleColor: {
+		title: "Text Color",
+		summary: "The text color when this rule matches, in place of the block's own.",
+		details: ["Leave it empty to keep the block's text color."],
+	},
+
+	ruleBorderColor: {
+		title: "Border Color",
+		summary: "The border's color when this rule matches.",
+		details: [
+			"Only the color changes; the width and style stay the block's own. A block " +
+				"with no border gets none from this.",
+		],
+	},
+
 	headingLevel: {
 		title: "Heading Level",
 		summary: "Which HTML heading this renders as, H1 through H6.",

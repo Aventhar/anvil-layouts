@@ -1497,3 +1497,15 @@ button.lf-palette-swatch:focus-visible {
 	width: 14px;
 	height: 14px;
 }
+
+/* Style by Value: each rule's fields grouped under a rule line, so where one rule
+   ends and the next begins is clear at a glance. */
+.lf-rule {
+	border-left: 2px solid var(--background-modifier-border);
+	padding-left: 10px;
+	margin: 6px 0 10px;
+}
+
+.lf-rule .setting-item:first-child {
+	border-top: none;
+}
