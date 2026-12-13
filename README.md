@@ -16,7 +16,7 @@ a preview filled with the current note's data.*
 <table>
 <tr>
 <td width="33%"><img src="docs/recipe-example.jpg" alt="A recipe rendered from a layout"></td>
-<td width="33%"><img src="docs/statblock-example.jpg" alt="A Pathfinder 2e statblock rendered from a layout"></td>
+<td width="33%"><img src="docs/statblock-example.jpg" alt="A Pathfinder 2e statblock for an Adult Red Dragon, rendered from a layout"></td>
 <td width="33%"><img src="docs/article-example.jpg" alt="A magazine feature rendered from a layout"></td>
 </tr>
 <tr>
@@ -352,7 +352,14 @@ saves:
   will: 5
 ```
 
-`saves.fort` reads 5. A key that is itself spelt with a dot still reads as that key.
+`saves.fort` reads 5. A key that is itself spelt with a dot still reads as that key,
+so a flat property named `saves.fort` reads the same way.
+
+Obsidian's Properties panel cannot edit groups: it shows one as raw text, marked as
+a type it does not support, and changing it means switching to Source mode. For
+properties you type yourself, dotted names are the easier choice — `saves.fort: 5`
+stays an ordinary, editable property, and the layout reads it the same way. Groups
+suit data that arrives from elsewhere, such as an import or another plugin.
 Paths go into groups only, not into lists: a list's items are shown with
 [One block per list item](#one-block-per-list-item).
 
