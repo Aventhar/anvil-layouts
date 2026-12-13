@@ -3,6 +3,7 @@ import { Block, ContentSource } from "../../types";
 import { ImagePickerModal } from "../image-picker";
 import { inlineTemplate } from "../tree";
 import { InspectorContext } from "./context";
+import { headingSuggestions, propertySuggestions, suggestNames } from "./suggest";
 import { field, sectionHeading, shows, syncField, valueField } from "./fields";
 
 // Content: where a block's text or picture comes from, and nested layouts.
@@ -13,6 +14,10 @@ export const CONTENT_SOURCES: Record<string, string> = {
 	section: "Note body section (## heading)",
 	embed: "Embed another note",
 };
+
+function suggestProperties(input: HTMLInputElement, ctx: InspectorContext): void {
+	suggestNames(ctx.app, input, () => propertySuggestions(ctx.app, ctx.previewNote?.() ?? null));
+}
 
 export function renderTemplateRefSection(
 	el: HTMLElement,
@@ -91,6 +96,7 @@ export function renderImageContentSection(
 				desc: "A frontmatter key holding a path or a wikilink, e.g. cover.",
 				assumePx: false,
 				redraw: { tree: true },
+				suggest: (input) => suggestProperties(input, ctx),
 			}
 		);
 	}
@@ -268,6 +274,7 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 				desc: "The frontmatter key, e.g. title or ingredients. Lists render as lists.",
 				assumePx: false,
 				redraw: { tree: true },
+				suggest: (input) => suggestProperties(input, ctx),
 			}
 		);
 	}
@@ -289,6 +296,8 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 					"code blocks work here.",
 				assumePx: false,
 				redraw: { tree: true },
+				suggest: (input) =>
+					suggestNames(ctx.app, input, () => headingSuggestions(ctx.app, ctx.previewNote?.() ?? null)),
 			}
 		);
 	}

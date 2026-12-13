@@ -241,7 +241,13 @@ export function valueField(
 	placeholder: string,
 	read: () => string | undefined,
 	write: (value: string | undefined) => void,
-	opts: { desc?: string; redraw?: { tree?: boolean }; assumePx?: boolean } = {}
+	opts: {
+		desc?: string;
+		redraw?: { tree?: boolean };
+		assumePx?: boolean;
+		/** Adds type-ahead to the text box. */
+		suggest?: (input: HTMLInputElement) => void;
+	} = {}
 ): void {
 	const normalize = (v: string): string => (opts.assumePx ? assumePixels(v) : v.trim());
 
@@ -264,6 +270,7 @@ export function valueField(
 				syncField(setting);
 				ctx.onChange(opts.redraw);
 			});
+		opts.suggest?.(t.inputEl);
 
 		if (!opts.assumePx) return;
 		// Shows the unit that was assumed, once the box is done being typed in.

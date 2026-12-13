@@ -2,37 +2,10 @@ import { App, FuzzyMatch, FuzzySuggestModal, TFile } from "obsidian";
 import { FENCE_HINT, layoutIdsIn } from "../fences";
 
 /**
- * "Preview with…": which note the editor's preview borrows its data from.
- *
- * Left alone, the preview uses the last note that was open. Choosing a note pins it
- * for that layout until another is chosen, or "The open note" again — for as long
- * as Obsidian is running. Kept per layout, since a note that suits a recipe card
- * says nothing useful to a character sheet.
+ * "Preview with…": the picker for which note the editor's preview borrows its data
+ * from. The choice itself is kept by the plugin, per layout — a note that suits a
+ * recipe card says nothing useful to a character sheet.
  */
-const pinned = new Map<string, TFile>();
-
-/** The note pinned for this layout, while it still exists. */
-export function pinnedPreviewNote(app: App, layoutId: string): TFile | null {
-	const file = pinned.get(layoutId);
-	if (!file) return null;
-	// A renamed note keeps its TFile, so the pin follows it; a deleted one does not.
-	if (app.vault.getAbstractFileByPath(file.path) !== file) {
-		pinned.delete(layoutId);
-		return null;
-	}
-	return file;
-}
-
-export function pinPreviewNote(layoutId: string, file: TFile | null): void {
-	if (file) pinned.set(layoutId, file);
-	else pinned.delete(layoutId);
-}
-
-/** Gives a duplicated layout the same note as the one it was copied from. */
-export function copyPreviewPin(from: string, to: string): void {
-	const file = pinned.get(from);
-	if (file) pinned.set(to, file);
-}
 
 interface Choice {
 	/** Null for "The open note". */

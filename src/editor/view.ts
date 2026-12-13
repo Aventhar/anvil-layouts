@@ -10,6 +10,7 @@ import {
 	Setting,
 	TFile,
 	WorkspaceLeaf,
+	parseYaml,
 	setIcon,
 } from "obsidian";
 import type LayoutForgePlugin from "../../main";
@@ -29,7 +30,8 @@ import { Block, BlockType, InstanceSpec, LayoutTemplate } from "../types";
 import { ChooseLayoutModal, PickLayoutModal } from "./choose-layout";
 import { renderInspector } from "./inspector";
 import { StarterModal } from "./starter-modal";
-import { PreviewNoteModal, copyPreviewPin, pinPreviewNote, pinnedPreviewNote } from "./preview-note";
+import { PreviewNoteModal } from "./preview-note";
+import { FENCE_HINT, findFences, indentOf, layoutIdOf } from "../fences";
 import { Starter } from "../starters";
 import { InspectorContext } from "./inspector/context";
 import { filterSections, groupSections } from "./sections";
@@ -128,6 +130,10 @@ export class LayoutEditor extends Component {
 	private undoButton: ButtonComponent | null = null;
 	private redoButton: ButtonComponent | null = null;
 	private previewChild: LayoutRenderChild | null = null;
+	/** Counts preview redraws, so one that finishes reading late does not win. */
+	private previewRun = 0;
+	/** The note the preview currently shows data from. */
+	private previewPath: string | null = null;
 
 	/**
 	 * @param isActive whether keyboard shortcuts pressed anywhere in this window are
@@ -165,6 +171,21 @@ export class LayoutEditor extends Component {
 		const root = this.contentEl;
 		root.empty();
 		root.addClass("lf-editor");
+
+		// The preview note's own typed text is read once per redraw, so an edit to the
+		// note redraws the preview. Following the open note means following it as soon
+		// as another is opened, rather than at the next edit here.
+		this.registerEvent(
+			this.app.metadataCache.on("changed", (file) => {
+				if (file.path === this.previewPath) void this.renderPreview();
+			})
+		);
+		this.registerEvent(
+			this.app.workspace.on("file-open", (file) => {
+				if (!this.draft || this.plugin.previewNote(this.draft.id)) return;
+				if (file && file.path !== this.previewPath) void this.renderPreview();
+			})
+		);
 
 		const body = root.createDiv({ cls: "lf-editor-body" });
 
@@ -430,10 +451,10 @@ export class LayoutEditor extends Component {
 					.setButtonText("Duplicate")
 					.onClick(() => {
 						if (!this.draft) return;
-						const from = this.draft.id;
+						const chosen = this.plugin.previewNote(this.draft.id);
 						this.draft = JSON.parse(JSON.stringify(this.draft)) as LayoutTemplate;
 						this.draft.id = newBlockId("layout");
-						copyPreviewPin(from, this.draft.id);
+						if (chosen) void this.plugin.setPreviewNote(this.draft.id, chosen);
 						this.draft.name = `${this.draft.name} copy`;
 						this.dirty = true;
 						this.resetHistory();
@@ -1148,6 +1169,10 @@ export class LayoutEditor extends Component {
 
 		const ctx: InspectorContext = {
 			app: this.app,
+			previewNote: () => {
+				const file = this.previewPath ? this.app.vault.getAbstractFileByPath(this.previewPath) : null;
+				return file instanceof TFile ? file : null;
+			},
 			templates: this.plugin.allTemplates(),
 			editingId: this.draft.id,
 			root: this.draft.root,
@@ -1251,18 +1276,27 @@ export class LayoutEditor extends Component {
 	 * show real data instead of placeholders wherever possible.
 	 */
 	private async renderPreview(): Promise<void> {
+		const run = ++this.previewRun;
+		const draft = this.draft;
+		const chosen = draft ? this.plugin.previewNote(draft.id) : null;
+		const file = chosen ?? this.previewFile();
+		// Read before anything is taken down, so the old preview stays up meanwhile.
+		const typed = draft && file ? await this.typedTextIn(file, draft.id) : null;
+		// Edits redraw on every keystroke; only the latest redraw gets to draw.
+		if (run !== this.previewRun) return;
+
 		this.teardownPreview();
 		this.previewEl.empty();
 		this.applyGridClass();
-		if (!this.draft) return;
+		this.previewPath = file?.path ?? null;
+		if (!draft) return;
 
-		const pinned = pinnedPreviewNote(this.app, this.draft.id);
-		const file = pinned ?? this.previewFile();
 		const banner = this.previewEl.createDiv({ cls: "lf-editor-preview-source" });
 		banner.createSpan({
 			cls: "lf-editor-preview-source-text",
 			text: file
-				? `Showing data from “${file.basename}”${pinned ? "" : ", the open note"}.`
+				? `Showing data from “${file.basename}”${chosen ? "" : ", the open note"}` +
+					(typed ? ", with the text typed into it." : ".")
 				: "No note open — property and section blocks show placeholders.",
 		});
 		const choose = banner.createEl("button", {
@@ -1270,17 +1304,15 @@ export class LayoutEditor extends Component {
 			text: "Preview with…",
 			attr: { "aria-label": "Choose which note the preview takes its data from" },
 		});
-		const layoutId = this.draft.id;
+		const layoutId = draft.id;
 		choose.addEventListener("click", () => {
-			void PreviewNoteModal.open(this.app, layoutId, file, (chosen) => {
-				pinPreviewNote(layoutId, chosen);
-				void this.renderPreview();
+			void PreviewNoteModal.open(this.app, layoutId, file, (picked) => {
+				void this.plugin.setPreviewNote(layoutId, picked).then(() => this.renderPreview());
 			});
 		});
 
 		// The draft is not saved yet, so the preview resolves layouts from a lookup
 		// that prefers the in-progress copy over what is on disk.
-		const draft = this.draft;
 		const lookup = {
 			get: (id: string): LayoutTemplate | undefined =>
 				id === draft.id ? draft : this.plugin.get(id),
@@ -1293,7 +1325,7 @@ export class LayoutEditor extends Component {
 			savedStyle: (id: string) => this.plugin.savedStyle(id),
 		};
 
-		const spec: InstanceSpec = { layout: draft.id };
+		const spec: InstanceSpec = { layout: draft.id, ...(typed ? { blocks: typed } : {}) };
 		const child = new LayoutRenderChild(
 			this.previewEl.createDiv(),
 			this.app,
@@ -1327,6 +1359,38 @@ export class LayoutEditor extends Component {
 
 		match.addClass("lf-preview-selected");
 		if (scroll) match.scrollIntoView({ block: "nearest", behavior: "smooth" });
+	}
+
+	/**
+	 * What the note typed into its own block for this layout — the text a note
+	 * supplies for free-text blocks — or null when it has none. The first block naming
+	 * the layout is the one used, as a note normally holds only one.
+	 */
+	private async typedTextIn(file: TFile, layoutId: string): Promise<Record<string, string> | null> {
+		if (file.extension !== "md") return null;
+		const content = await this.app.vault.cachedRead(file);
+		if (!FENCE_HINT.test(content)) return null;
+
+		const lines = content.split("\n");
+		const fence = findFences(lines).find((f) => layoutIdOf(lines, f) === layoutId);
+		if (!fence) return null;
+		// A block inside a list item is indented; its YAML is read without that indent.
+		const source = lines
+			.slice(fence.start, fence.end)
+			.map((line) => line.slice(Math.min(fence.indent, indentOf(line))))
+			.join("\n");
+		try {
+			const blocks = (parseYaml(source) as InstanceSpec | null)?.blocks;
+			if (!blocks || typeof blocks !== "object") return null;
+			const typed: Record<string, string> = {};
+			for (const [id, value] of Object.entries(blocks)) {
+				if (value !== null && value !== undefined) typed[id] = String(value);
+			}
+			return Object.keys(typed).length > 0 ? typed : null;
+		} catch {
+			// The note shows its own error box for this; the preview just goes without.
+			return null;
+		}
 	}
 
 	private previewFile(): TFile | null {

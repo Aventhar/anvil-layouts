@@ -102,6 +102,8 @@ interface LayoutForgeData {
 	fonts: FontEntry[];
 	/** Vault folder for what the plugin writes: imported fonts, and saved exports. */
 	folder: string;
+	/** Layout id -> path of the note its editor preview takes data from ("Preview with…"). */
+	previewNotes: Record<string, string>;
 }
 
 /*
@@ -121,6 +123,7 @@ function defaultData(): LayoutForgeData {
 		presets: [],
 		fonts: [],
 		folder: "Layout Forge",
+		previewNotes: {},
 	};
 }
 
@@ -291,6 +294,32 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 
 			const isFont = (path: string): boolean =>
 				this.data.fonts.some((font) => font.path === path);
+
+			// The editor's chosen preview notes follow their notes, folders included.
+			this.registerEvent(
+				vault.on("rename", (file, oldPath) => {
+					let changed = false;
+					for (const [id, path] of Object.entries(this.data.previewNotes)) {
+						if (path === oldPath) this.data.previewNotes[id] = file.path;
+						else if (path.startsWith(`${oldPath}/`)) {
+							this.data.previewNotes[id] = file.path + path.slice(oldPath.length);
+						} else continue;
+						changed = true;
+					}
+					if (changed) void this.save();
+				})
+			);
+			this.registerEvent(
+				vault.on("delete", (file) => {
+					const before = Object.keys(this.data.previewNotes).length;
+					for (const [id, path] of Object.entries(this.data.previewNotes)) {
+						if (path === file.path || path.startsWith(`${file.path}/`)) {
+							delete this.data.previewNotes[id];
+						}
+					}
+					if (Object.keys(this.data.previewNotes).length !== before) void this.save();
+				})
+			);
 
 			// Paths are updated the moment each rename arrives, but the files are reread
 			// once, after the burst: moving a folder renames every file in it in turn.
@@ -626,6 +655,20 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 	}
 
 	/** Where a style is used, for the settings list. */
+	/** The note chosen for a layout's editor preview, or null to follow the open note. */
+	previewNote(layoutId: string): TFile | null {
+		const path = this.data.previewNotes[layoutId];
+		if (!path) return null;
+		const file = this.app.vault.getAbstractFileByPath(path);
+		return file instanceof TFile ? file : null;
+	}
+
+	async setPreviewNote(layoutId: string, file: TFile | null): Promise<void> {
+		if (file) this.data.previewNotes[layoutId] = file.path;
+		else delete this.data.previewNotes[layoutId];
+		await this.save();
+	}
+
 	savedStyleUses(id: string): { blocks: number; layouts: string[] } {
 		return usesOf(this.data.templates, id);
 	}
@@ -1294,6 +1337,7 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 						this.plugin.data.templates = this.plugin.data.templates.filter(
 							(t) => t.id !== template.id
 						);
+						delete this.plugin.data.previewNotes[template.id];
 						await this.plugin.save();
 						this.display();
 					})

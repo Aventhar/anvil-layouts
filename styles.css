@@ -499,6 +499,15 @@
 	font-size: var(--font-ui-smaller);
 }
 
+/* Property and heading names offered as you type. */
+.lf-name-suggestion-detail {
+	color: var(--text-faint);
+	font-size: var(--font-ui-smaller);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 /*
  * The inspector is one long run of ~60 near-identical rows, so it needs help being
  * scanned rather than read: section headers that stay put, and a hairline per row so

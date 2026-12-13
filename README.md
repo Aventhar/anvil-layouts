@@ -200,12 +200,14 @@ throws them away and returns to the last saved state.
 **Show grid in preview** outlines every block, and makes them clickable: click a
 block in the preview to select it in the tree.
 
-The preview fills the layout with a real note's data — its properties and sections —
-named at the top of the preview. By default that is the last note you had open.
-**Preview with…** beside it picks another: notes using the layout are listed first,
-marked *uses this layout*, then every other note, most recently changed first. The
-choice stays with that layout until you pick another, or **The open note** to go back
-to following whichever note is open, for as long as Obsidian is running.
+The preview fills the layout with a real note's data — its properties, its sections,
+and the text it typed into its own block for this layout — named at the top of the
+preview. By default that is the note you have open, and the preview follows you as
+you open others. **Preview with…** beside it picks a note to stay on: notes using the
+layout are listed first, marked *uses this layout*, then every other note, most
+recently changed first. The choice is saved with that layout, follows the note if it
+is renamed or moved, and lasts until you pick another — or **The open note**, to go
+back to following.
 
 ### Editing
 
@@ -318,6 +320,11 @@ Select a block and set **Comes From**:
 
 Binding is always optional and always falls back. **If Empty, Fall Back To** decides
 what a note without that property shows: free text, or a fixed message.
+
+**Property Name** and **Heading** suggest names as you type: first the ones in the
+note the preview is showing — a property with its value, to recognise it by — then
+those used across the vault, most widely used first. A misspelt name does not raise
+an error, it just leaves the block empty, so picking from the list is the safe way.
 
 Two more fields shape it:
 
