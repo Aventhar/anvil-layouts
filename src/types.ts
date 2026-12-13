@@ -99,6 +99,11 @@ export interface BlockStyle {
 	textAlign?: string;
 	/** Required when a fixed row height can clip content. */
 	overflow?: "visible" | "hidden" | "auto";
+	/**
+	 * Page breaks when the note is printed or exported to PDF. Unset: a block that is
+	 * not a container is kept on one page, and a container may split.
+	 */
+	printBreak?: "keep" | "new-page" | "split";
 	minHeight?: string;
 	maxHeight?: string;
 	/**

@@ -909,6 +909,10 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		// A fixed height without an overflow policy silently clips content.
 		if (style.overflow) s.overflow = style.overflow;
 		else if (style.maxHeight) s.overflow = "auto";
+		// Only printing reads these; on screen they do nothing.
+		if (style.printBreak === "keep") s.breakInside = "avoid";
+		else if (style.printBreak === "split") s.breakInside = "auto";
+		else if (style.printBreak === "new-page") s.breakBefore = "page";
 		if (style.textColumns && style.textColumns > 1) {
 			s.columnCount = String(style.textColumns);
 			s.columnGap = "24px";

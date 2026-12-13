@@ -11,6 +11,7 @@
  */
 
 import { App, Modal, Setting } from "obsidian";
+import { PaletteColor, paletteReference } from "../palette";
 
 export interface Rgba {
 	r: number;
@@ -155,7 +156,9 @@ export class ColorPickerModal extends Modal {
 		app: App,
 		private title: string,
 		initial: Rgba,
-		private onPick: (value: string) => void
+		private onPick: (value: string) => void,
+		/** The vault's named colours, offered first. */
+		private palette: PaletteColor[] = []
 	) {
 		super(app);
 		this.color = { ...initial };
@@ -164,6 +167,27 @@ export class ColorPickerModal extends Modal {
 	onOpen(): void {
 		this.titleEl.setText(this.title);
 		this.contentEl.addClass("lf-color-modal");
+
+		// Your own named colours come first: picking one links the setting to it, so
+		// changing the colour in settings changes this too.
+		const yours = new Setting(this.contentEl).setName("Your colors");
+		if (this.palette.length === 0) {
+			yours.setDesc("Name colors under Settings → Layout Forge → Colors to reuse them everywhere.");
+		} else {
+			yours.setDesc("Linked: change one in settings and this follows.");
+			const row = yours.controlEl.createDiv({ cls: "lf-palette-swatches" });
+			for (const color of this.palette) {
+				const swatch = row.createEl("button", {
+					cls: "lf-palette-swatch",
+					attr: { "aria-label": color.name, title: color.name },
+				});
+				swatch.createDiv({ cls: "lf-palette-swatch-fill" }).style.background = color.value;
+				swatch.addEventListener("click", () => {
+					this.onPick(paletteReference(color));
+					this.close();
+				});
+			}
+		}
 
 		// Offered first, and deliberately above the mixer: a theme color is almost
 		// always the better answer, because it follows the reader's light or dark mode

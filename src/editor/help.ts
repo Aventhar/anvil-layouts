@@ -839,6 +839,21 @@ export const HELP = {
 		examples: [{ code: "420px", note: "A long sidebar that scrolls on its own" }],
 	},
 
+	printBreak: {
+		title: "When Printed",
+		css: "break-inside, break-before",
+		summary: "Where pages break when the note is printed or exported to PDF.",
+		details: [
+			"By default a block that holds content is kept on one page, and a container may " +
+				"split between its blocks, so a long layout flows across pages without cutting " +
+				"a stat line or a picture in half.",
+			"Keep on one page moves the whole block to the next page rather than split it — " +
+				"right for a stat block or a card. Start a new page puts the block at the top " +
+				"of a fresh page. Split across pages lets a long block run on.",
+			"It has no effect on screen.",
+		],
+	},
+
 	overflow: {
 		title: "Overflow",
 		css: "overflow",

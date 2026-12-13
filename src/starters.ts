@@ -14,6 +14,8 @@ export interface Starter {
 	name: string;
 	description: string;
 	template: LayoutTemplate;
+	/** One of the user's own layouts, offered in the gallery, rather than a built-in. */
+	own?: boolean;
 }
 
 const text = (id: string, placeholder: string, extra: Partial<Block> = {}): Block => ({

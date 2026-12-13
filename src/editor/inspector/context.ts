@@ -1,6 +1,7 @@
 import { BlockStyle } from "../../types";
 import { SavedStyle } from "../../saved-styles";
 import { FontEntry } from "../../fonts";
+import { PaletteColor } from "../../palette";
 import { App, TFile } from "obsidian";
 import { CustomPreset } from "../../presets";
 import { Block, LayoutTemplate } from "../../types";
@@ -11,6 +12,8 @@ import { field } from "./fields";
 export interface InspectorContext {
 	/** For opening help dialogs. */
 	app: App;
+	/** The vault's named colours, for colour fields. */
+	palette?: () => PaletteColor[];
 	/** The note the preview shows data from, for suggesting the names it uses. */
 	previewNote?: () => TFile | null;
 	/** All saved layouts, for the nested-layout picker. */

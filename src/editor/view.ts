@@ -266,10 +266,26 @@ export class LayoutEditor extends Component {
 	 * nothing to warn about until then.
 	 */
 	private chooseStarter(): void {
-		new StarterModal(this.app, (starter) => {
-			if (!this.confirmDiscard()) return;
-			this.startNew(starter);
-		}).open();
+		new StarterModal(
+			this.app,
+			(starter) => {
+				if (!this.confirmDiscard()) return;
+				this.startNew(starter);
+			},
+			{
+				templates: this.plugin.userStarters(),
+				lookup: {
+					get: (id) => this.plugin.get(id),
+					allTemplates: () => this.plugin.allTemplates(),
+					savedStyle: (id) => this.plugin.savedStyle(id),
+				},
+				remove: (id) => {
+					void this.plugin.setStarter(id, false);
+					// The switch in the header shows it, when that layout is the one open.
+					if (this.draft?.id === id) this.renderHeader();
+				},
+			}
+		).open();
 	}
 
 	/**
@@ -282,6 +298,8 @@ export class LayoutEditor extends Component {
 		this.draft = starter
 			? { ...(JSON.parse(JSON.stringify(starter.template)) as LayoutTemplate), id }
 			: makeTemplate("Untitled layout", id);
+		// One of your layouts is copied, as Duplicate would, so it says so.
+		if (starter?.own) this.draft.name = `${starter.template.name} copy`;
 		this.selectedId = this.draft.root.id;
 		this.dirty = true;
 		this.resetHistory();
@@ -531,6 +549,22 @@ export class LayoutEditor extends Component {
 					this.draft.description = v || undefined;
 					this.markDirty();
 				})
+			);
+
+		const savedHere = this.plugin.get(this.draft.id) !== undefined;
+		const layoutId = this.draft.id;
+		new Setting(el)
+			.setName("Show in New layout gallery")
+			.setDesc(
+				savedHere
+					? "Offer this layout as a starting point when making a new one. The gallery always shows it as it is now."
+					: "Save the layout first, then it can be offered as a starting point."
+			)
+			.addToggle((toggle) =>
+				toggle
+					.setValue(this.plugin.isStarter(layoutId))
+					.setDisabled(!savedHere)
+					.onChange((value) => void this.plugin.setStarter(layoutId, value))
 			);
 
 		new Setting(el)
@@ -1169,6 +1203,7 @@ export class LayoutEditor extends Component {
 
 		const ctx: InspectorContext = {
 			app: this.app,
+			palette: () => this.plugin.data.palette,
 			previewNote: () => {
 				const file = this.previewPath ? this.app.vault.getAbstractFileByPath(this.previewPath) : null;
 				return file instanceof TFile ? file : null;

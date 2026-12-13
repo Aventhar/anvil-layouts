@@ -953,8 +953,11 @@
  * !important is required here, not stylistic. The renderer sets display and grid
  * placement as inline styles, which no selector can outrank — inline loses only to
  * !important. Removing these silently breaks every layout on a phone.
+ *
+ * Screens only: a printed page is about 700px wide too, and a PDF export should keep
+ * its columns.
  */
-@media (max-width: 700px) {
+@media screen and (max-width: 700px) {
 	.layout-forge .lf-container {
 		display: block !important;
 	}
@@ -1279,6 +1282,45 @@ button.lf-starter-card:focus-visible {
 	line-height: 1.35;
 }
 
+/* Each card sits in a slot, so one of your own can carry a remove button over it. */
+.lf-starter-slot {
+	position: relative;
+	display: flex;
+}
+
+.lf-starter-slot > button.lf-starter-card {
+	flex: 1;
+}
+
+.lf-starter-slot > .lf-starter-remove {
+	position: absolute;
+	top: 14px;
+	right: 14px;
+	z-index: 1;
+	background: var(--background-primary);
+	opacity: 0;
+}
+
+.lf-starter-slot:hover > .lf-starter-remove,
+.lf-starter-slot > .lf-starter-remove:focus-visible {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.lf-starter-slot > .lf-starter-remove {
+		opacity: 1;
+	}
+}
+
+.lf-starter-heading {
+	font-size: var(--font-ui-medium);
+	margin: 16px 0 8px;
+}
+
+.lf-starter-section .lf-starter-heading {
+	margin-top: 4px;
+}
+
 /* ---------------------------------------------------------------- fill in -- */
 
 /* The button on a rendered layout: out of the way until the layout is pointed at. */
@@ -1344,4 +1386,76 @@ button.lf-starter-card:focus-visible {
 	width: 100%;
 	min-height: 4em;
 	resize: vertical;
+}
+
+/* ------------------------------------------------------------------ print -- */
+
+/*
+ * Printing and PDF export. Backgrounds are kept — a layout's colour and pictures are
+ * part of it, and browsers drop them from print unless told otherwise — and pages
+ * break between blocks rather than through them.
+ */
+@media print {
+	.layout-forge,
+	.layout-forge * {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	/* A block that holds content stays whole; a container may split between blocks.
+	   When Printed, set on a block, is an inline style and wins over these. */
+	.layout-forge .lf-block:not(.lf-container) {
+		break-inside: avoid;
+	}
+
+	.layout-forge h1,
+	.layout-forge h2,
+	.layout-forge h3,
+	.layout-forge h4,
+	.layout-forge h5,
+	.layout-forge h6 {
+		break-after: avoid;
+	}
+
+	/* A block set to scroll would cut its content off on paper. */
+	.layout-forge .lf-block[style*="overflow: auto"] {
+		overflow: visible !important;
+		max-height: none !important;
+	}
+}
+
+/* --------------------------------------------------------------- palette -- */
+
+.lf-palette-swatches {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	justify-content: flex-end;
+}
+
+button.lf-palette-swatch {
+	width: 28px;
+	height: 28px;
+	padding: 3px;
+	border-radius: 50%;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+	box-shadow: none;
+	cursor: pointer;
+}
+
+button.lf-palette-swatch:hover,
+button.lf-palette-swatch:focus-visible {
+	border-color: var(--interactive-accent);
+}
+
+.lf-palette-swatch-fill {
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+}
+
+.lf-palette-value {
+	width: 9em;
+	font-family: var(--font-monospace);
 }

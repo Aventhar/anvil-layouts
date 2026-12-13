@@ -174,10 +174,16 @@ export function colorField(
 		evt.preventDefault();
 		if (disabled) return;
 		const current = resolveColor(read() ?? "", swatch) ?? { r: 0, g: 0, b: 0, a: 1 };
-		new ColorPickerModal(ctx.app, name, current, (value) => {
-			write(value);
-			ctx.onChange({ fields: true });
-		}).open();
+		new ColorPickerModal(
+			ctx.app,
+			name,
+			current,
+			(value) => {
+				write(value);
+				ctx.onChange({ fields: true });
+			},
+			ctx.palette?.() ?? []
+		).open();
 	};
 
 	swatch.addEventListener("click", open);

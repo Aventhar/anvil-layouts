@@ -51,6 +51,24 @@ export function renderBoxFields(
 		}
 	);
 
+	if (ctx.advanced || style.printBreak !== undefined)
+		choiceField(
+			el,
+			ctx,
+			"printBreak",
+			"When Printed",
+			[
+				["", block.type === "container" ? "Split across pages if needed" : "Keep on one page"],
+				["keep", "Keep on one page"],
+				["new-page", "Start a new page"],
+				["split", "Split across pages if needed"],
+			],
+			() => style.printBreak,
+			(v) => {
+				style.printBreak = v as BlockStyle["printBreak"];
+			}
+		);
+
 	partsField(
 		el,
 		ctx,

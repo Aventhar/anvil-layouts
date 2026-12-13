@@ -14,6 +14,7 @@ import {
 	TFolder,
 	ToggleComponent,
 	WorkspaceLeaf,
+	debounce,
 	normalizePath,
 	parseYaml,
 	setIcon,
@@ -63,6 +64,15 @@ import { FillInModal } from "./src/fill-in-modal";
 import { PickLayoutModal } from "./src/editor/choose-layout";
 import { FontEditModal, chooseFiles, importFontFiles } from "./src/font-import";
 import { blockListPlan } from "./src/reorder";
+import {
+	PaletteColor,
+	bakeColor,
+	colorIdFor,
+	colorUses,
+	missingColors,
+	paletteDeclarations,
+	refreshFallbacks,
+} from "./src/palette";
 import { layoutIdsIn } from "./src/fences";
 import { FoldOutcome, NEEDS_TEXT_FALLBACK, foldSections } from "./src/fold";
 import {
@@ -108,6 +118,10 @@ interface LayoutForgeData {
 	folder: string;
 	/** Layout id -> path of the note its editor preview takes data from ("Preview with…"). */
 	previewNotes: Record<string, string>;
+	/** Layouts offered as starting points in the New layout gallery, in the order added. */
+	starterIds: string[];
+	/** Named colours any colour field can use. See src/palette.ts. */
+	palette: PaletteColor[];
 }
 
 /*
@@ -128,6 +142,8 @@ function defaultData(): LayoutForgeData {
 		fonts: [],
 		folder: "Layout Forge",
 		previewNotes: {},
+		starterIds: [],
+		palette: [],
 	};
 }
 
@@ -286,10 +302,112 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		this.addSettingTab(new LayoutForgeSettingTab(this.app, this));
 
 		this.setUpFonts();
+		this.setUpPalette();
 	}
 
 	onunload(): void {
 		this.fonts.clear();
+		for (const doc of this.paletteDocs) this.applyPalette(doc, []);
+	}
+
+	/** Documents the palette is defined on, and which colours each was given. */
+	private paletteDocs = new Set<Document>();
+	private paletteApplied = new WeakMap<Document, string[]>();
+
+	/**
+	 * Defines the palette's colours on every window, as CSS variables on the body, so a
+	 * colour field naming one follows it — in notes, popouts and the editor alike.
+	 */
+	private setUpPalette(): void {
+		const { workspace } = this.app;
+		this.applyPalette(document);
+		this.registerEvent(workspace.on("window-open", (_, win) => this.applyPalette(win.document)));
+		workspace.onLayoutReady(() => {
+			workspace.iterateAllLeaves((leaf) => this.applyPalette(leaf.view.containerEl.doc));
+		});
+	}
+
+	/** Sets the palette on one document, removing colours it no longer has. */
+	private applyPalette(doc: Document, palette = this.data.palette): void {
+		const declarations = paletteDeclarations(palette);
+		const keep = new Set(declarations.map(([name]) => name));
+		for (const name of this.paletteApplied.get(doc) ?? []) {
+			if (!keep.has(name)) doc.body.style.removeProperty(name);
+		}
+		for (const [name, value] of declarations) doc.body.style.setProperty(name, value);
+		this.paletteApplied.set(doc, Array.from(keep));
+		this.paletteDocs.add(doc);
+	}
+
+	private repaint(): void {
+		for (const doc of this.paletteDocs) this.applyPalette(doc);
+	}
+
+	paletteColor(id: string): PaletteColor | undefined {
+		return this.data.palette.find((c) => c.id === id);
+	}
+
+	async addPaletteColor(name: string, value: string): Promise<PaletteColor> {
+		const color = { id: colorIdFor(name, this.data.palette), name, value };
+		this.data.palette.push(color);
+		this.repaint();
+		await this.save();
+		return color;
+	}
+
+	async renamePaletteColor(id: string, name: string): Promise<void> {
+		const color = this.paletteColor(id);
+		if (!color || !name.trim()) return;
+		color.name = name.trim();
+		await this.save();
+	}
+
+	/**
+	 * Changes a colour. Every window shows it at once; the copies of its value kept in
+	 * layouts for export are brought up to date once the picking settles.
+	 */
+	setPaletteValue(id: string, value: string): void {
+		const color = this.paletteColor(id);
+		if (!color || !value.trim()) return;
+		color.value = value.trim();
+		this.repaint();
+		this.settlePaletteValues();
+	}
+
+	private settlePaletteValues = debounce(
+		() => {
+			const changed = new Set<string>();
+			for (const color of this.data.palette) {
+				for (const id of refreshFallbacks(this.data.templates, this.data.savedStyles, color)) {
+					changed.add(id);
+				}
+			}
+			void this.save();
+			// The layouts look the same — the variable already changed — but their JSON
+			// did, so anything comparing it should hear.
+			for (const layoutId of changed) this.notifyTemplateChanged(layoutId);
+		},
+		400,
+		true
+	);
+
+	/** Deletes a colour, writing its value into everything that used it. */
+	async deletePaletteColor(id: string): Promise<void> {
+		const color = this.paletteColor(id);
+		if (!color) return;
+		const changed = bakeColor(this.data.templates, this.data.savedStyles, color);
+		this.data.palette = this.data.palette.filter((c) => c.id !== id);
+		this.repaint();
+		await this.save();
+		for (const layoutId of changed) this.notifyTemplateChanged(layoutId);
+	}
+
+	paletteColorUses(id: string): { settings: number; layouts: string[] } {
+		const uses = colorUses(this.data.templates, this.data.savedStyles, id);
+		return {
+			settings: uses.settings,
+			layouts: uses.layouts.map((layoutId) => this.get(layoutId)?.name ?? layoutId),
+		};
 	}
 
 	/**
@@ -734,6 +852,23 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		).open();
 	}
 
+	/** The user's own layouts in the New layout gallery, skipping any since deleted. */
+	userStarters(): LayoutTemplate[] {
+		return this.data.starterIds
+			.map((id) => this.get(id))
+			.filter((t): t is LayoutTemplate => t !== undefined);
+	}
+
+	isStarter(id: string): boolean {
+		return this.data.starterIds.includes(id);
+	}
+
+	async setStarter(id: string, on: boolean): Promise<void> {
+		this.data.starterIds = this.data.starterIds.filter((s) => s !== id);
+		if (on) this.data.starterIds.push(id);
+		await this.save();
+	}
+
 	/** The note chosen for a layout's editor preview, or null to follow the open note. */
 	previewNote(layoutId: string): TFile | null {
 		const path = this.data.previewNotes[layoutId];
@@ -981,6 +1116,7 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		fontsKept: string[];
 		stylesAdded: string[];
 		imagesAdded: number;
+		colorsAdded: string[];
 	}> {
 		const bundle = parseBundle(json);
 		const plan = planImport(this.allTemplates(), bundle);
@@ -996,6 +1132,12 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		const imagesAdded = await this.importImages(bundle.images ?? [], plan.add, styles.add);
 
 		this.data.savedStyles.push(...styles.add);
+
+		// Palette colours the arriving layouts name and this vault lacks, from the
+		// colours they were made with.
+		const colors = missingColors(plan.add, styles.add, this.data.palette);
+		this.data.palette.push(...colors);
+		if (colors.length > 0) this.repaint();
 
 		for (const template of plan.add) {
 			const index = this.data.templates.findIndex((t) => t.id === template.id);
@@ -1014,6 +1156,7 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 			fontsKept,
 			stylesAdded: styles.add.map((s) => s.name),
 			imagesAdded,
+			colorsAdded: colors.map((c) => c.name),
 		};
 	}
 
@@ -1151,6 +1294,74 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 	 * and Delete — which copies the style into the blocks using it, so no note changes.
 	 * Styles are made in the editor, from a block's look.
 	 */
+	/**
+	 * Colors: the palette, each with its name, its colour, where it is used, and Delete.
+	 */
+	private renderPalette(containerEl: HTMLElement): void {
+		new Setting(containerEl)
+			.setName("Colors")
+			.setHeading()
+			.addButton((btn) =>
+				btn.setButtonText("Add color").onClick(async () => {
+					await this.plugin.addPaletteColor("New color", "#888888");
+					this.display();
+				})
+			);
+		new Setting(containerEl).setDesc(
+			"Named colors every color field offers, at the top of its picker. Change one here " +
+				"and every layout using it follows."
+		);
+
+		for (const color of this.plugin.data.palette) {
+			const uses = this.plugin.paletteColorUses(color.id);
+			const setting = new Setting(containerEl).setDesc(
+				uses.settings === 0
+					? "Not used by any saved layout or style"
+					: `Used ${uses.settings} time${uses.settings === 1 ? "" : "s"}` +
+							(uses.layouts.length ? ` in ${uses.layouts.join(", ")}` : " in saved styles")
+			);
+			setting.addText((t) => {
+				t.setValue(color.name);
+				t.inputEl.setAttr("aria-label", "Color name");
+				t.inputEl.addEventListener("change", () => {
+					void this.plugin.renamePaletteColor(color.id, t.getValue());
+				});
+			});
+			let valueBox: { setValue(v: string): unknown } | null = null;
+			setting.addColorPicker((picker) => {
+				// The native picker only knows #rrggbb; anything else stays in the box beside.
+				if (/^#[0-9a-f]{6}$/i.test(color.value)) picker.setValue(color.value);
+				picker.onChange((hex) => {
+					this.plugin.setPaletteValue(color.id, hex);
+					valueBox?.setValue(hex);
+				});
+			});
+			setting.addText((t) => {
+				valueBox = t;
+				t.setValue(color.value);
+				t.inputEl.setAttr("aria-label", "Color value");
+				t.inputEl.addClass("lf-palette-value");
+				t.inputEl.addEventListener("change", () => this.plugin.setPaletteValue(color.id, t.getValue()));
+			});
+			setting.addButton((btn) =>
+				btn
+					.setButtonText("Delete")
+					.setWarning()
+					.onClick(async () => {
+						if (uses.settings > 0) {
+							const ok = containerEl.win.confirm(
+								`Delete the color “${color.name}”? Everything using it keeps its look: ` +
+									"the color is written into each setting instead."
+							);
+							if (!ok) return;
+						}
+						await this.plugin.deletePaletteColor(color.id);
+						this.display();
+					})
+			);
+		}
+	}
+
 	private renderSavedStyles(containerEl: HTMLElement): void {
 		new Setting(containerEl).setName("Saved styles").setHeading();
 
@@ -1417,6 +1628,9 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 							(t) => t.id !== template.id
 						);
 						delete this.plugin.data.previewNotes[template.id];
+						this.plugin.data.starterIds = this.plugin.data.starterIds.filter(
+							(id) => id !== template.id
+						);
 						await this.plugin.save();
 						this.display();
 					})
@@ -1424,6 +1638,7 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 		}
 
 		this.renderSavedStyles(containerEl);
+		this.renderPalette(containerEl);
 
 		// Imported fonts and configuration come last: both are set up once and rarely
 		// revisited.
@@ -1829,8 +2044,16 @@ class ImportModal extends Modal {
 					.setCta()
 					.onClick(async () => {
 						try {
-							const { added, skipped, renamed, fontsAdded, fontsKept, stylesAdded, imagesAdded } =
-								await this.plugin.importBundle(this.value);
+							const {
+								added,
+								skipped,
+								renamed,
+								fontsAdded,
+								fontsKept,
+								stylesAdded,
+								imagesAdded,
+								colorsAdded,
+							} = await this.plugin.importBundle(this.value);
 							const parts = [`Imported ${added.length} layout(s)`];
 							if (skipped.length) parts.push(`${skipped.length} already up to date`);
 							if (renamed.length) {
@@ -1839,6 +2062,9 @@ class ImportModal extends Modal {
 							if (fontsAdded.length) parts.push(`added fonts: ${fontsAdded.join(", ")}`);
 							if (stylesAdded.length) {
 								parts.push(`added saved styles: ${stylesAdded.join(", ")}`);
+							}
+							if (colorsAdded.length) {
+								parts.push(`added colors: ${colorsAdded.join(", ")}`);
 							}
 							if (imagesAdded) {
 								parts.push(

@@ -190,6 +190,12 @@ prefer (Settings → Editor).
 As a dialog, it asks before closing if there are unsaved changes — so a stray
 `Esc` or a click outside it cannot throw away your work.
 
+**New** opens a gallery: Blank, the built-in starters, and **Your starters** — any
+of your own layouts with **Show in New layout gallery** switched on in the editor's
+header. Your starters are shown as they are now, and picking one starts an unsaved
+copy, as Duplicate does. The × on one of your cards takes it out of the gallery; the
+layout itself is kept.
+
 As a separate window it opens at a regular size. On a Mac with Obsidian in full
 screen, it floats over Obsidian, as the Settings window does, instead of taking a
 full-screen space of its own; it stays in front of the main window while it is open.
@@ -438,8 +444,9 @@ itself, so a heading keeps its own weight, spacing and so on until the block say
 otherwise.
 
 **Size & Space** — Width, Width at Most, Height at Most, Space Inside (padding, per
-side), Space Outside (margin, per side). *All settings:* Height at Least, and **If It
-Does Not Fit** for when a capped height would clip content.
+side), Space Outside (margin, per side). *All settings:* Height at Least, **If It
+Does Not Fit** for when a capped height would clip content, and **When Printed** —
+keep the block on one page, start it on a new page, or let it split.
 
 **Edges** — Border Thickness, Border Style, Border Color, Border On (to draw the border
 on chosen sides only), Rounded Corners (per corner). **Second Frame** draws another
@@ -485,6 +492,29 @@ Styles are listed under Settings → Layout Forge → Saved styles, where they c
 renamed. Deleting a style that blocks use copies its settings into each of them
 first, so nothing changes how it looks. Copying a block's style (see
 [Copying a style](#copying-a-style)) carries the link along with it.
+
+### Colors
+
+Name the colors you use — "Accent", "Ink", "Paper" — under Settings → Layout Forge →
+Colors, and every color field offers them as **Your colors**, at the top of its
+picker. Picking one links the setting to it: change the color in settings and every
+layout using it changes too, in every note.
+
+A linked setting is written as `var(--lf-color-accent, #b33)` — the color's name,
+and the color itself to fall back on. So a layout exported to another vault still
+shows the right color there, and importing it adds the colors it uses to that vault's
+list. Deleting a color writes its value into each setting that used it, so nothing
+changes how it looks. The colors are ordinary CSS variables, so your own CSS snippets
+can use them too.
+
+### Printing and PDF
+
+Layouts print, and export to PDF, the way they look: columns stay columns, and
+background colors and pictures are kept. Pages break between blocks rather than
+through them — a block that holds content stays on one page, and a container may
+split between its blocks. **When Printed**, under Size & Space in *all settings*,
+changes that for one block: keep a whole stat block together, or start a chapter on a
+new page.
 
 ---
 
@@ -660,6 +690,9 @@ layout with **Edit**, **Export** and **Delete**.
 
 **Saved styles** — a row per saved style, with how many blocks use it, rename in
 place, and **Delete**.
+
+**Colors** — **Add color**, and a row per color: its name, the color (a picker, or
+any CSS color typed in), where it is used, and **Delete**.
 
 **Custom Fonts** — import font files, the folder Layout Forge writes into, and a row
 per font family with **Delete**.
