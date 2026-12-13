@@ -318,9 +318,12 @@ export const HELP = {
 				"objects render as a JSON code block.",
 			"A key that is missing, empty, or an empty list counts as absent and triggers " +
 				"the fallback below.",
+			"A dot reaches inside a group: saves.fort reads fort from a saves property " +
+				"written as saves: { fort: 5, ref: 10 }. Suggestions list these paths too.",
 		],
 		examples: [
 			{ code: "title", note: "A single value" },
+			{ code: "saves.fort", note: "One value inside a group" },
 			{ code: "ingredients", note: "A YAML list, rendered as a bulleted list" },
 		],
 	},

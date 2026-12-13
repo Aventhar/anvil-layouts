@@ -1,5 +1,6 @@
 import { SavedStyle, resolveStyle } from "./saved-styles";
 import { matchRule, styleWithRule } from "./by-value";
+import { readPath } from "./property-path";
 import {
 	App,
 	Component,
@@ -840,7 +841,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (!key) return undefined;
 		const file = this.app.vault.getAbstractFileByPath(this.sourcePath);
 		if (!(file instanceof TFile)) return undefined;
-		return this.app.metadataCache.getFileCache(file)?.frontmatter?.[key];
+		return readPath(this.app.metadataCache.getFileCache(file)?.frontmatter, key);
 	}
 
 	private readProperty(key: string | undefined): string | null {

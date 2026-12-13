@@ -295,7 +295,7 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 				content.property = v;
 			},
 			{
-				desc: "The frontmatter key, e.g. title or ingredients. Lists render as lists.",
+				desc: "The frontmatter key, e.g. title or ingredients, or saves.fort for a value inside a group.",
 				assumePx: false,
 				redraw: { tree: true },
 				suggest: (input) => suggestProperties(input, ctx),

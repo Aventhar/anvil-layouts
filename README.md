@@ -343,6 +343,19 @@ A list property shows as a bulleted list, or as one block per item — see
 Binding is always optional and always falls back. **If Empty, Fall Back To** decides
 what a note without that property shows: free text, or a fixed message.
 
+A dot in **Property Name** reaches inside a group of properties. With
+
+```yaml
+saves:
+  fort: 5
+  ref: 10
+  will: 5
+```
+
+`saves.fort` reads 5. A key that is itself spelt with a dot still reads as that key.
+Paths go into groups only, not into lists: a list's items are shown with
+[One block per list item](#one-block-per-list-item).
+
 **Property Name** and **Heading** suggest names as you type: first the ones in the
 note the preview is showing — a property with its value, to recognise it by — then
 those used across the vault, most widely used first. A misspelt name does not raise

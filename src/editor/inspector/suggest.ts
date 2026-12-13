@@ -1,4 +1,5 @@
 import { AbstractInputSuggest, App, TFile } from "obsidian";
+import { propertyPaths } from "../../property-path";
 
 /**
  * Type-ahead for the names a block reads from a note: property names and section
@@ -85,16 +86,14 @@ export function propertySuggestions(app: App, note: TFile | null): NameSuggestio
 	const counts = new Map<string, { name: string; notes: number }>();
 	for (const file of app.vault.getMarkdownFiles()) {
 		const frontmatter = app.metadataCache.getFileCache(file)?.frontmatter;
-		for (const key of Object.keys(frontmatter ?? {})) {
-			if (key === "position") continue;
+		for (const [key] of propertyPaths(frontmatter)) {
 			const entry = counts.get(key.toLowerCase()) ?? { name: key, notes: 0 };
 			entry.notes++;
 			counts.set(key.toLowerCase(), entry);
 		}
 	}
 	const own = note ? app.metadataCache.getFileCache(note)?.frontmatter ?? {} : {};
-	const inNote = Object.entries(own)
-		.filter(([key]) => key !== "position")
+	const inNote = propertyPaths(own)
 		.map(([key, value]) => {
 			const shown = sample(value);
 			return { name: key, detail: shown ? `${note?.basename}: ${shown}` : "" };
