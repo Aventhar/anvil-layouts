@@ -1,7 +1,7 @@
 {
 	"id": "layout-forge",
 	"name": "Layout Forge",
-	"version": "0.4.1",
+	"version": "0.4.2",
 	"minAppVersion": "1.5.0",
 	"description": "Compose reusable, data-bound page layouts. Free-type markdown into blocks or bind them to note properties.",
 	"author": "Aventhar",
