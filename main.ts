@@ -13,7 +13,12 @@ import {
 	WorkspaceLeaf,
 	parseYaml,
 } from "obsidian";
-import { EDITOR_VIEW_TYPE, LayoutEditorModal, LayoutEditorView } from "./src/editor/view";
+import {
+	EDITOR_VIEW_TYPE,
+	EditorStart,
+	LayoutEditorModal,
+	LayoutEditorView,
+} from "./src/editor/view";
 import { HELP, HelpKey } from "./src/editor/help";
 import { buildBundle, parseBundle, planImport } from "./src/bundle";
 import { blockListPlan } from "./src/reorder";
@@ -80,6 +85,9 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 
 	/** Fires "changed" with a template id. Render children listen and redraw. */
 	readonly templateEvents = new Events();
+
+	/** How the next editor tab to open should start. Read once, by that tab. */
+	private nextEditorStart: EditorStart = "note";
 
 	async onload(): Promise<void> {
 		const saved = (await this.loadData()) as
@@ -249,6 +257,37 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		if (templateId && leaf.view instanceof LayoutEditorView) {
 			leaf.view.loadTemplate(templateId);
 		}
+	}
+
+	/**
+	 * Opens an editor on a new, unsaved layout.
+	 *
+	 * Always a fresh editor, never one already open: starting a new layout in an
+	 * existing editor would put its unsaved work at stake.
+	 */
+	async openNewLayout(): Promise<void> {
+		if (this.editorMode() === "modal") {
+			new LayoutEditorModal(this.app, this, undefined, "new").open();
+			return;
+		}
+
+		this.nextEditorStart = "new";
+		const leaf = this.newEditorLeaf();
+		try {
+			await leaf.setViewState({ type: EDITOR_VIEW_TYPE, active: true });
+		} finally {
+			// Cleared even if the tab failed to open, so the next ordinary one is not
+			// left starting on a blank layout.
+			this.nextEditorStart = "note";
+		}
+		this.app.workspace.revealLeaf(leaf);
+	}
+
+	/** Hands an opening editor tab its start, once. See openNewLayout. */
+	takeEditorStart(): EditorStart {
+		const start = this.nextEditorStart;
+		this.nextEditorStart = "note";
+		return start;
 	}
 
 	/**
@@ -517,6 +556,16 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 		this.renderPresets(containerEl);
 
 		new Setting(containerEl).setName("Layouts").setHeading();
+
+		new Setting(containerEl)
+			.setName("New layout")
+			.setDesc("Opens the editor on a new, empty layout. It is saved when you press Save.")
+			.addButton((btn) =>
+				btn
+					.setButtonText("New layout")
+					.setCta()
+					.onClick(() => void this.plugin.openNewLayout())
+			);
 
 		new Setting(containerEl)
 			.setName("Export selected layouts")

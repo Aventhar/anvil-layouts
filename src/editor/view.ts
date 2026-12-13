@@ -43,6 +43,9 @@ import {
 
 export const EDITOR_VIEW_TYPE = "layout-forge-editor";
 
+/** What a newly opened editor shows first: the current note's layout, or a new one. */
+export type EditorStart = "note" | "new";
+
 /** Edits closer together than this merge into one undo step. */
 const COALESCE_MS = 600;
 /** Bounds memory; each entry is a full copy of the layout. */
@@ -139,8 +142,11 @@ export class LayoutEditor extends Component {
 		return !this.dirty || this.confirm("Discard unsaved changes to this layout?");
 	}
 
-	/** Draws the editor and loads the current note's layout. Call once, after load(). */
-	async open(): Promise<void> {
+	/**
+	 * Draws the editor, then starts on the current note's layout — or on a new, unsaved
+	 * one. Call once, after load().
+	 */
+	async open(start: EditorStart = "note"): Promise<void> {
 		const root = this.contentEl;
 		root.empty();
 		root.addClass("lf-editor");
@@ -190,7 +196,21 @@ export class LayoutEditor extends Component {
 			this.handleShortcut(evt);
 		});
 
-		await this.loadForActiveNote();
+		if (start === "new") this.startNew();
+		else await this.loadForActiveNote();
+	}
+
+	/**
+	 * Starts an unsaved layout. Marked as changed from the outset, so it cannot be
+	 * closed away without being asked — it does not exist anywhere until it is saved.
+	 */
+	private startNew(): void {
+		const id = newBlockId("layout");
+		this.draft = makeTemplate("Untitled layout", id);
+		this.selectedId = this.draft.root.id;
+		this.dirty = true;
+		this.resetHistory();
+		this.rebuild(true);
 	}
 
 	/**
@@ -347,14 +367,7 @@ export class LayoutEditor extends Component {
 			b
 				.setButtonText("New")
 				.setTooltip("Create a new layout")
-				.onClick(() => {
-					const id = newBlockId("layout");
-					this.draft = makeTemplate("Untitled layout", id);
-					this.selectedId = this.draft.root.id;
-					this.dirty = true;
-					this.resetHistory();
-					this.rebuild(true);
-				})
+				.onClick(() => this.startNew())
 		);
 
 		if (this.draft) {
@@ -1135,7 +1148,9 @@ export class LayoutEditorView extends ItemView {
 		);
 		this.editor = editor;
 		this.addChild(editor);
-		await editor.open();
+		// A tab is opened by name, so it cannot be handed arguments; the plugin holds
+		// the request until the tab that was opened for it asks.
+		await editor.open(this.plugin.takeEditorStart());
 	}
 
 	async onClose(): Promise<void> {
@@ -1157,7 +1172,8 @@ export class LayoutEditorModal extends Modal {
 	constructor(
 		app: App,
 		private plugin: LayoutForgePlugin,
-		private templateId?: string
+		private templateId?: string,
+		private start: EditorStart = "note"
 	) {
 		super(app);
 	}
@@ -1170,7 +1186,7 @@ export class LayoutEditorModal extends Modal {
 		);
 		this.editor = editor;
 		editor.load();
-		await editor.open();
+		await editor.open(this.start);
 
 		// With no explicit target the editor has already aimed itself at the active note.
 		if (this.templateId) editor.loadTemplate(this.templateId);

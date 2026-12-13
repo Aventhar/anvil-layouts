@@ -95,8 +95,9 @@ folder to drop into your vault.
 
 To make your first layout by hand:
 
-1. Click the **grid icon** in the ribbon, or run **Layout Forge: Open layout editor**.
-2. Press **New**, and give the layout a name.
+1. Click the **grid icon** in the ribbon, or run **Layout Forge: Open layout editor**,
+   and press **New** — or go straight to Settings → Layout Forge → **New layout**.
+2. Give the layout a name.
 3. In the **Blocks** pane, press **+ Heading**, then **+ Markdown**.
 4. Select a block and set what it shows under **Comes From** in the Selected Block
    panel — free text, or a note property.
@@ -438,8 +439,8 @@ separately, so "my setup" and "this design" travel independently.
 
 **Config** — export and import presets and preferences.
 
-**Layouts** — export selected layouts, import layouts, and a row per layout with
-**Edit**, **Export** and **Delete**.
+**Layouts** — **New layout**, export selected layouts, import layouts, and a row per
+layout with **Edit**, **Export** and **Delete**.
 
 ---
 
