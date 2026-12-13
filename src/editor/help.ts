@@ -841,6 +841,516 @@ export const HELP = {
 				"This splits a single block's own text.",
 		],
 	},
+
+	// ------------------------------------------------------------- typography --
+
+	lineHeight: {
+		title: "Line Height",
+		css: "line-height",
+		summary: "The space each line of text takes, top to bottom.",
+		details: [
+			"Best as a plain number, which multiplies each element's own size: 1.5 means " +
+				"one and a half times the text size, for headings and body text alike. A " +
+				"size in pixels is the same for both.",
+			"Headings want it tight, around 1.1; body text loose, around 1.5. Display " +
+				"headlines can go below 1.",
+		],
+		examples: [
+			{ code: "1.1", note: "Tight — headlines" },
+			{ code: "1.5", note: "Comfortable body text" },
+		],
+	},
+
+	letterSpacing: {
+		title: "Letter Spacing",
+		css: "letter-spacing",
+		summary: "Space added between letters. Negative pulls them closer.",
+		details: [
+			"In em it scales with the text: 0.05em is the same proportion at any size. " +
+				"Capitals and small caps nearly always want a little; large headlines often " +
+				"want a little less.",
+		],
+		examples: [
+			{ code: "0.08em", note: "Spaced capitals or small caps" },
+			{ code: "-0.02em", note: "Tightened display type" },
+		],
+	},
+
+	textTransform: {
+		title: "Letter Case",
+		css: "text-transform",
+		summary:
+			"Shows the text in capitals, lower case or title case, whatever case it was " +
+			"typed in.",
+		details: [
+			"The note's text is not changed — only how it is shown. Title Case capitalizes " +
+				"every word, small ones included.",
+		],
+	},
+
+	smallCaps: {
+		title: "Small Caps",
+		css: "font-variant-caps",
+		summary: "Lower-case letters drawn as small capitals.",
+		details: [
+			"Small Caps keeps capitals as they are; All Small Caps shrinks them too, so " +
+				"an acronym sits evenly in a line of text.",
+			"A font with real small caps uses them. Without, the browser shrinks ordinary " +
+				"capitals, which come out a little thin — most of Obsidian's default fonts " +
+				"lack them; many imported text fonts have them.",
+		],
+	},
+
+	paragraphSpacing: {
+		title: "Paragraph Spacing",
+		summary: "The gap between one paragraph, list or quote and the next inside this block.",
+		details: [
+			"0 runs paragraphs together, which pairs with Indent — the usual book look, " +
+				"where paragraphs are told apart by their indent rather than a gap.",
+		],
+		examples: [
+			{ code: "0", note: "No gap — use with an indent" },
+			{ code: "12px", note: "A clear gap" },
+		],
+	},
+
+	textIndent: {
+		title: "Indent",
+		css: "text-indent",
+		summary: "Indents the first line of every paragraph except the first.",
+		details: [
+			"The first is left alone, as in printed books: it follows a heading or opens " +
+				"the block, so nothing needs separating it.",
+		],
+		examples: [{ code: "1.5em", note: "A classic indent" }],
+	},
+
+	dropCap: {
+		title: "Drop Cap",
+		css: "initial-letter",
+		summary:
+			"Sets the first letter of the first paragraph large, sunk into the lines " +
+			"beside it.",
+		details: [
+			"The number is how many lines it spans. It takes the block's font, color and " +
+				"weight — a heavy or decorative font makes it.",
+		],
+	},
+
+	hyphens: {
+		title: "Hyphenation",
+		css: "hyphens",
+		summary: "Breaks long words across lines with a hyphen.",
+		details: [
+			"Worth turning on with Justified text or narrow columns, which otherwise open " +
+				"wide gaps between words. Uses the vault's language for where words may break.",
+		],
+	},
+
+	textWrap: {
+		title: "Line Breaks",
+		css: "text-wrap",
+		summary: "How the browser chooses where lines end.",
+		details: [
+			"Balanced evens out the lines, so a two-line headline does not end on a lone " +
+				"word — best for headings and short text.",
+			"Avoid Lone Words does the same for only the last line, and suits paragraphs.",
+		],
+	},
+
+	numbers: {
+		title: "Numbers",
+		css: "font-variant-numeric",
+		summary: "Which style of figures the font draws.",
+		details: [
+			"Lining figures are all capital height; old-style figures rise and fall like " +
+				"lower-case letters, and sit more quietly in running text.",
+			"Tabular figures are all the same width, so numbers line up in columns — " +
+				"statblocks, tables, prices.",
+			"Only a font that has these figures can draw them. Many imported text fonts do.",
+		],
+	},
+
+	ligatures: {
+		title: "Ligatures",
+		css: "font-variant-ligatures",
+		summary: "Whether letter pairs like fi and fl are joined into one shape.",
+		details: [
+			"On is the font's normal joined pairs. Extra adds its decorative ones, where " +
+				"it has any — st, ct and the like in old-style fonts.",
+		],
+	},
+
+	maxLines: {
+		title: "Limit to Lines",
+		css: "-webkit-line-clamp",
+		summary: "Cuts the text off after this many lines, ending the last in an ellipsis.",
+		details: [
+			"Keeps cards even when one note's text runs longer than the rest. The text is " +
+				"still all there in the note.",
+		],
+	},
+
+	// ----------------------------------------------------------- text effects --
+
+	textShadow: {
+		title: "Text Shadow",
+		css: "text-shadow",
+		summary: "A shadow behind the letters: across, down, softness, color.",
+		details: [
+			"A soft dark shadow holds light text over a busy picture. Several shadows can " +
+				"be listed, separated by commas.",
+		],
+		examples: [
+			{ code: "0 1px 3px rgb(0 0 0 / 0.5)", note: "Soft, for text over pictures" },
+			{ code: "2px 2px 0 var(--text-accent)", note: "Hard, offset" },
+		],
+	},
+
+	textOutlineWidth: {
+		title: "Text Outline",
+		css: "-webkit-text-stroke",
+		summary: "An outline around every letter.",
+		details: [
+			"Drawn behind the letters, so only the part outside them shows: half the width " +
+				"set here. With a Text Color of transparent, the letters become hollow.",
+		],
+		examples: [{ code: "4px", note: "A sticker-like outline" }],
+	},
+
+	textOutlineColor: {
+		title: "Outline Color",
+		summary: "The outline's color. Unset, it is the note's background color.",
+	},
+
+	// ------------------------------------------------------------ size, space --
+
+	width: {
+		title: "Width",
+		css: "width",
+		summary: "The block's own width, rather than whatever its column gives it.",
+		details: [
+			"Percentages are of the space the block sits in. Pair with Space Outside set " +
+				"to auto on the left and right to centre it.",
+		],
+		examples: [
+			{ code: "320px", note: "A fixed card" },
+			{ code: "60%", note: "Part of the width" },
+		],
+	},
+
+	maxWidth: {
+		title: "Width at Most",
+		css: "max-width",
+		summary: "Lets the block grow with the page, but no wider than this.",
+		details: [
+			"Long lines are hard to read: around 680px keeps body text comfortable on a " +
+				"wide screen.",
+		],
+		examples: [{ code: "680px", note: "A readable line length" }],
+	},
+
+	margin: {
+		title: "Space Outside",
+		css: "margin",
+		summary: "Space between this block's edge and whatever is around it.",
+		details: [
+			"Adds to the container's Space Between Blocks. auto on both left and right " +
+				"centres a block narrower than its space.",
+		],
+	},
+
+	boxShadow: {
+		title: "Shadow",
+		css: "box-shadow",
+		summary: "A shadow under the block, as if it were lifted off the page.",
+		details: [
+			"Across, down, softness, spread and color, in that order. inset puts it inside " +
+				"the block instead.",
+		],
+	},
+
+	opacity: {
+		title: "Opacity",
+		css: "opacity",
+		summary: "Fades the whole block — text, picture and background together.",
+		details: [
+			"To fade only a background picture, use Dim Image instead; to see through the " +
+				"background but keep the text solid, use a translucent Background Color.",
+		],
+	},
+
+	backdropBlur: {
+		title: "Blur Behind",
+		css: "backdrop-filter",
+		summary: "Blurs whatever shows through the block: frosted glass.",
+		details: [
+			"Only visible where the block's background is see-through — give it a " +
+				"translucent Background Color, which the Background Color presets offer.",
+		],
+	},
+
+	// ------------------------------------------------------------------ edges --
+
+	borderSides: {
+		title: "Border On",
+		summary: "Which sides the border is drawn on.",
+		details: [
+			"A line under a title, a rule above a section, a bar down the left like a " +
+				"quote. Thickness, style and color come from the fields above.",
+		],
+	},
+
+	frameWidth: {
+		title: "Second Frame",
+		css: "outline",
+		summary:
+			"A second line around the block, apart from its border — the double frame of " +
+			"certificates and book plates.",
+		details: [
+			"Its gap sets how far from the block's edge it runs. A negative gap draws it " +
+				"inside, between the border and the text.",
+		],
+	},
+
+	frameStyle: {
+		title: "Frame Style",
+		summary: "Solid, dashed, dotted or double.",
+	},
+
+	frameColor: {
+		title: "Frame Color",
+		summary: "The second frame's color.",
+	},
+
+	frameGap: {
+		title: "Frame Gap",
+		css: "outline-offset",
+		summary: "How far the frame sits from the block's edge. Negative draws it inside.",
+		examples: [
+			{ code: "4px", note: "Just outside the border" },
+			{ code: "-8px", note: "Inset, inside the border" },
+		],
+	},
+
+	borderImage: {
+		title: "Frame Picture",
+		css: "border-image",
+		summary: "A picture used as the block's frame: ornate corners, torn parchment.",
+		details: [
+			"The picture is cut into nine pieces: four corners, which are drawn as they " +
+				"are, four edges, which are stretched or repeated along each side, and a " +
+				"middle, which is left out.",
+			"Pictures made for this are usually sold or shared as border images or " +
+				"nine-slice frames.",
+		],
+	},
+
+	borderImageSlice: {
+		title: "Corner Size in the Picture",
+		css: "border-image-slice",
+		summary: "How far in from each edge of the picture its corners end.",
+		details: [
+			"A plain number is pixels of the picture itself; a percentage is of its size. " +
+				"Set it to where the ornament stops and the plain edge begins.",
+		],
+		examples: [{ code: "30", note: "Corners 30 pixels of the picture across" }],
+	},
+
+	borderImageWidth: {
+		title: "Frame Thickness",
+		css: "border-image-width",
+		summary: "How wide the frame is drawn on the page.",
+		details: ["Give the block Space Inside at least this wide, or text runs under the frame."],
+	},
+
+	borderImageRepeat: {
+		title: "Frame Edges",
+		css: "border-image-repeat",
+		summary: "How the edges fill each side: stretched, or repeated as a pattern.",
+		details: [
+			"Repeat fits whole copies, scaling them slightly so none is cut off; Repeat " +
+				"Exactly keeps their size and cuts the last.",
+		],
+	},
+
+	// ------------------------------------------------------------- background --
+
+	gradientFrom: {
+		title: "Gradient",
+		css: "linear-gradient",
+		summary: "A background that fades from one color to another.",
+		details: [
+			"Drawn beneath a background picture, and above the Background Color. A " +
+				"translucent color lets the one beneath show through.",
+		],
+	},
+
+	gradientTo: {
+		title: "Gradient To",
+		summary: "The color the gradient ends in.",
+	},
+
+	gradientDirection: {
+		title: "Gradient Direction",
+		summary: "Which way the gradient runs, or outward from the centre.",
+	},
+
+	backgroundBlend: {
+		title: "Blend Picture",
+		css: "background-blend-mode",
+		summary: "Blends the background picture into the color and gradient beneath it.",
+		details: [
+			"Multiply darkens — a texture tinted by the color beneath. Screen lightens. " +
+				"Luminosity keeps the picture's light and dark, in the colors beneath.",
+		],
+	},
+
+	// -------------------------------------------------------- the picture itself --
+
+	imageRadius: {
+		title: "Picture Corners",
+		css: "border-radius",
+		summary: "Rounds the picture's corners. 50% on a square picture makes a circle.",
+		examples: [
+			{ code: "8px", note: "Softened" },
+			{ code: "50%", note: "Circle, with Proportions set to Square" },
+		],
+	},
+
+	imageBorderWidth: {
+		title: "Picture Border",
+		summary: "A line around the picture itself, inside the block.",
+	},
+
+	imageBorderColor: {
+		title: "Picture Border Color",
+		summary: "The picture border's color.",
+	},
+
+	imageShadow: {
+		title: "Picture Shadow",
+		css: "filter: drop-shadow()",
+		summary: "A shadow cast by the picture's own shape.",
+		details: [
+			"Follows transparency: a cut-out character casts its own outline, not a box. " +
+				"Across, down, softness, color.",
+		],
+		examples: [{ code: "0 4px 8px rgb(0 0 0 / 0.4)", note: "Soft, lifted" }],
+	},
+
+	imageGrayscale: {
+		title: "Grayscale",
+		css: "filter: grayscale()",
+		summary: "Drains the color. 100 is black and white.",
+	},
+
+	imageSepia: {
+		title: "Sepia",
+		css: "filter: sepia()",
+		summary: "Old-photograph brown. Pairs with some grayscale.",
+	},
+
+	imageBrightness: {
+		title: "Brightness",
+		css: "filter: brightness()",
+		summary: "100 is unchanged; lower darkens, higher lightens.",
+	},
+
+	imageContrast: {
+		title: "Contrast",
+		css: "filter: contrast()",
+		summary: "100 is unchanged; lower flattens, higher punches.",
+	},
+
+	imageSaturation: {
+		title: "Saturation",
+		css: "filter: saturate()",
+		summary: "100 is unchanged; 0 is gray, above 100 is more vivid.",
+	},
+
+	imageBlur: {
+		title: "Blur",
+		css: "filter: blur()",
+		summary: "Softens the picture, in pixels.",
+	},
+
+	imageAspect: {
+		title: "Proportions",
+		css: "aspect-ratio",
+		summary: "Crops the picture to a fixed shape, so pictures of any size line up.",
+		details: [
+			"The picture fills the shape and the overflow is cut, unless Picture Fit says " +
+				"otherwise. Picture Position chooses which part is kept.",
+		],
+	},
+
+	imageBlend: {
+		title: "Blend",
+		css: "mix-blend-mode",
+		summary: "Blends the picture into whatever is behind it.",
+		details: [
+			"Multiply drops a white background out — a sketch on white sits on parchment " +
+				"as if drawn there. Screen does the same for black.",
+		],
+	},
+
+	imageRotate: {
+		title: "Rotate",
+		css: "transform: rotate()",
+		summary: "Turns the picture. Its space in the layout stays where it was.",
+	},
+
+	imageFlip: {
+		title: "Flip",
+		css: "transform: scale()",
+		summary: "Mirrors the picture across or up and down.",
+	},
+
+	// ---------------------------------------------------------------- dividers --
+
+	dividerThickness: {
+		title: "Line Thickness",
+		summary: "How thick the divider's line is. Unset follows the theme.",
+	},
+
+	dividerStyle: {
+		title: "Line Style",
+		summary: "Solid, dashed, dotted or double.",
+	},
+
+	dividerColor: {
+		title: "Line Color",
+		summary: "The divider's color, ornament included. Unset follows the theme.",
+	},
+
+	dividerLength: {
+		title: "Line Length",
+		summary: "How much of the width the divider spans. A short one is centred.",
+		examples: [
+			{ code: "40%", note: "A short centred rule" },
+			{ code: "120px", note: "A fixed flourish" },
+		],
+	},
+
+	dividerSpacing: {
+		title: "Space Around",
+		summary: "Space above and below the divider.",
+	},
+
+	dividerOrnament: {
+		title: "Ornament",
+		summary: "A character or short text in the middle of the line.",
+		details: [
+			"Any character works, including the font's own ornaments. Takes the block's " +
+				"font and size.",
+		],
+		examples: [
+			{ code: "❦", note: "Floral heart" },
+			{ code: "⁂", note: "Asterism" },
+			{ code: "◆", note: "Diamond" },
+		],
+	},
 } satisfies Record<string, HelpEntry>;
 
 export type HelpKey = keyof typeof HELP;

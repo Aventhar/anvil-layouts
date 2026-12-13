@@ -334,24 +334,53 @@ matters once the layout is narrower than the note.
 
 ## Styling
 
-Every block has five styling sections. All of them are optional, and everything is
-stored with the layout, so it travels with an export.
+Every block has styling sections for its text, its size and space, its edges and what
+sits behind it; image and divider blocks add their own. All of them are optional, and
+everything is stored with the layout, so it travels with an export. Fields marked *all
+settings* only show when the panel is switched to **All settings**.
 
 **Text** — Text Color, Label Color, Align Text, Split Into Columns (magazine flow
 inside one block), Font Size, Font, Font Weight, Italic.
 
-**Space** — Space Inside (padding, per side), Height at Least, Height at Most, and
-**If It Does Not Fit** for when a capped height would clip content.
+**Typography** — Line Height, Letter Spacing, Letter Case (UPPERCASE, lowercase, Title
+Case), Small Caps, and **Drop Cap** (markdown blocks; the first letter sinks 2–5 lines
+deep). *All settings:* Paragraph Spacing, Indent (every paragraph after the first),
+Hyphenation, Line Breaks (balanced lines for headings, no lone last words for
+paragraphs), Numbers (lining, old-style, tabular), Ligatures, and Limit to Lines,
+which cuts the text off with an ellipsis.
+
+**Text Effects** — Text Shadow, Text Outline and Outline Color.
+
+Headings inside a block follow all of these. Obsidian normally styles headings
+itself, so a heading keeps its own weight, spacing and so on until the block says
+otherwise.
+
+**Size & Space** — Width, Width at Most, Space Inside (padding, per side), Space
+Outside (margin, per side), Height at Least, Height at Most, **If It Does Not Fit** for
+when a capped height would clip content, and Shadow. *All settings:* Opacity, and Blur
+Behind — frosted glass, for a translucent background over a picture.
 
 **Edges** — Border Thickness, Border Style, Border Color, Rounded Corners (per
-corner).
+corner), and Border On, to draw the border on chosen sides only. **Second Frame** draws
+another line around the block, with its own style, color, and gap (negative to draw
+it inside). *All settings:* **Frame Picture**, an image used as an ornamental frame —
+its corners stay as drawn and its sides stretch or tile.
 
 **Behind the Block** — Background Color, Background Image, Image Size, Image
-Position, Image Repeat, and **Dim Image**: a wash over the picture so text on top
-stays readable, toward dark or light.
+Position, Image Repeat, **Dim Image** (a wash over the picture so text on top stays
+readable, toward dark or light), a two-color Gradient over it, and Blend Picture to mix
+the picture into the background color.
 
 **The Image Itself** (image blocks) — Picture Size, Picture Fit, Picture Position,
-Picture Alignment, Alt Text, and **Recolor**.
+Picture Alignment, Crop to a Shape (square, 4 : 3, 16 : 9…), Picture Corners, Picture
+Border, Picture Shadow, Alt Text, and **Recolor**.
+
+**Picture Effects** (image blocks) — Grayscale, Sepia, Brightness, Contrast,
+Saturation and Blur sliders, Blend, Rotate (including a slight tilt) and Flip.
+
+**The Line** (divider blocks) — Line Thickness, Line Style, Line Color, Line Length,
+Space Around, and an **Ornament** — a character or short text such as `❦` or `* * *`
+set in the middle of the line.
 
 ### Recoloring an SVG
 

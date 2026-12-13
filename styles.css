@@ -948,3 +948,104 @@
 .setting-item-description .mod-warning {
 	color: var(--text-error);
 }
+
+/*
+ * A block's Font Weight and Italic reach its headings too. Obsidian sets both on every
+ * heading directly — font-weight: var(--font-weight), font-style: var(--h1-style) —
+ * and a rule on the element beats anything it inherits, so without these a Heading
+ * block ignored both settings entirely. Bold and italic markdown are left alone: they
+ * still go bolder or slant from wherever the block starts.
+ */
+.lf-block.lf-set-weight :is(h1, h2, h3, h4, h5, h6) {
+	font-weight: inherit;
+}
+
+/* Quotes too: Obsidian sets them upright, so an italic block kept its quotes upright. */
+.lf-block.lf-set-style :is(h1, h2, h3, h4, h5, h6, blockquote) {
+	font-style: inherit;
+}
+
+/*
+ * The same for the typography settings Obsidian also sets on every heading: line
+ * height, letter spacing, and the font variants (small caps, figures, ligatures).
+ */
+.lf-block.lf-set-line-height :is(h1, h2, h3, h4, h5, h6) {
+	line-height: inherit;
+}
+
+.lf-block.lf-set-letter-spacing :is(h1, h2, h3, h4, h5, h6) {
+	letter-spacing: inherit;
+}
+
+.lf-block.lf-set-caps :is(h1, h2, h3, h4, h5, h6) {
+	font-variant-caps: inherit;
+}
+
+.lf-block.lf-set-numeric :is(h1, h2, h3, h4, h5, h6) {
+	font-variant-numeric: inherit;
+}
+
+.lf-block.lf-set-ligatures :is(h1, h2, h3, h4, h5, h6) {
+	font-variant-ligatures: inherit;
+}
+
+/* --------------------------------------------------------- paragraph flow -- */
+
+/*
+ * Paragraph Spacing: the gap between one paragraph, list or quote and the next. The
+ * block's own top and bottom are left to Space Inside, so the first and last lose
+ * their margins rather than doubling it.
+ */
+.lf-block.lf-set-paragraph-spacing > :is(p, ul, ol, blockquote, pre, table) {
+	margin-block: 0;
+}
+
+.lf-block.lf-set-paragraph-spacing > * + :is(p, ul, ol, blockquote, pre, table) {
+	margin-block-start: var(--lf-paragraph-spacing);
+}
+
+/* First-line indent, the book convention: every paragraph but the first. */
+.lf-block.lf-set-indent > p + p {
+	text-indent: var(--lf-indent);
+}
+
+/* A drop cap: the first letter of the first paragraph, sunk a set number of lines. */
+.lf-block.lf-drop-cap > p:first-of-type::first-letter {
+	-webkit-initial-letter: var(--lf-drop-lines);
+	initial-letter: var(--lf-drop-lines);
+	margin-inline-end: 0.1em;
+}
+
+/* Limit to N lines: the rest is cut, and the last line ends in an ellipsis. */
+.lf-block.lf-clamp {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: var(--lf-max-lines);
+	overflow: hidden;
+}
+
+/* --------------------------------------------------------------- dividers -- */
+
+/*
+ * A styled divider. Anything left unset falls back to Obsidian's own rule — its
+ * thickness and colour — so changing one thing changes only that.
+ */
+.layout-forge .lf-rule {
+	display: flex;
+	align-items: center;
+	gap: 0.6em;
+	width: var(--lf-divider-length, 100%);
+	margin: var(--lf-divider-spacing, 1.5em) auto;
+	color: var(--lf-divider-color, var(--hr-color));
+}
+
+.layout-forge .lf-rule-line {
+	flex: 1 1 0;
+	border-top: var(--lf-divider-thickness, var(--hr-thickness, 2px)) var(--lf-divider-style, solid)
+		var(--lf-divider-color, var(--hr-color));
+}
+
+.layout-forge .lf-rule-ornament {
+	flex: 0 0 auto;
+	line-height: 1;
+}

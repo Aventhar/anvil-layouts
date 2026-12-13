@@ -61,49 +61,98 @@ export interface BackgroundLayers {
 	size?: string;
 	position?: string;
 	repeat?: string;
+	blend?: string;
+}
+
+type BackgroundStyle = Pick<
+	BlockStyle,
+	| "backgroundSize"
+	| "backgroundPosition"
+	| "backgroundRepeat"
+	| "backgroundDim"
+	| "backgroundDimTone"
+	| "gradientFrom"
+	| "gradientTo"
+	| "gradientDirection"
+	| "backgroundBlend"
+>;
+
+/** The block's gradient as a CSS image, or null when it has none. */
+export function gradientImage(style: BackgroundStyle): string | null {
+	if (!style.gradientFrom && !style.gradientTo) return null;
+	const from = style.gradientFrom || "transparent";
+	const to = style.gradientTo || "transparent";
+	if (style.gradientDirection === "radial") return `radial-gradient(${from}, ${to})`;
+	return `linear-gradient(${style.gradientDirection || "to bottom"}, ${from}, ${to})`;
 }
 
 /**
- * Builds the background layers for a block with an image.
+ * Builds a block's background layers: the dim wash, then the picture, then the
+ * gradient, top to bottom, with the background colour beneath them all.
  *
- * A dim is a flat gradient painted over the image, not opacity on the block — opacity
- * would fade the block's own text along with the picture, which is the opposite of
- * what dimming is for.
- *
- * The wash also gets its own size, position and repeat, pinned to cover the whole
- * block. Otherwise a Contain or Show-once image would be dimmed only where the
- * picture happens to land, leaving a bright margin around it.
+ * Every list is in that layer order, so each layer's size, position, repeat and blend
+ * stay matched to it. A layer the block does not have is left out entirely, rather
+ * than drawn as nothing — so a block with only a picture produces the same CSS it
+ * always did.
  */
-export function composeBackground(
-	url: string,
-	style: Pick<
-		BlockStyle,
-		"backgroundSize" | "backgroundPosition" | "backgroundRepeat" | "backgroundDim" | "backgroundDimTone"
-	>
-): BackgroundLayers {
-	const picture = `url("${url.replace(/"/g, "%22")}")`;
+export function backgroundLayers(url: string | null, style: BackgroundStyle): BackgroundLayers | null {
+	const layers: Array<{ image: string; size: string; position: string; repeat: string; blend: string }> = [];
 	const dim = Math.min(Math.max(style.backgroundDim ?? 0, 0), 100) / 100;
 
-	if (dim === 0) {
+	if (url && dim > 0) {
+		const rgb = style.backgroundDimTone === "light" ? "255, 255, 255" : "0, 0, 0";
+		const tint = `rgba(${rgb}, ${dim})`;
+		layers.push({
+			image: `linear-gradient(${tint}, ${tint})`,
+			size: "100% 100%",
+			position: "0% 0%",
+			repeat: "no-repeat",
+			blend: "normal",
+		});
+	}
+	if (url) {
+		// The picture's own values fall back to the CSS initial values, since an unset
+		// field means exactly that.
+		layers.push({
+			image: `url("${url.replace(/"/g, "%22")}")`,
+			size: style.backgroundSize || "auto",
+			position: style.backgroundPosition || "0% 0%",
+			repeat: style.backgroundRepeat || "repeat",
+			blend: style.backgroundBlend || "normal",
+		});
+	}
+	const gradient = gradientImage(style);
+	if (gradient) {
+		layers.push({ image: gradient, size: "auto", position: "0% 0%", repeat: "no-repeat", blend: "normal" });
+	}
+	if (layers.length === 0) return null;
+
+	// A lone picture keeps exactly the CSS it produced before gradients existed.
+	if (layers.length === 1 && url) {
 		return {
-			image: picture,
+			image: layers[0].image,
 			size: style.backgroundSize,
 			position: style.backgroundPosition,
 			repeat: style.backgroundRepeat,
+			// Blending the picture with the colour beneath is the point of this field.
+			blend: style.backgroundBlend,
 		};
 	}
 
-	const rgb = style.backgroundDimTone === "light" ? "255, 255, 255" : "0, 0, 0";
-	const tint = `rgba(${rgb}, ${dim})`;
-
-	// Each list is layer-order: wash first, picture second. The picture's own values
-	// fall back to the CSS initial values, since an unset field means exactly that.
+	const join = (key: "image" | "size" | "position" | "repeat" | "blend"): string =>
+		layers.map((layer) => layer[key]).join(", ");
 	return {
-		image: `linear-gradient(${tint}, ${tint}), ${picture}`,
-		size: `100% 100%, ${style.backgroundSize || "auto"}`,
-		position: `0% 0%, ${style.backgroundPosition || "0% 0%"}`,
-		repeat: `no-repeat, ${style.backgroundRepeat || "repeat"}`,
+		image: join("image"),
+		size: join("size"),
+		position: join("position"),
+		repeat: join("repeat"),
+		blend: layers.some((layer) => layer.blend !== "normal") ? join("blend") : undefined,
 	};
+}
+
+/** The background layers for a block with an image. Kept for its callers; see backgroundLayers. */
+export function composeBackground(url: string, style: BackgroundStyle): BackgroundLayers {
+	return backgroundLayers(url, style) ?? { image: "none" };
 }
 
 /**
@@ -357,7 +406,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 				return;
 
 			case "divider":
-				el.createEl("hr");
+				this.renderDivider(el, block.style);
 				return;
 
 			case "templateRef":
@@ -517,6 +566,98 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			attr: { src: url, alt: block.content?.alt ?? "" },
 		});
 		this.applyImageStyle(img, block.style);
+		this.applyPictureEffects(img, block.style, true);
+	}
+
+	/**
+	 * Corners, frame, filters, shape, blend and turn — on whatever element the reader
+	 * actually sees. For a recoloured SVG that is the masked wrapper, where corners and
+	 * a frame would be cut away by the mask, so only the rest apply.
+	 */
+	private applyPictureEffects(
+		target: HTMLElement,
+		style: BlockStyle | undefined,
+		framed: boolean
+	): void {
+		if (!style) return;
+		const s = target.style;
+
+		if (framed) {
+			if (style.imageRadius) s.borderRadius = style.imageRadius;
+			if (style.imageBorderWidth) {
+				s.border = `${style.imageBorderWidth} solid ${
+					style.imageBorderColor || "var(--background-modifier-border)"
+				}`;
+			}
+			if (style.imageAspect) {
+				s.aspectRatio = style.imageAspect;
+				// A shape is only a shape if the picture fills it; a fit chosen by hand wins.
+				if (!style.imageFit) s.objectFit = "cover";
+				if (!style.imageWidth) s.width = "100%";
+				if (!style.imageHeight) s.height = "auto";
+			}
+		}
+
+		const filters: string[] = [];
+		if (style.imageGrayscale) filters.push(`grayscale(${style.imageGrayscale}%)`);
+		if (style.imageSepia) filters.push(`sepia(${style.imageSepia}%)`);
+		if (style.imageBrightness !== undefined && style.imageBrightness !== 100) {
+			filters.push(`brightness(${style.imageBrightness}%)`);
+		}
+		if (style.imageContrast !== undefined && style.imageContrast !== 100) {
+			filters.push(`contrast(${style.imageContrast}%)`);
+		}
+		if (style.imageSaturation !== undefined && style.imageSaturation !== 100) {
+			filters.push(`saturate(${style.imageSaturation}%)`);
+		}
+		if (style.imageBlur) filters.push(`blur(${style.imageBlur}px)`);
+		// Last, so the shadow is cast by the picture as the filters left it.
+		if (style.imageShadow) filters.push(`drop-shadow(${style.imageShadow})`);
+		if (filters.length > 0) s.filter = filters.join(" ");
+
+		if (style.imageBlend) s.mixBlendMode = style.imageBlend;
+
+		const turns: string[] = [];
+		if (style.imageRotate) turns.push(`rotate(${style.imageRotate}deg)`);
+		if (style.imageFlip === "horizontal") turns.push("scaleX(-1)");
+		else if (style.imageFlip === "vertical") turns.push("scaleY(-1)");
+		else if (style.imageFlip === "both") turns.push("scale(-1, -1)");
+		if (turns.length > 0) s.transform = turns.join(" ");
+	}
+
+	/**
+	 * A divider. With nothing set it is Obsidian's own rule, exactly as before; once
+	 * anything is set it is drawn by the plugin, so it can take an ornament in the
+	 * middle — a line either side of it.
+	 */
+	private renderDivider(el: HTMLElement, style: BlockStyle | undefined): void {
+		const custom =
+			style &&
+			(style.dividerThickness ||
+				style.dividerStyle ||
+				style.dividerColor ||
+				style.dividerLength ||
+				style.dividerSpacing ||
+				style.dividerOrnament);
+		if (!custom) {
+			el.createEl("hr");
+			return;
+		}
+
+		const divider = el.createDiv({ cls: "lf-rule", attr: { role: "separator" } });
+		const d = divider.style;
+		if (style.dividerThickness) d.setProperty("--lf-divider-thickness", style.dividerThickness);
+		if (style.dividerStyle) d.setProperty("--lf-divider-style", style.dividerStyle);
+		if (style.dividerColor) d.setProperty("--lf-divider-color", style.dividerColor);
+		if (style.dividerLength) d.setProperty("--lf-divider-length", style.dividerLength);
+		if (style.dividerSpacing) d.setProperty("--lf-divider-spacing", style.dividerSpacing);
+
+		divider.createSpan({ cls: "lf-rule-line" });
+		const ornament = style.dividerOrnament?.trim();
+		if (ornament) {
+			divider.createSpan({ cls: "lf-rule-ornament", text: ornament });
+			divider.createSpan({ cls: "lf-rule-line" });
+		}
 	}
 
 	/**
@@ -553,6 +694,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 
 		const img = wrapper.createEl("img", { attr: { src: url, alt: "" } });
 		this.applyImageStyle(img, style);
+		this.applyPictureEffects(wrapper, style, false);
 	}
 
 	private applyImageStyle(img: HTMLImageElement, style: BlockStyle | undefined): void {
@@ -724,8 +866,17 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (style.borderRadius) s.borderRadius = style.borderRadius;
 		if (style.fontSize) s.fontSize = style.fontSize;
 		if (style.fontFamily) s.fontFamily = style.fontFamily;
-		if (style.fontWeight) s.fontWeight = style.fontWeight;
-		if (style.fontStyle) s.fontStyle = style.fontStyle;
+		// Marked as well as set: Obsidian gives every heading its own weight and style,
+		// which beats anything inherited — so headings inside need telling to follow
+		// the block. See .lf-set-weight in styles.css.
+		if (style.fontWeight) {
+			s.fontWeight = style.fontWeight;
+			el.addClass("lf-set-weight");
+		}
+		if (style.fontStyle) {
+			s.fontStyle = style.fontStyle;
+			el.addClass("lf-set-style");
+		}
 		if (style.textAlign) s.textAlign = style.textAlign;
 		if (style.minHeight) s.minHeight = style.minHeight;
 		if (style.maxHeight) s.maxHeight = style.maxHeight;
@@ -735,19 +886,143 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			? this.resolveImageUrl(style.backgroundImage)
 			: null;
 
-		if (imageUrl) {
-			const layers = composeBackground(imageUrl, style);
+		const layers = backgroundLayers(imageUrl, style);
+		if (layers) {
 			s.backgroundImage = layers.image;
 			if (layers.size) s.backgroundSize = layers.size;
 			if (layers.position) s.backgroundPosition = layers.position;
 			if (layers.repeat) s.backgroundRepeat = layers.repeat;
+			if (layers.blend) s.backgroundBlendMode = layers.blend;
 		}
+
+		this.applyTypography(el, style);
+		this.applyBox(el, style);
+		this.applyEdges(el, style);
 		// A fixed height without an overflow policy silently clips content.
 		if (style.overflow) s.overflow = style.overflow;
 		else if (style.maxHeight) s.overflow = "auto";
 		if (style.textColumns && style.textColumns > 1) {
 			s.columnCount = String(style.textColumns);
 			s.columnGap = "24px";
+		}
+	}
+
+	/**
+	 * Typography and text effects.
+	 *
+	 * Several of these are marked with a class as well as set: Obsidian gives every
+	 * heading its own line height, letter spacing and font variants, which beat
+	 * anything inherited — so headings inside need telling to follow the block. The
+	 * rest are drawn by rules in styles.css that inline styles cannot express: the
+	 * first letter of the first paragraph, or every paragraph after the first.
+	 */
+	private applyTypography(el: HTMLElement, style: BlockStyle): void {
+		const s = el.style;
+		const mark = (cls: string): void => {
+			el.addClass(cls);
+		};
+
+		if (style.lineHeight) {
+			s.lineHeight = style.lineHeight;
+			mark("lf-set-line-height");
+		}
+		if (style.letterSpacing) {
+			s.letterSpacing = style.letterSpacing;
+			mark("lf-set-letter-spacing");
+		}
+		if (style.textTransform) s.textTransform = style.textTransform;
+		if (style.smallCaps) {
+			s.fontVariantCaps = style.smallCaps;
+			mark("lf-set-caps");
+		}
+		if (style.numbers) {
+			s.fontVariantNumeric = style.numbers;
+			mark("lf-set-numeric");
+		}
+		if (style.ligatures) {
+			s.fontVariantLigatures = style.ligatures;
+			mark("lf-set-ligatures");
+		}
+		if (style.paragraphSpacing) {
+			s.setProperty("--lf-paragraph-spacing", style.paragraphSpacing);
+			mark("lf-set-paragraph-spacing");
+		}
+		if (style.textIndent) {
+			s.setProperty("--lf-indent", style.textIndent);
+			mark("lf-set-indent");
+		}
+		if (style.dropCap && style.dropCap > 1) {
+			s.setProperty("--lf-drop-lines", String(style.dropCap));
+			mark("lf-drop-cap");
+		}
+		if (style.hyphens) {
+			s.hyphens = style.hyphens;
+			s.setProperty("-webkit-hyphens", style.hyphens);
+		}
+		if (style.textWrap) s.setProperty("text-wrap", style.textWrap);
+		if (style.maxLines && style.maxLines > 0) {
+			s.setProperty("--lf-max-lines", String(style.maxLines));
+			mark("lf-clamp");
+		}
+
+		if (style.textShadow) s.textShadow = style.textShadow;
+		if (style.textOutlineWidth) {
+			s.setProperty("-webkit-text-stroke-width", style.textOutlineWidth);
+			s.setProperty("-webkit-text-stroke-color", style.textOutlineColor || "var(--background-primary)");
+			// Drawn behind the letters, so the outline never eats into them.
+			s.setProperty("paint-order", "stroke fill");
+		}
+	}
+
+	/** Size, space outside, shadow, and what shows through. */
+	private applyBox(el: HTMLElement, style: BlockStyle): void {
+		const s = el.style;
+		if (style.width) s.width = style.width;
+		if (style.maxWidth) s.maxWidth = style.maxWidth;
+		if (style.margin) s.margin = style.margin;
+		if (style.boxShadow) s.boxShadow = style.boxShadow;
+		if (style.opacity !== undefined && style.opacity < 100) {
+			s.opacity = String(Math.max(0, style.opacity) / 100);
+		}
+		if (style.backdropBlur) {
+			const blur = `blur(${style.backdropBlur}px)`;
+			s.backdropFilter = blur;
+			s.setProperty("-webkit-backdrop-filter", blur);
+		}
+	}
+
+	/** Which sides the border is on, the second frame, and a picture used as a frame. */
+	private applyEdges(el: HTMLElement, style: BlockStyle): void {
+		const s = el.style;
+
+		if (style.border && style.borderSides) {
+			const keep = new Set(style.borderSides.split(/\s+/));
+			for (const side of ["top", "right", "bottom", "left"]) {
+				if (!keep.has(side)) s.setProperty(`border-${side}`, "none");
+			}
+		}
+
+		if (style.frameWidth) {
+			s.outline = `${style.frameWidth} ${style.frameStyle || "solid"} ${
+				style.frameColor || "var(--background-modifier-border)"
+			}`;
+			if (style.frameGap) s.outlineOffset = style.frameGap;
+		}
+
+		const frameUrl = style.borderImage ? this.resolveImageUrl(style.borderImage) : null;
+		if (frameUrl) {
+			const width = style.borderImageWidth || "24px";
+			// The picture is drawn in the border's space, so a block without a border of
+			// its own is given an invisible one that wide.
+			if (!style.border) {
+				s.borderStyle = "solid";
+				s.borderColor = "transparent";
+				s.borderWidth = width;
+			}
+			s.borderImageSource = `url("${frameUrl.replace(/"/g, "%22")}")`;
+			s.borderImageSlice = style.borderImageSlice || "30";
+			s.borderImageWidth = width;
+			s.borderImageRepeat = style.borderImageRepeat || "stretch";
 		}
 	}
 

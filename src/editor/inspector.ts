@@ -1334,12 +1334,398 @@ function renderPlacementSection(
 function renderStyleSection(el: HTMLElement, block: Block, ctx: InspectorContext): void {
 	const style = (block.style = block.style ?? {});
 
+	if (block.type === "divider") renderDividerFields(el, style, ctx);
 	renderTextFields(el, style, ctx);
+	// A picture and a rule have no running text to set.
+	if (block.type !== "image" && block.type !== "divider") {
+		renderTypographyFields(el, block, style, ctx);
+		renderTextEffectsFields(el, style, ctx);
+	}
 	renderBoxFields(el, style, ctx);
 	renderBorderFields(el, style, ctx);
 	renderBackgroundFields(el, style, ctx);
-	if (block.type === "image") renderPictureFields(el, block, style, ctx);
+	if (block.type === "image") {
+		renderPictureFields(el, block, style, ctx);
+		renderPictureEffectsFields(el, style, ctx);
+	}
 }
+
+/**
+ * A slider over a number, for settings whose value is felt rather than typed —
+ * opacity, filters. `neutral` is the value that changes nothing: it is stored as
+ * unset, so returning the slider there clears the field and its modified marker.
+ */
+function sliderField(
+	el: HTMLElement,
+	ctx: InspectorContext,
+	key: HelpKey,
+	name: string,
+	limits: { min: number; max: number; step: number; neutral: number },
+	read: () => number | undefined,
+	write: (value: number | undefined) => void
+): void {
+	const setting = field(el, ctx, key, name, undefined, {
+		isSet: () => read() !== undefined,
+		clear: () => write(undefined),
+	});
+	setting.addSlider((slider) =>
+		slider
+			.setLimits(limits.min, limits.max, limits.step)
+			.setValue(read() ?? limits.neutral)
+			.setDynamicTooltip()
+			.onChange((v) => {
+				write(v === limits.neutral ? undefined : v);
+				syncField(setting);
+				// Preview only — rebuilding the panel mid-drag would drop the slider.
+				ctx.onChange();
+			})
+	);
+}
+
+/** A dropdown over small whole numbers, stored as a number. Empty is unset. */
+function countField(
+	el: HTMLElement,
+	ctx: InspectorContext,
+	key: HelpKey,
+	name: string,
+	options: Array<[string, string]>,
+	read: () => number | undefined,
+	write: (value: number | undefined) => void
+): void {
+	choiceField(
+		el,
+		ctx,
+		key,
+		name,
+		options,
+		() => (read() !== undefined ? String(read()) : undefined),
+		(v) => write(v ? Number(v) : undefined)
+	);
+}
+
+/** Line length, letter shapes and how paragraphs run. */
+function renderTypographyFields(
+	el: HTMLElement,
+	block: Block,
+	style: BlockStyle,
+	ctx: InspectorContext
+): void {
+	sectionHeading(el, "Typography");
+
+	styleTextField(el, ctx, style, "Line Height", "lineHeight", "inherit", undefined, false);
+	styleTextField(el, ctx, style, "Letter Spacing", "letterSpacing", "normal");
+
+	choiceField(
+		el,
+		ctx,
+		"textTransform",
+		"Letter Case",
+		[
+			["", "Inherit (default)"],
+			["none", "As typed"],
+			["uppercase", "UPPERCASE"],
+			["lowercase", "lowercase"],
+			["capitalize", "Title Case"],
+		],
+		() => style.textTransform,
+		(v) => {
+			style.textTransform = v;
+		}
+	);
+
+	choiceField(
+		el,
+		ctx,
+		"smallCaps",
+		"Small Caps",
+		[
+			["", "Inherit (default)"],
+			["normal", "Off"],
+			["small-caps", "Small caps"],
+			["all-small-caps", "All small caps"],
+		],
+		() => style.smallCaps,
+		(v) => {
+			style.smallCaps = v as BlockStyle["smallCaps"];
+		}
+	);
+
+	if (block.type === "markdown") {
+		countField(
+			el,
+			ctx,
+			"dropCap",
+			"Drop Cap",
+			[
+				["", "Off"],
+				["2", "2 lines"],
+				["3", "3 lines"],
+				["4", "4 lines"],
+				["5", "5 lines"],
+			],
+			() => style.dropCap,
+			(v) => {
+				style.dropCap = v;
+			}
+		);
+	}
+
+	if (!ctx.advanced) return;
+
+	styleTextField(el, ctx, style, "Paragraph Spacing", "paragraphSpacing", "inherit");
+	styleTextField(el, ctx, style, "Indent", "textIndent", "none");
+
+	choiceField(
+		el,
+		ctx,
+		"hyphens",
+		"Hyphenation",
+		[
+			["", "Inherit (default)"],
+			["auto", "On"],
+			["manual", "Off"],
+		],
+		() => style.hyphens,
+		(v) => {
+			style.hyphens = v === "auto" || v === "manual" ? v : undefined;
+		}
+	);
+
+	choiceField(
+		el,
+		ctx,
+		"textWrap",
+		"Line Breaks",
+		[
+			["", "Inherit (default)"],
+			["balance", "Balanced — headings"],
+			["pretty", "Avoid lone words — paragraphs"],
+			["wrap", "Normal"],
+		],
+		() => style.textWrap,
+		(v) => {
+			style.textWrap = v;
+		}
+	);
+
+	choiceField(
+		el,
+		ctx,
+		"numbers",
+		"Numbers",
+		[
+			["", "Inherit (default)"],
+			["normal", "The font's default"],
+			["lining-nums", "Lining — capital height"],
+			["oldstyle-nums", "Old-style — rise and fall"],
+			["lining-nums tabular-nums", "Tabular — line up in columns"],
+			["oldstyle-nums tabular-nums", "Tabular old-style"],
+		],
+		() => style.numbers,
+		(v) => {
+			style.numbers = v;
+		}
+	);
+
+	choiceField(
+		el,
+		ctx,
+		"ligatures",
+		"Ligatures",
+		[
+			["", "Inherit (default)"],
+			["normal", "On"],
+			["none", "Off"],
+			["common-ligatures discretionary-ligatures", "Extra"],
+		],
+		() => style.ligatures,
+		(v) => {
+			style.ligatures = v;
+		}
+	);
+
+	if (block.type !== "container") {
+		countField(
+			el,
+			ctx,
+			"maxLines",
+			"Limit to Lines",
+			[
+				["", "No limit"],
+				...Array.from({ length: 10 }, (_, i): [string, string] => [
+					String(i + 1),
+					i === 0 ? "1 line" : `${i + 1} lines`,
+				]),
+			],
+			() => style.maxLines,
+			(v) => {
+				style.maxLines = v;
+			}
+		);
+	}
+}
+
+/** Shadow and outline on the letters themselves. */
+function renderTextEffectsFields(
+	el: HTMLElement,
+	style: BlockStyle,
+	ctx: InspectorContext
+): void {
+	sectionHeading(el, "Text Effects");
+
+	styleTextField(el, ctx, style, "Text Shadow", "textShadow", "none", undefined, false);
+	styleTextField(el, ctx, style, "Text Outline", "textOutlineWidth", "none");
+	colorField(
+		el,
+		ctx,
+		"textOutlineColor",
+		"Outline Color",
+		"var(--background-primary)",
+		() => style.textOutlineColor,
+		(v) => {
+			style.textOutlineColor = v;
+		}
+	);
+}
+
+/** A divider's own line: weight, look, length, and an ornament in the middle. */
+function renderDividerFields(
+	el: HTMLElement,
+	style: BlockStyle,
+	ctx: InspectorContext
+): void {
+	sectionHeading(el, "The Line");
+
+	styleTextField(el, ctx, style, "Line Thickness", "dividerThickness", "theme");
+	choiceField(
+		el,
+		ctx,
+		"dividerStyle",
+		"Line Style",
+		[
+			["", "Solid (default)"],
+			["dashed", "Dashed"],
+			["dotted", "Dotted"],
+			["double", "Double"],
+		],
+		() => style.dividerStyle,
+		(v) => {
+			style.dividerStyle = v;
+		}
+	);
+	colorField(
+		el,
+		ctx,
+		"dividerColor",
+		"Line Color",
+		"var(--hr-color)",
+		() => style.dividerColor,
+		(v) => {
+			style.dividerColor = v;
+		}
+	);
+	styleTextField(el, ctx, style, "Line Length", "dividerLength", "100%");
+	styleTextField(el, ctx, style, "Space Around", "dividerSpacing", "24px");
+	styleTextField(el, ctx, style, "Ornament", "dividerOrnament", "none", undefined, false);
+}
+
+/** Filters, blend and turn for the picture in an image block. */
+function renderPictureEffectsFields(
+	el: HTMLElement,
+	style: BlockStyle,
+	ctx: InspectorContext
+): void {
+	sectionHeading(el, "Picture Effects");
+
+	const percent = { min: 0, max: 100, step: 5, neutral: 0 };
+	const around100 = { min: 0, max: 200, step: 5, neutral: 100 };
+	sliderField(el, ctx, "imageGrayscale", "Grayscale", percent, () => style.imageGrayscale, (v) => {
+		style.imageGrayscale = v;
+	});
+	sliderField(el, ctx, "imageSepia", "Sepia", percent, () => style.imageSepia, (v) => {
+		style.imageSepia = v;
+	});
+	sliderField(el, ctx, "imageBrightness", "Brightness", around100, () => style.imageBrightness, (v) => {
+		style.imageBrightness = v;
+	});
+	sliderField(el, ctx, "imageContrast", "Contrast", around100, () => style.imageContrast, (v) => {
+		style.imageContrast = v;
+	});
+	sliderField(el, ctx, "imageSaturation", "Saturation", around100, () => style.imageSaturation, (v) => {
+		style.imageSaturation = v;
+	});
+	sliderField(
+		el,
+		ctx,
+		"imageBlur",
+		"Blur",
+		{ min: 0, max: 20, step: 1, neutral: 0 },
+		() => style.imageBlur,
+		(v) => {
+			style.imageBlur = v;
+		}
+	);
+
+	choiceField(
+		el,
+		ctx,
+		"imageBlend",
+		"Blend",
+		BLEND_MODES,
+		() => style.imageBlend,
+		(v) => {
+			style.imageBlend = v;
+		}
+	);
+
+	countField(
+		el,
+		ctx,
+		"imageRotate",
+		"Rotate",
+		[
+			["", "None"],
+			["-6", "Tilt left"],
+			["6", "Tilt right"],
+			["90", "90°"],
+			["180", "180°"],
+			["270", "270°"],
+		],
+		() => style.imageRotate,
+		(v) => {
+			style.imageRotate = v;
+		}
+	);
+
+	choiceField(
+		el,
+		ctx,
+		"imageFlip",
+		"Flip",
+		[
+			["", "None"],
+			["horizontal", "Left to right"],
+			["vertical", "Upside down"],
+			["both", "Both"],
+		],
+		() => style.imageFlip,
+		(v) => {
+			style.imageFlip = v === "horizontal" || v === "vertical" || v === "both" ? v : undefined;
+		}
+	);
+}
+
+const BLEND_MODES: Array<[string, string]> = [
+	["", "Normal (default)"],
+	["multiply", "Multiply — darken, drop white"],
+	["screen", "Screen — lighten, drop black"],
+	["overlay", "Overlay"],
+	["darken", "Darken"],
+	["lighten", "Lighten"],
+	["color-burn", "Color burn"],
+	["soft-light", "Soft light"],
+	["luminosity", "Luminosity"],
+];
 
 /** A text box over one CSS property. The help key doubles as the style key. */
 /** A text box over one CSS property. The help key doubles as the style key. */
@@ -1490,7 +1876,10 @@ function renderBoxFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "Space");
+	sectionHeading(el, "Size & Space");
+
+	styleTextField(el, ctx, style, "Width", "width", "auto");
+	styleTextField(el, ctx, style, "Width at Most", "maxWidth", "none");
 
 	partsField(
 		el,
@@ -1510,6 +1899,52 @@ function renderBoxFields(
 			},
 		}
 	);
+
+	partsField(
+		el,
+		ctx,
+		"margin",
+		"Space Outside",
+		["top", "right", "bottom", "left"],
+		() => expandBox(style.margin),
+		(v) => {
+			style.margin = collapseBox(v as [string, string, string, string]);
+		},
+		undefined,
+		{
+			read: () => style.margin,
+			write: (v) => {
+				style.margin = v;
+			},
+		}
+	);
+
+	styleTextField(el, ctx, style, "Shadow", "boxShadow", "none", undefined, false);
+
+	if (ctx.advanced) {
+		sliderField(
+			el,
+			ctx,
+			"opacity",
+			"Opacity",
+			{ min: 0, max: 100, step: 5, neutral: 100 },
+			() => style.opacity,
+			(v) => {
+				style.opacity = v;
+			}
+		);
+		sliderField(
+			el,
+			ctx,
+			"backdropBlur",
+			"Blur Behind",
+			{ min: 0, max: 30, step: 1, neutral: 0 },
+			() => style.backdropBlur,
+			(v) => {
+				style.backdropBlur = v;
+			}
+		);
+	}
 
 	if (ctx.advanced) {
 		styleTextField(el, ctx, style, "Height at Least", "minHeight", "auto");
@@ -1650,6 +2085,182 @@ function renderBorderFields(
 			},
 		}
 	);
+
+	choiceField(
+		el,
+		ctx,
+		"borderSides",
+		"Border On",
+		[
+			["", "All sides (default)"],
+			["top", "Top"],
+			["bottom", "Bottom"],
+			["top bottom", "Top and bottom"],
+			["left", "Left"],
+			["right", "Right"],
+			["left right", "Left and right"],
+		],
+		() => style.borderSides,
+		(v) => {
+			style.borderSides = v;
+		}
+	);
+
+	renderFrameFields(el, style, ctx);
+	renderBorderImageFields(el, style, ctx);
+}
+
+/** A second line around the block, drawn as an outline so it never shifts the layout. */
+function renderFrameFields(el: HTMLElement, style: BlockStyle, ctx: InspectorContext): void {
+	const widthSetting = field(
+		el,
+		ctx,
+		"frameWidth",
+		"Second Frame",
+		undefined,
+		{
+			isSet: () => style.frameWidth !== undefined,
+			clear: () => {
+				delete style.frameWidth;
+			},
+		},
+		{
+			read: () => style.frameWidth,
+			write: (v) => {
+				style.frameWidth = v;
+			},
+		}
+	);
+	const hadFrame = Boolean(style.frameWidth);
+	widthSetting.addText((t) => {
+		t.setPlaceholder("none")
+			.setValue(style.frameWidth ?? "")
+			.onChange((v) => {
+				style.frameWidth = assumePixels(v) || undefined;
+				syncField(widthSetting);
+				ctx.onChange();
+			});
+		t.inputEl.addEventListener("blur", () => {
+			t.inputEl.value = assumePixels(t.inputEl.value);
+			// The frame's own fields appear once it has a width; rebuild on leaving the box.
+			if (Boolean(style.frameWidth) !== hadFrame) ctx.onChange({ fields: true });
+		});
+	});
+
+	if (!style.frameWidth) return;
+
+	choiceField(
+		el,
+		ctx,
+		"frameStyle",
+		"Frame Style",
+		[
+			["", "Solid (default)"],
+			["dashed", "Dashed"],
+			["dotted", "Dotted"],
+			["double", "Double"],
+		],
+		() => style.frameStyle,
+		(v) => {
+			style.frameStyle = v;
+		}
+	);
+	colorField(
+		el,
+		ctx,
+		"frameColor",
+		"Frame Color",
+		"var(--background-modifier-border)",
+		() => style.frameColor,
+		(v) => {
+			style.frameColor = v;
+		}
+	);
+	styleTextField(el, ctx, style, "Frame Gap", "frameGap", "0");
+}
+
+/** A picture cut into nine pieces and stretched or tiled around the edge. */
+function renderBorderImageFields(
+	el: HTMLElement,
+	style: BlockStyle,
+	ctx: InspectorContext
+): void {
+	if (!ctx.advanced && !style.borderImage) return;
+
+	const imageSetting = field(
+		el,
+		ctx,
+		"borderImage",
+		"Frame Picture",
+		undefined,
+		{
+			isSet: () => style.borderImage !== undefined,
+			clear: () => {
+				delete style.borderImage;
+			},
+		},
+		{
+			read: () => style.borderImage,
+			write: (v) => {
+				style.borderImage = v;
+			},
+		}
+	);
+	imageSetting
+		.addText((t) =>
+			t
+				.setPlaceholder("Attachments/frame.png")
+				.setValue(style.borderImage ?? "")
+				.onChange((v) => {
+					style.borderImage = v.trim() || undefined;
+					syncField(imageSetting);
+					ctx.onChange();
+				})
+		)
+		.addExtraButton((b) =>
+			b
+				.setIcon("image")
+				.setTooltip("Pick an image from the vault")
+				.onClick(() => {
+					new ImagePickerModal(ctx.app, (file) => {
+						style.borderImage = file.path;
+						ctx.onChange({ fields: true });
+					}).open();
+				})
+		)
+		.addExtraButton((b) =>
+			b
+				.setIcon("x")
+				.setTooltip("Remove the frame picture")
+				.onClick(() => {
+					delete style.borderImage;
+					delete style.borderImageSlice;
+					delete style.borderImageWidth;
+					delete style.borderImageRepeat;
+					ctx.onChange({ fields: true });
+				})
+		);
+
+	if (!style.borderImage) return;
+
+	styleTextField(el, ctx, style, "Corner Size in Picture", "borderImageSlice", "30", undefined, false);
+	styleTextField(el, ctx, style, "Frame Thickness", "borderImageWidth", "24px");
+	choiceField(
+		el,
+		ctx,
+		"borderImageRepeat",
+		"Frame Sides",
+		[
+			["", "Stretch (default)"],
+			["repeat", "Tile"],
+			["round", "Tile, whole pieces only"],
+			["space", "Tile, spaced evenly"],
+		],
+		() => style.borderImageRepeat,
+		(v) => {
+			style.borderImageRepeat = v;
+		}
+	);
 }
 
 /** What sits behind the content: a flat color, an image, and the wash over it. */
@@ -1674,6 +2285,62 @@ function renderBackgroundFields(
 	);
 
 	renderBackgroundImageFields(el, style, ctx);
+
+	colorField(
+		el,
+		ctx,
+		"gradientFrom",
+		"Gradient From",
+		"transparent",
+		() => style.gradientFrom,
+		(v) => {
+			style.gradientFrom = v;
+		}
+	);
+	colorField(
+		el,
+		ctx,
+		"gradientTo",
+		"Gradient To",
+		"transparent",
+		() => style.gradientTo,
+		(v) => {
+			style.gradientTo = v;
+		}
+	);
+	choiceField(
+		el,
+		ctx,
+		"gradientDirection",
+		"Gradient Direction",
+		[
+			["", "Top to bottom (default)"],
+			["to top", "Bottom to top"],
+			["to right", "Left to right"],
+			["to left", "Right to left"],
+			["to bottom right", "Diagonal ↘"],
+			["to top right", "Diagonal ↗"],
+			["radial", "From the center out"],
+		],
+		() => style.gradientDirection,
+		(v) => {
+			style.gradientDirection = v;
+		}
+	);
+
+	if (style.backgroundImage) {
+		choiceField(
+			el,
+			ctx,
+			"backgroundBlend",
+			"Blend Picture",
+			BLEND_MODES,
+			() => style.backgroundBlend,
+			(v) => {
+				style.backgroundBlend = v;
+			}
+		);
+	}
 }
 
 /**
@@ -1939,6 +2606,40 @@ function renderPictureFields(
 			style.imageAlign = v === "left" ? undefined : (v as BlockStyle["imageAlign"]);
 		}
 	);
+
+	choiceField(
+		el,
+		ctx,
+		"imageAspect",
+		"Crop to a Shape",
+		[
+			["", "Its own shape (default)"],
+			["1 / 1", "Square"],
+			["4 / 3", "4 : 3"],
+			["3 / 2", "3 : 2"],
+			["16 / 9", "16 : 9 — wide"],
+			["3 / 4", "3 : 4 — portrait"],
+			["2 / 3", "2 : 3 — portrait"],
+		],
+		() => style.imageAspect,
+		(v) => {
+			style.imageAspect = v;
+		}
+	);
+	styleTextField(el, ctx, style, "Picture Corners", "imageRadius", "0");
+	styleTextField(el, ctx, style, "Picture Border", "imageBorderWidth", "none");
+	colorField(
+		el,
+		ctx,
+		"imageBorderColor",
+		"Picture Border Color",
+		"var(--background-modifier-border)",
+		() => style.imageBorderColor,
+		(v) => {
+			style.imageBorderColor = v;
+		}
+	);
+	styleTextField(el, ctx, style, "Picture Shadow", "imageShadow", "none", undefined, false);
 }
 
 function splitTracks(value: string): string[] | undefined {

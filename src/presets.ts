@@ -54,10 +54,120 @@ export const BUILTIN_PRESETS: Record<string, Array<[string, string]>> = {
 		["var(--font-monospace)", "Monospace"],
 		["var(--font-interface)", "Interface font"],
 	],
-	background: themeColors(),
+	background: [
+		...themeColors(),
+		// See-through, for Blur Behind: the page behind shows, frosted.
+		["color-mix(in srgb, var(--background-primary) 60%, transparent)", "Translucent (for Blur Behind)"],
+		["color-mix(in srgb, var(--background-secondary) 75%, transparent)", "Translucent panel"],
+	],
 	color: themeColors(),
 	labelColor: themeColors(),
 	borderColor: themeColors(),
+	textOutlineColor: themeColors(),
+	frameColor: themeColors(),
+	gradientFrom: themeColors(),
+	gradientTo: themeColors(),
+	imageBorderColor: themeColors(),
+	dividerColor: themeColors(),
+	lineHeight: [
+		["1", "Solid — display type"],
+		["1.15", "Tight — headings"],
+		["1.5", "Comfortable — body text"],
+		["1.8", "Airy"],
+	],
+	letterSpacing: [
+		["-0.02em", "Tightened — large headlines"],
+		["0.05em", "Slightly open"],
+		["0.1em", "Spaced capitals"],
+		["0.2em", "Wide — labels, kickers"],
+	],
+	paragraphSpacing: [
+		["0", "None — with an indent"],
+		["8px", "Close"],
+		["16px", "Clear"],
+	],
+	textIndent: [
+		["1em", "Small"],
+		["1.5em", "Classic"],
+		["2.5em", "Deep"],
+	],
+	textShadow: [
+		["0 1px 3px rgb(0 0 0 / 0.5)", "Soft — text over pictures"],
+		["0 2px 12px rgb(0 0 0 / 0.7)", "Strong — busy pictures"],
+		["2px 2px 0 var(--background-modifier-border)", "Hard, offset"],
+		["0 0 8px var(--interactive-accent)", "Glow"],
+	],
+	textOutlineWidth: [
+		["2px", "Fine"],
+		["4px", "Bold"],
+		["8px", "Sticker"],
+	],
+	width: [
+		["320px", "Card"],
+		["50%", "Half"],
+		["fit-content", "As wide as its content"],
+	],
+	maxWidth: [
+		["680px", "Readable text"],
+		["900px", "Wide"],
+	],
+	margin: [
+		["0 auto", "Centred"],
+		["16px 0", "Space above and below"],
+	],
+	boxShadow: [
+		["0 1px 3px rgb(0 0 0 / 0.2)", "Subtle"],
+		["0 6px 20px rgb(0 0 0 / 0.25)", "Lifted card"],
+		["4px 4px 0 var(--text-normal)", "Hard, offset"],
+		["inset 0 0 0 1px var(--background-modifier-border)", "Inner line"],
+	],
+	frameGap: [
+		["3px", "Close outside"],
+		["-6px", "Inset"],
+		["-12px", "Deep inset"],
+	],
+	borderImageSlice: [
+		["30", "30 pixels of the picture"],
+		["33%", "A third of the picture"],
+	],
+	borderImageWidth: [
+		["16px", "Fine"],
+		["24px", "Medium"],
+		["40px", "Heavy"],
+	],
+	imageRadius: [
+		["6px", "Softened"],
+		["16px", "Rounded"],
+		["50%", "Circle (with Square proportions)"],
+	],
+	imageBorderWidth: [
+		["1px", "Hairline"],
+		["4px", "Frame"],
+	],
+	imageShadow: [
+		["0 2px 4px rgb(0 0 0 / 0.3)", "Subtle"],
+		["0 6px 14px rgb(0 0 0 / 0.4)", "Lifted"],
+		["0 0 10px var(--interactive-accent)", "Glow"],
+	],
+	dividerThickness: [
+		["1px", "Hairline"],
+		["3px", "Heavy"],
+	],
+	dividerLength: [
+		["30%", "Short, centred"],
+		["60%", "Most of the width"],
+	],
+	dividerSpacing: [
+		["8px", "Close"],
+		["32px", "Roomy"],
+	],
+	dividerOrnament: [
+		["❦", "Floral heart"],
+		["⁂", "Asterism"],
+		["◆", "Diamond"],
+		["✦", "Star"],
+		["§", "Section sign"],
+	],
 	padding: [
 		["8px", "Tight, even"],
 		["12px 16px", "Card"],

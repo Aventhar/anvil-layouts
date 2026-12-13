@@ -146,6 +146,105 @@ export interface BlockStyle {
 	pageAlign?: "left" | "center" | "right";
 	/** Multi-column text flow inside a single block (magazine layouts). */
 	textColumns?: number;
+
+	// ------------------------------------------------------------- typography --
+	/** Unitless multiplier preferred ("1.2"), so it scales with each element's size. */
+	lineHeight?: string;
+	letterSpacing?: string;
+	/** CSS text-transform: none, uppercase, lowercase, capitalize. */
+	textTransform?: string;
+	/** CSS font-variant-caps. */
+	smallCaps?: "normal" | "small-caps" | "all-small-caps";
+	/** Space between paragraphs, lists and quotes inside the block. */
+	paragraphSpacing?: string;
+	/** First-line indent of every paragraph that follows another. */
+	textIndent?: string;
+	/** Lines the first letter spans. Markdown blocks only. */
+	dropCap?: number;
+	hyphens?: "auto" | "manual";
+	/** CSS text-wrap: balance, pretty, wrap. */
+	textWrap?: string;
+	/** CSS font-variant-numeric. */
+	numbers?: string;
+	/** CSS font-variant-ligatures. */
+	ligatures?: string;
+	/** Cut the text off after this many lines, with an ellipsis. */
+	maxLines?: number;
+
+	// ----------------------------------------------------------- text effects --
+	textShadow?: string;
+	textOutlineWidth?: string;
+	textOutlineColor?: string;
+
+	// ------------------------------------------------------------ size, space --
+	width?: string;
+	maxWidth?: string;
+	/** Space outside the block. "auto" on both sides centres a narrow one. */
+	margin?: string;
+	boxShadow?: string;
+	/** 0–100. */
+	opacity?: number;
+	/** Pixels of blur applied to whatever shows through the block. */
+	backdropBlur?: number;
+
+	// ------------------------------------------------------------------ edges --
+	/** Which sides the border is drawn on: some of "top right bottom left". Unset is all. */
+	borderSides?: string;
+	/** A second frame (CSS outline), drawn outside the border or, with a negative gap, inside. */
+	frameWidth?: string;
+	frameStyle?: string;
+	frameColor?: string;
+	frameGap?: string;
+	/** A picture used as the frame. Vault path or URL, like backgroundImage. */
+	borderImage?: string;
+	/** How far in from each edge the picture is cut, in its own pixels or %. */
+	borderImageSlice?: string;
+	borderImageWidth?: string;
+	/** CSS border-image-repeat: stretch, repeat, round, space. */
+	borderImageRepeat?: string;
+
+	// ------------------------------------------------------------- background --
+	gradientFrom?: string;
+	gradientTo?: string;
+	/** "to bottom", "135deg", or "radial". */
+	gradientDirection?: string;
+	/** CSS background-blend-mode, for the background picture over the colour beneath. */
+	backgroundBlend?: string;
+
+	// -------------------------------------------------------- the picture itself --
+	imageRadius?: string;
+	imageBorderWidth?: string;
+	imageBorderColor?: string;
+	/** Shadow that follows the picture's shape, transparency included. */
+	imageShadow?: string;
+	/** 0–100. */
+	imageGrayscale?: number;
+	/** 0–100. */
+	imageSepia?: number;
+	/** Percent; 100 is unchanged. */
+	imageBrightness?: number;
+	imageContrast?: number;
+	imageSaturation?: number;
+	/** Pixels. */
+	imageBlur?: number;
+	/** CSS aspect-ratio, e.g. "1 / 1". The picture is cropped to fill it. */
+	imageAspect?: string;
+	/** CSS mix-blend-mode, against whatever is behind the picture. */
+	imageBlend?: string;
+	/** Degrees. */
+	imageRotate?: number;
+	imageFlip?: "horizontal" | "vertical" | "both";
+
+	// ---------------------------------------------------------------- dividers --
+	dividerThickness?: string;
+	dividerStyle?: string;
+	dividerColor?: string;
+	/** How much of the block's width the line spans. */
+	dividerLength?: string;
+	/** Space above and below. */
+	dividerSpacing?: string;
+	/** A character or short text centred on the line, e.g. ❦. */
+	dividerOrnament?: string;
 }
 
 export type BlockType =
