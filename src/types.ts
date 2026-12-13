@@ -8,6 +8,12 @@ export interface BlockContent {
 	value?: string;
 	/** `property` source: frontmatter key. */
 	property?: string;
+	/**
+	 * `property` source: when the property is a list, draw the block once per item,
+	 * each copy showing one item with the block's own styling. A single value is drawn
+	 * once as usual, and an empty or missing list falls back like any empty property.
+	 */
+	eachItem?: boolean;
 	/** `section` source: note-body heading to pull. */
 	heading?: string;
 	/** `template` source: id of another saved layout. */

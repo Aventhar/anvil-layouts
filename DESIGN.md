@@ -48,6 +48,14 @@ A block can also **fall back**: bind to `prep_time`, and if the property is abse
 show free-typed text instead. Binding is an enhancement layered on typing, not a
 replacement for it.
 
+A `property` block with `eachItem: true` repeats for a list: the renderer draws the
+block once per item, each copy given that item as its whole content. Repetition lives
+on the block rather than in numbered slots (`trait_1` … `trait_10`) so a layout never
+caps how many items a note can have, and never carries empty slots for notes with
+fewer. Copies share the block's id: the layout has one block, and the editor treats
+every copy as that block. A non-list value or an empty list does not repeat, so it
+takes the ordinary path through fallback and Hide When Empty.
+
 ## Where free-typed content lives
 
 Two storage strategies, chosen per block by content weight. The GUI lets you type

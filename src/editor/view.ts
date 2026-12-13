@@ -1466,13 +1466,14 @@ export class LayoutEditor extends Component {
 		previous.forEach((el) => el.removeClass("lf-preview-selected"));
 		if (!this.selectedId) return;
 
-		const match = this.previewEl.querySelector<HTMLElement>(
-			`[data-lf-block-id="${CSS.escape(this.selectedId)}"]`
+		// All of them: a block drawn once per list item has a copy for each.
+		const matches = Array.from(
+			this.previewEl.querySelectorAll<HTMLElement>(`[data-lf-block-id="${CSS.escape(this.selectedId)}"]`)
 		);
-		if (!match) return;
+		if (matches.length === 0) return;
 
-		match.addClass("lf-preview-selected");
-		if (scroll) match.scrollIntoView({ block: "nearest", behavior: "smooth" });
+		for (const match of matches) match.addClass("lf-preview-selected");
+		if (scroll) matches[0].scrollIntoView({ block: "nearest", behavior: "smooth" });
 	}
 
 	/**

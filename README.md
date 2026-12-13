@@ -337,6 +337,9 @@ Select a block and set **Comes From**:
 | **Note body section** | Everything under a given `## Heading` in the note |
 | **Embed another note** | A wikilink target, rendered in place |
 
+A list property shows as a bulleted list, or as one block per item — see
+[One block per list item](#one-block-per-list-item).
+
 Binding is always optional and always falls back. **If Empty, Fall Back To** decides
 what a note without that property shows: free text, or a fixed message.
 
@@ -612,6 +615,30 @@ their spacing either way.
 The editor's preview deliberately ignores this and shows those blocks as ghosts —
 dimmed and dashed. Whichever note the preview borrows its data from, honoring it there
 would hide the very blocks you are configuring.
+
+### One block per list item
+
+A property that holds a list normally shows as a bulleted list in one block. Turn on
+**One Block per Item**, under the block's Property Name, and the block is drawn once
+for each item instead. Every copy has the block's styling and label.
+
+```yaml
+rarity: Uncommon
+size: Medium
+traits: [Animal, Spider, Venomous]
+```
+
+A row holding a `rarity` block, a `size` block and one `traits` block with this
+turned on shows five pills: Uncommon, Medium, Animal, Spider, Venomous. Another note
+with eight traits shows ten pills, all from the same layout, with no numbered slots to
+set up in advance.
+
+- A single value instead of a list draws the block once, as usual.
+- An empty or missing list counts as absent, so **If Empty, Fall Back To** and
+  **Hide When Empty** apply.
+- On an image block, a list of pictures draws one picture per item.
+- The layout still has one block. The Blocks pane shows it as "each item of traits",
+  and clicking any copy in the preview selects it.
 
 ---
 

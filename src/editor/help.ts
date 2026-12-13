@@ -266,6 +266,25 @@ export const HELP = {
 		],
 	},
 
+	eachItem: {
+		title: "One Block per Item",
+		summary:
+			"When the property is a list, draws this block once for each item instead of " +
+			"once with a bulleted list.",
+		details: [
+			"Every copy has this block's styling and its label, and sits where the block " +
+				"would: side by side in a row, one under another in a stack. Three items " +
+				"draw three copies and twelve draw twelve, with no slots to set up in advance.",
+			"A single value rather than a list draws the block once, as usual. An empty or " +
+				"missing list counts as absent, so the fallback and Hide When Empty apply.",
+			"On an image block, a list of pictures draws one picture per item.",
+			"The layout still has one block, so clicking any copy in the preview selects it.",
+		],
+		examples: [
+			{ code: "traits: [Animal, Spider]", note: "Two copies: Animal, then Spider" },
+		],
+	},
+
 	section: {
 		title: "Heading",
 		summary:

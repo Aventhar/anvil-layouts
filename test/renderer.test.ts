@@ -4,6 +4,8 @@ import {
 	gradientImage,
 	isSvgSource,
 	labelPlacement,
+	listItems,
+	propertyText,
 	stripEmbedSyntax,
 	withInlineLabel,
 } from "../src/renderer";
@@ -82,5 +84,31 @@ describe("labels", () => {
 
 	it("wraps an inline label so it can be coloured", () => {
 		expect(withInlineLabel(" Ten ", " **Age** ")).toBe(`<span class="lf-label">**Age**</span> Ten`);
+	});
+});
+
+describe("one block per list item", () => {
+	it("gives one item per entry, in order", () => {
+		expect(listItems(["Animal", "Spider", "Venomous"])).toEqual(["Animal", "Spider", "Venomous"]);
+	});
+
+	it("turns numbers and yes/no values into text", () => {
+		expect(listItems([3, true])).toEqual(["3", "true"]);
+	});
+
+	it("skips blank entries", () => {
+		expect(listItems(["Animal", "", "  ", null, "Spider"])).toEqual(["Animal", "Spider"]);
+	});
+
+	it("does not repeat a single value, an empty list or a missing property", () => {
+		expect(listItems("Animal")).toBeNull();
+		expect(listItems([])).toBeNull();
+		expect(listItems(["", null])).toBeNull();
+		expect(listItems(undefined)).toBeNull();
+	});
+
+	it("shows a group inside a list as JSON", () => {
+		expect(listItems([{ name: "Bite" }])).toEqual(['```json\n{\n  "name": "Bite"\n}\n```']);
+		expect(propertyText("Bite")).toBe("Bite");
 	});
 });

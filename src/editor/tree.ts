@@ -298,7 +298,7 @@ export function blockLabel(block: Block): string {
 			: "Markdown";
 	switch (content?.source) {
 		case "property":
-			return `${kind} · property: ${content.property || "(unset)"}`;
+			return `${kind} · ${content.eachItem ? "each item of" : "property:"} ${content.property || "(unset)"}`;
 		case "section":
 			return `${kind} · section: ${content.heading || "(unset)"}`;
 		case "embed":

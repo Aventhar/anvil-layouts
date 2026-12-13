@@ -158,6 +158,25 @@ export function composeBackground(url: string, style: BackgroundStyle): Backgrou
 	return backgroundLayers(url, style) ?? { image: "none" };
 }
 
+/** A property value as markdown. A group of values shows as JSON, readable if not pretty. */
+export function propertyText(raw: unknown): string {
+	if (typeof raw === "object" && raw !== null) return "```json\n" + JSON.stringify(raw, null, 2) + "\n```";
+	return String(raw);
+}
+
+/**
+ * A list property's items as text, one per block copy, or null when the value is
+ * not a list or has nothing in it. Blank items are skipped: a stray "-" in the
+ * frontmatter should not draw an empty pill.
+ */
+export function listItems(raw: unknown): string[] | null {
+	if (!Array.isArray(raw)) return null;
+	const items = raw
+		.filter((item) => item !== null && item !== undefined && String(item).trim() !== "")
+		.map(propertyText);
+	return items.length > 0 ? items : null;
+}
+
 /**
  * Reduces whatever names a picture to a bare path.
  *
@@ -372,8 +391,20 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		parent: HTMLElement,
 		pass: Component,
 		depth: number,
-		seen: Set<string>
+		seen: Set<string>,
+		item?: string
 	): Promise<void> {
+		// One copy per list item, each drawn exactly as the block would be with that
+		// item as its whole content. Copies share the block's id, so clicking any of
+		// them in the editor selects the one block they all came from.
+		if (item === undefined) {
+			const items = this.itemsToRepeat(original);
+			if (items) {
+				for (const each of items) await this.renderBlock(original, parent, pass, depth, seen, each);
+				return;
+			}
+		}
+
 		// Drawn with its saved style folded in, so everything below reads one style.
 		// A copy: the layout itself is shared, and must not be changed by drawing it.
 		const block: Block = original.savedStyle
@@ -422,11 +453,11 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 				return;
 
 			case "image":
-				await this.renderImage(block, el, pass);
+				await this.renderImage(block, el, pass, item);
 				return;
 
 			default:
-				await this.renderContent(block, el, pass);
+				await this.renderContent(block, el, pass, item);
 		}
 	}
 
@@ -476,9 +507,10 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 	private async renderContent(
 		block: Block,
 		el: HTMLElement,
-		pass: Component
+		pass: Component,
+		item?: string
 	): Promise<void> {
-		const resolved = await this.resolveContent(block);
+		const resolved = item !== undefined ? { markdown: item, empty: false } : await this.resolveContent(block);
 
 		if (resolved.empty) {
 			if (this.omitEmpty(el, block)) return;
@@ -533,9 +565,10 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 	private async renderImage(
 		block: Block,
 		el: HTMLElement,
-		pass: Component
+		pass: Component,
+		item?: string
 	): Promise<void> {
-		const resolved = await this.resolveContent(block);
+		const resolved = item !== undefined ? { markdown: item, empty: false } : await this.resolveContent(block);
 
 		if (resolved.empty) {
 			if (this.omitEmpty(el, block)) return;
@@ -780,14 +813,15 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		return { markdown: "", empty: true };
 	}
 
-	private readProperty(key: string | undefined): string | null {
-		if (!key) return null;
+	private rawProperty(key: string | undefined): unknown {
+		if (!key) return undefined;
 		const file = this.app.vault.getAbstractFileByPath(this.sourcePath);
-		if (!(file instanceof TFile)) return null;
-		const frontmatter = this.app.metadataCache.getFileCache(file)?.frontmatter;
-		if (!frontmatter) return null;
+		if (!(file instanceof TFile)) return undefined;
+		return this.app.metadataCache.getFileCache(file)?.frontmatter?.[key];
+	}
 
-		const raw = frontmatter[key];
+	private readProperty(key: string | undefined): string | null {
+		const raw = this.rawProperty(key);
 		if (raw === undefined || raw === null || raw === "") return null;
 
 		// Lists become markdown lists so they render as lists, not "a,b,c".
@@ -795,8 +829,19 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			if (raw.length === 0) return null;
 			return raw.map((item) => `- ${String(item)}`).join("\n");
 		}
-		if (typeof raw === "object") return "```json\n" + JSON.stringify(raw, null, 2) + "\n```";
-		return String(raw);
+		return propertyText(raw);
+	}
+
+	/**
+	 * The items to draw a block once for, or null to draw it once as usual. Only a
+	 * list with something in it repeats: a single value is the same as a one-item
+	 * list, and an empty list should fall back like any other empty property.
+	 */
+	private itemsToRepeat(block: Block): string[] | null {
+		const content = block.content;
+		if (!content?.eachItem || content.source !== "property") return null;
+		if (block.type === "container" || block.type === "divider" || block.type === "templateRef") return null;
+		return listItems(this.rawProperty(content.property));
 	}
 
 	/** Pull everything under a `## Heading` up to the next heading of equal-or-higher level. */

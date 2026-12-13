@@ -1,5 +1,5 @@
 import { Notice, Setting } from "obsidian";
-import { Block, ContentSource } from "../../types";
+import { Block, BlockContent, ContentSource } from "../../types";
 import { ImagePickerModal } from "../image-picker";
 import { inlineTemplate } from "../tree";
 import { InspectorContext } from "./context";
@@ -57,6 +57,29 @@ export function renderTemplateRefSection(
  * Image blocks share the content pipeline but not its wording: the value is a picture,
  * not prose, so Section and Embed are meaningless and "Default text" is a file.
  */
+/** Whether a list property draws the block once per item. */
+function renderEachItem(el: HTMLElement, content: BlockContent, ctx: InspectorContext): void {
+	field(
+		el,
+		ctx,
+		"eachItem",
+		"One Block per Item",
+		"For a list: draw this block once for each item, with the same styling.",
+		{
+			isSet: () => content.eachItem === true,
+			clear: () => {
+				delete content.eachItem;
+			},
+		}
+	).addToggle((toggle) =>
+		toggle.setValue(content.eachItem === true).onChange((value) => {
+			if (value) content.eachItem = true;
+			else delete content.eachItem;
+			ctx.onChange({ tree: true });
+		})
+	);
+}
+
 export function renderImageContentSection(
 	el: HTMLElement,
 	block: Block,
@@ -99,6 +122,7 @@ export function renderImageContentSection(
 				suggest: (input) => suggestProperties(input, ctx),
 			}
 		);
+		renderEachItem(el, content, ctx);
 	}
 
 	const fileSetting = field(
@@ -277,6 +301,7 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 				suggest: (input) => suggestProperties(input, ctx),
 			}
 		);
+		renderEachItem(el, content, ctx);
 	}
 
 	if (content.source === "section") {
