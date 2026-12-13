@@ -544,6 +544,10 @@ split between its blocks. **When Printed**, under Size & Space in *all settings*
 changes that for one block: keep a whole stat block together, or start a chapter on a
 new page.
 
+To make a PDF, use Obsidian's own export: **⋯** at the top right of the note →
+**Export to PDF**, or "Export to PDF" in the command palette. Obsidian has no
+separate Print command, so print from the PDF.
+
 ---
 
 ## Fonts

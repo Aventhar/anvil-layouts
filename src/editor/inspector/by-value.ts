@@ -11,7 +11,7 @@ export function renderByValueSection(el: HTMLElement, block: Block, ctx: Inspect
 	sectionHeading(el, "Style by Value");
 	const rules = block.byValue ?? [];
 
-	rules.forEach((rule, index) => renderRule(el.createDiv({ cls: "lf-rule" }), block, rule, index, ctx));
+	rules.forEach((rule, index) => renderRule(el.createDiv({ cls: "lf-value-rule" }), block, rule, index, ctx));
 
 	field(
 		el,

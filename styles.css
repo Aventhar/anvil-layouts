@@ -1417,6 +1417,20 @@ button.lf-starter-card:focus-visible {
 		break-after: avoid;
 	}
 
+	/* The theme's divider color is a pale grey meant for a lit screen, and all but
+	   disappears on paper, worse on a colored block. In print a divider follows the
+	   text around it instead, at half strength. A Line Color set on the divider
+	   still wins, since it sets --lf-divider-color. */
+	.layout-forge .lf-divider {
+		--hr-color: color-mix(in srgb, currentColor 50%, transparent);
+	}
+
+	/* Obsidian gives a rule its own faint text color; it takes the block's instead,
+	   so the mix above is of the text the divider sits among. */
+	.layout-forge .lf-divider hr {
+		color: inherit;
+	}
+
 	/* A block set to scroll would cut its content off on paper. */
 	.layout-forge .lf-block[style*="overflow: auto"] {
 		overflow: visible !important;
@@ -1500,12 +1514,12 @@ button.lf-palette-swatch:focus-visible {
 
 /* Style by Value: each rule's fields grouped under a rule line, so where one rule
    ends and the next begins is clear at a glance. */
-.lf-rule {
+.lf-value-rule {
 	border-left: 2px solid var(--background-modifier-border);
 	padding-left: 10px;
 	margin: 6px 0 10px;
 }
 
-.lf-rule .setting-item:first-child {
+.lf-value-rule .setting-item:first-child {
 	border-top: none;
 }
