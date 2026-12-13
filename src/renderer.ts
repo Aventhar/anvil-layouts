@@ -724,6 +724,8 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (style.borderRadius) s.borderRadius = style.borderRadius;
 		if (style.fontSize) s.fontSize = style.fontSize;
 		if (style.fontFamily) s.fontFamily = style.fontFamily;
+		if (style.fontWeight) s.fontWeight = style.fontWeight;
+		if (style.fontStyle) s.fontStyle = style.fontStyle;
 		if (style.textAlign) s.textAlign = style.textAlign;
 		if (style.minHeight) s.minHeight = style.minHeight;
 		if (style.maxHeight) s.maxHeight = style.maxHeight;

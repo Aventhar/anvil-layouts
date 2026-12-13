@@ -80,6 +80,7 @@ export interface InspectorContext {
 		all: () => CustomPreset[];
 		save: (preset: CustomPreset) => void;
 		remove: (field: string, label: string) => void;
+		extras?: (field: string) => Array<[string, string]>;
 	};
 }
 
@@ -1402,16 +1403,47 @@ function renderTextFields(
 	// Empty inherits the note's own size rather than defaulting to a number.
 	styleTextField(el, ctx, style, "Font Size", "fontSize", "inherit");
 
-	if (ctx.advanced)
-		styleTextField(
-			el,
-			ctx,
-			style,
-			"Font",
-			"fontFamily",
-		"var(--font-text)",
-		undefined,
-		false
+	// Always shown, not only under All settings: a font imported into the vault is
+	// chosen here, and someone who has just imported one should not have to hunt.
+	styleTextField(el, ctx, style, "Font", "fontFamily", "var(--font-text)", undefined, false);
+
+	choiceField(
+		el,
+		ctx,
+		"fontWeight",
+		"Font Weight",
+		[
+			["", "Inherit (default)"],
+			["100", "100 — Thin"],
+			["200", "200 — Extra Light"],
+			["300", "300 — Light"],
+			["400", "400 — Regular"],
+			["500", "500 — Medium"],
+			["600", "600 — Semibold"],
+			["700", "700 — Bold"],
+			["800", "800 — Extra Bold"],
+			["900", "900 — Black"],
+		],
+		() => style.fontWeight,
+		(v) => {
+			style.fontWeight = v;
+		}
+	);
+
+	choiceField(
+		el,
+		ctx,
+		"fontStyle",
+		"Italic",
+		[
+			["", "Inherit (default)"],
+			["normal", "Upright"],
+			["italic", "Italic"],
+		],
+		() => style.fontStyle,
+		(v) => {
+			style.fontStyle = v === "italic" || v === "normal" ? v : undefined;
+		}
 	);
 
 	choiceField(

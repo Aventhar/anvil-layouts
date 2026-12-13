@@ -6,15 +6,37 @@
  */
 
 import { Block, LayoutTemplate, MAX_TEMPLATE_DEPTH } from "./types";
+import { Embedding, FontEntry, FontStyle, familiesIn } from "./fonts";
+
+/** A font file carried inside an export, so the layouts using it arrive styled. */
+export interface BundledFont {
+	family: string;
+	weight: string;
+	style: FontStyle;
+	/** The file's own name, so it lands in the other vault under a familiar one. */
+	file: string;
+	embedding: Embedding;
+	/** The file's bytes, base64. */
+	data: string;
+}
 
 export interface TemplateBundle {
 	formatVersion: number;
 	/** The layout the bundle was built for. Empty when it is an export-everything. */
 	primary: string;
 	templates: Record<string, LayoutTemplate>;
+	/** Since format 2. */
+	fonts?: BundledFont[];
 }
 
+/**
+ * 1: layouts only. 2: layouts and the fonts they use.
+ *
+ * A bundle that carries no fonts is still written as 1, so a vault on an older version
+ * of the plugin can import it — that version refuses any number it does not know.
+ */
 export const BUNDLE_FORMAT = 1;
+export const BUNDLE_FORMAT_WITH_FONTS = 2;
 
 /** Layout ids a template refers to, from its blocks and its recorded dependencies. */
 export function referencedIds(template: LayoutTemplate): Set<string> {
@@ -66,13 +88,41 @@ export function parseBundle(json: string): TemplateBundle {
 	if (!parsed || typeof parsed !== "object" || !parsed.templates) {
 		throw new Error("That does not look like a Layout Forge export.");
 	}
-	if (parsed.formatVersion !== BUNDLE_FORMAT) {
+	if (parsed.formatVersion !== BUNDLE_FORMAT && parsed.formatVersion !== BUNDLE_FORMAT_WITH_FONTS) {
 		throw new Error(
 			`Bundle format v${parsed.formatVersion} is not supported by this version.`
 		);
 	}
 
+	if (parsed.fonts !== undefined && !Array.isArray(parsed.fonts)) {
+		throw new Error("The fonts in this export are not in a form this version can read.");
+	}
+
 	return parsed;
+}
+
+/**
+ * The imported fonts these layouts name, every weight and style of each family.
+ *
+ * By family rather than by the exact face a block asks for: bold or italic markdown
+ * inside a block reaches for the family's other faces, and without them the browser
+ * fakes them.
+ */
+export function fontsUsedBy(templates: LayoutTemplate[], fonts: FontEntry[]): FontEntry[] {
+	const named = new Set<string>();
+	const walk = (block: Block): void => {
+		if (block.style?.fontFamily) {
+			for (const name of familiesIn(block.style.fontFamily)) named.add(name);
+		}
+		for (const child of block.children ?? []) walk(child);
+	};
+	for (const template of templates) {
+		walk(template.root);
+		for (const value of Object.values(template.styles ?? {})) {
+			for (const name of familiesIn(value)) named.add(name);
+		}
+	}
+	return fonts.filter((font) => named.has(font.family.toLowerCase()));
 }
 
 export interface ImportPlan {

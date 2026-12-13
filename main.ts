@@ -9,8 +9,11 @@ import {
 	Plugin,
 	PluginSettingTab,
 	Setting,
+	TFile,
+	TFolder,
 	ToggleComponent,
 	WorkspaceLeaf,
+	normalizePath,
 	parseYaml,
 } from "obsidian";
 import {
@@ -20,7 +23,25 @@ import {
 	LayoutEditorView,
 } from "./src/editor/view";
 import { HELP, HelpKey } from "./src/editor/help";
-import { buildBundle, parseBundle, planImport } from "./src/bundle";
+import {
+	BUNDLE_FORMAT_WITH_FONTS,
+	BundledFont,
+	buildBundle,
+	fontsUsedBy,
+	parseBundle,
+	planImport,
+} from "./src/bundle";
+import {
+	FontEntry,
+	FontInfo,
+	FontLibrary,
+	describeFace,
+	fromBase64,
+	renameFamilyIn,
+	sameBytes,
+	toBase64,
+} from "./src/fonts";
+import { FontEditModal, chooseFiles, importFontFiles } from "./src/font-import";
 import { blockListPlan } from "./src/reorder";
 import { layoutIdsIn } from "./src/fences";
 import { FoldOutcome, NEEDS_TEXT_FALLBACK, foldSections } from "./src/fold";
@@ -56,6 +77,10 @@ interface LayoutForgeData {
 	showAdvancedFields: boolean;
 	/** Named values the user saved on individual fields. */
 	presets: CustomPreset[];
+	/** Fonts imported into the vault. The files live under `folder`/Fonts. */
+	fonts: FontEntry[];
+	/** Vault folder for what the plugin writes: imported fonts, and saved exports. */
+	folder: string;
 }
 
 /*
@@ -71,6 +96,8 @@ function defaultData(): LayoutForgeData {
 		autoUpdateNotes: false,
 		showAdvancedFields: false,
 		presets: [],
+		fonts: [],
+		folder: "Layout Forge",
 	};
 }
 
@@ -88,6 +115,9 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 
 	/** How the next editor tab to open should start. Read once, by that tab. */
 	private nextEditorStart: EditorStart = "note";
+
+	/** Imported fonts, registered with every open window. */
+	readonly fonts = new FontLibrary(this.app, () => this.data.fonts);
 
 	async onload(): Promise<void> {
 		const saved = (await this.loadData()) as
@@ -203,6 +233,197 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		this.addRibbonIcon("layout-grid", "Open layout editor", () => void this.openEditor());
 
 		this.addSettingTab(new LayoutForgeSettingTab(this.app, this));
+
+		this.setUpFonts();
+	}
+
+	onunload(): void {
+		this.fonts.clear();
+	}
+
+	/**
+	 * Registers imported fonts with every window, and keeps them in step with their
+	 * files: a font renamed or moved in the vault follows, and one deleted or synced in
+	 * later is noticed.
+	 */
+	private setUpFonts(): void {
+		const { workspace, vault } = this.app;
+
+		this.registerEvent(workspace.on("window-open", (_, win) => this.fonts.attach(win.document)));
+		this.registerEvent(workspace.on("window-close", (_, win) => this.fonts.detach(win.document)));
+
+		// Vault events fire for every file while the vault first loads, so they are only
+		// listened to once that is over.
+		workspace.onLayoutReady(async () => {
+			this.fonts.attach(document);
+			workspace.iterateAllLeaves((leaf) => this.fonts.attach(leaf.view.containerEl.doc));
+			await this.fonts.reload();
+
+			const isFont = (path: string): boolean =>
+				this.data.fonts.some((font) => font.path === path);
+
+			// Paths are updated the moment each rename arrives, but the files are reread
+			// once, after the burst: moving a folder renames every file in it in turn.
+			this.registerEvent(
+				vault.on("rename", (file, oldPath) => {
+					if (!isFont(oldPath)) return;
+					for (const font of this.data.fonts) {
+						if (font.path === oldPath) font.path = file.path;
+					}
+					void this.save();
+					this.fonts.scheduleReload();
+				})
+			);
+			for (const event of ["create", "modify", "delete"] as const) {
+				this.registerEvent(
+					vault.on(event as "create", (file) => {
+						if (isFont(file.path)) this.fonts.scheduleReload();
+					})
+				);
+			}
+		});
+	}
+
+	/** Where imported fonts are written. */
+	fontFolder(): string {
+		return normalizePath(`${this.data.folder}/Fonts`);
+	}
+
+	/** Where exports saved to the vault are written. */
+	exportFolder(): string {
+		return normalizePath(`${this.data.folder}/Exports`);
+	}
+
+	/**
+	 * Saves a font file into the vault and adds it to the library.
+	 *
+	 * A face the library already has — same family, weight and style — is replaced in
+	 * the library, but its old file is left where it is: deleting a file the user may
+	 * still want is not this function's call to make.
+	 */
+	async addFont(
+		fileName: string,
+		bytes: ArrayBuffer,
+		info: FontInfo
+	): Promise<{ entry: FontEntry; replaced: boolean }> {
+		const path = await this.writeUnique(this.fontFolder(), fileName, bytes);
+		const entry: FontEntry = { ...info, path };
+
+		const index = this.data.fonts.findIndex(
+			(f) =>
+				f.family.toLowerCase() === info.family.toLowerCase() &&
+				f.weight === info.weight &&
+				f.style === info.style
+		);
+		if (index === -1) this.data.fonts.push(entry);
+		else this.data.fonts[index] = entry;
+
+		await this.save();
+		return { entry, replaced: index !== -1 };
+	}
+
+	/**
+	 * Saves corrected names, weights and styles for fonts already imported.
+	 *
+	 * A family that disappears because every face of it was renamed is renamed in the
+	 * layouts too, so they keep finding it. Its faces may have gone to different
+	 * families — Bold into the main family as weight 700, say — so it follows the
+	 * first; the block keeps the name, and any weight it needs is set separately.
+	 */
+	async updateFonts(updates: Array<{ path: string; info: FontInfo }>): Promise<string[]> {
+		const before = new Set(this.data.fonts.map((f) => f.family));
+		const movedTo = new Map<string, string>();
+
+		for (const { path, info } of updates) {
+			const font = this.data.fonts.find((f) => f.path === path);
+			if (!font) continue;
+			if (font.family !== info.family && !movedTo.has(font.family)) {
+				movedTo.set(font.family, info.family);
+			}
+			Object.assign(font, info);
+		}
+
+		const after = new Set(this.data.fonts.map((f) => f.family));
+		const renamed: string[] = [];
+		for (const [from, to] of movedTo) {
+			if (!before.has(from) || after.has(from)) continue;
+			for (const template of this.data.templates) {
+				if (this.renameFamilyInLayout(template, from, to)) {
+					this.notifyTemplateChanged(template.id);
+					if (!renamed.includes(template.name)) renamed.push(template.name);
+				}
+			}
+		}
+
+		await this.save();
+		await this.fonts.reload();
+		return renamed;
+	}
+
+	private renameFamilyInLayout(template: LayoutTemplate, from: string, to: string): boolean {
+		let changed = false;
+		const walk = (block: Block): void => {
+			const value = block.style?.fontFamily;
+			if (value && block.style) {
+				const next = renameFamilyIn(value, from, to);
+				if (next !== value) {
+					block.style.fontFamily = next;
+					changed = true;
+				}
+			}
+			for (const child of block.children ?? []) walk(child);
+		};
+		walk(template.root);
+		return changed;
+	}
+
+	/** Takes a family out of the library, and moves its files to the trash. */
+	async removeFontFamily(family: string): Promise<void> {
+		const going = this.data.fonts.filter((f) => f.family === family);
+		this.data.fonts = this.data.fonts.filter((f) => f.family !== family);
+		await this.save();
+
+		for (const font of going) {
+			const file = this.app.vault.getAbstractFileByPath(font.path);
+			// The system trash where there is one, so it can still be recovered.
+			if (file instanceof TFile) await this.app.vault.trash(file, true);
+		}
+		await this.fonts.reload();
+	}
+
+	/**
+	 * Writes a file into a folder under its own name — or, if a different file already
+	 * has that name, under "name 2", "name 3"… The same bytes already there are reused
+	 * rather than written again.
+	 */
+	async writeUnique(folder: string, fileName: string, bytes: ArrayBuffer): Promise<string> {
+		await this.ensureFolder(folder);
+		const dot = fileName.lastIndexOf(".");
+		const stem = dot > 0 ? fileName.slice(0, dot) : fileName;
+		const ext = dot > 0 ? fileName.slice(dot) : "";
+
+		for (let n = 1; ; n++) {
+			const path = normalizePath(`${folder}/${n === 1 ? stem : `${stem} ${n}`}${ext}`);
+			const existing = this.app.vault.getAbstractFileByPath(path);
+			if (!existing) {
+				await this.app.vault.createBinary(path, bytes);
+				return path;
+			}
+			if (existing instanceof TFile && sameBytes(await this.app.vault.readBinary(existing), bytes)) {
+				return path;
+			}
+		}
+	}
+
+	private async ensureFolder(folder: string): Promise<void> {
+		let path = "";
+		for (const part of folder.split("/")) {
+			path = path ? `${path}/${part}` : part;
+			const existing = this.app.vault.getAbstractFileByPath(path);
+			if (existing instanceof TFolder) continue;
+			if (existing) throw new Error(`"${path}" is a file, so it cannot hold a folder.`);
+			await this.app.vault.createFolder(path);
+		}
 	}
 
 	/**
@@ -406,14 +627,79 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		return { added, replaced };
 	}
 
-	exportBundle(id: string): string {
-		const template = this.get(id);
-		return JSON.stringify(buildBundle([id], (t) => this.get(t), template?.id ?? id), null, 2);
+	async exportBundle(id: string): Promise<string> {
+		return this.exportLayouts([id], this.get(id)?.id ?? id);
 	}
 
-	/** The chosen layouts as one file. Nested dependencies come along once. */
-	exportLayouts(ids: string[]): string {
-		return JSON.stringify(buildBundle(ids, (t) => this.get(t)), null, 2);
+	/**
+	 * The chosen layouts as one file. Nested dependencies come along once, and so does
+	 * every imported font they name — or the layouts arrive in the other vault in
+	 * whatever font it falls back to.
+	 */
+	async exportLayouts(ids: string[], primary = ""): Promise<string> {
+		const bundle = buildBundle(ids, (t) => this.get(t), primary);
+		const fonts: BundledFont[] = [];
+
+		for (const font of this.fontsFor(ids)) {
+			const bytes = this.fonts.read(font.path);
+			if (!bytes) continue;
+			fonts.push({
+				family: font.family,
+				weight: font.weight,
+				style: font.style,
+				file: font.path.split("/").pop() ?? font.path,
+				embedding: font.embedding,
+				data: toBase64(bytes),
+			});
+		}
+
+		if (fonts.length > 0) {
+			bundle.formatVersion = BUNDLE_FORMAT_WITH_FONTS;
+			bundle.fonts = fonts;
+		}
+		return JSON.stringify(bundle, null, 2);
+	}
+
+	/** The imported fonts that exporting these layouts would carry. */
+	fontsFor(ids: string[]): FontEntry[] {
+		const bundle = buildBundle(ids, (t) => this.get(t));
+		return fontsUsedBy(Object.values(bundle.templates), this.data.fonts);
+	}
+
+	/**
+	 * Asks before exporting a font whose maker forbids passing it on. True to go ahead.
+	 *
+	 * Asked rather than refused: the person exporting may hold a licence that allows
+	 * it, or be exporting only to their own other vault.
+	 */
+	confirmFontLicences(ids: string[], win: Window = window): boolean {
+		const restricted = Array.from(
+			new Set(
+				this.fontsFor(ids)
+					.filter((f) => f.embedding === "restricted")
+					.map((f) => f.family)
+			)
+		);
+		if (restricted.length === 0) return true;
+		return win.confirm(
+			`${restricted.join(", ")}: the font's licence says it must not be embedded or ` +
+				"passed on, and exporting puts a copy of the font file in the export.\n\n" +
+				"Export anyway? Only share it if your licence allows."
+		);
+	}
+
+	/**
+	 * Saves an export into the vault rather than the clipboard: a layout carrying fonts
+	 * is too large to paste comfortably, and a file can be sent as it is.
+	 */
+	async saveExport(json: string, name: string): Promise<string> {
+		const safe = name.replace(/[\\/:*?"<>|#^[\]]/g, "").trim() || "Layouts";
+		const bytes = new TextEncoder().encode(json);
+		return this.writeUnique(
+			this.exportFolder(),
+			`${safe}.layout.json`,
+			bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+		);
 	}
 
 	/**
@@ -421,10 +707,16 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 	 * a backup is a no-op; ones whose id collides but whose content differs are kept
 	 * under a new id, because silently overwriting is what could destroy work.
 	 */
-	async importBundle(
-		json: string
-	): Promise<{ added: string[]; skipped: string[]; renamed: string[] }> {
-		const plan = planImport(this.allTemplates(), parseBundle(json));
+	async importBundle(json: string): Promise<{
+		added: string[];
+		skipped: string[];
+		renamed: string[];
+		fontsAdded: string[];
+		fontsKept: string[];
+	}> {
+		const bundle = parseBundle(json);
+		const plan = planImport(this.allTemplates(), bundle);
+		const { added: fontsAdded, kept: fontsKept } = await this.importFonts(bundle.fonts ?? []);
 
 		for (const template of plan.add) {
 			const index = this.data.templates.findIndex((t) => t.id === template.id);
@@ -439,7 +731,49 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 			added: plan.add.map((t) => t.id),
 			skipped: plan.skipped,
 			renamed: Array.from(plan.renamed.values()),
+			fontsAdded,
+			fontsKept,
 		};
+	}
+
+	/**
+	 * Adds the fonts an export carried.
+	 *
+	 * A face this vault already has is never overwritten — the same file is simply
+	 * skipped, and a different one under the same name is reported as kept. Replacing
+	 * someone's font because a layout arrived wanting another file by that name is the
+	 * font equivalent of overwriting their layout.
+	 */
+	private async importFonts(fonts: BundledFont[]): Promise<{ added: string[]; kept: string[] }> {
+		const added = new Set<string>();
+		const kept = new Set<string>();
+
+		for (const font of fonts) {
+			const bytes = fromBase64(font.data);
+			const existing = this.data.fonts.find(
+				(f) =>
+					f.family.toLowerCase() === font.family.toLowerCase() &&
+					f.weight === font.weight &&
+					f.style === font.style
+			);
+			if (existing) {
+				const current = this.fonts.read(existing.path);
+				if (!current || !sameBytes(current, bytes)) kept.add(font.family);
+				continue;
+			}
+
+			const fileName = (font.file || `${font.family}.woff2`).replace(/[\\/]/g, "");
+			await this.addFont(fileName, bytes, {
+				family: font.family,
+				weight: font.weight,
+				style: font.style === "italic" ? "italic" : "normal",
+				embedding: font.embedding ?? "unknown",
+			});
+			added.add(font.family);
+		}
+
+		if (added.size > 0) await this.fonts.reload();
+		return { added: Array.from(added), kept: Array.from(kept) };
 	}
 }
 
@@ -490,6 +824,102 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 		}
 	}
 
+	/**
+	 * The font library: where files go, a way in, and each family with what it holds.
+	 * A family's name is drawn in the family itself, so the list doubles as a preview.
+	 */
+	private renderFonts(containerEl: HTMLElement): void {
+		new Setting(containerEl).setName("Fonts").setHeading();
+
+		new Setting(containerEl)
+			.setName("Import fonts")
+			.setDesc(
+				"Adds font files (WOFF2, WOFF, TTF or OTF) to this vault. They can then be " +
+					"chosen under Font in the editor, and used in your own CSS snippets by " +
+					"name. A layout that uses one carries it when exported."
+			)
+			.addButton((btn) =>
+				btn.setButtonText("Choose files…").onClick(() => {
+					void importFontFiles(this.app, this.plugin, containerEl.doc, () => this.display());
+				})
+			);
+
+		new Setting(containerEl)
+			.setName("Layout Forge folder")
+			.setDesc(
+				"Where imported fonts are saved (in Fonts) and exports are written (in " +
+					"Exports). Fonts already imported stay where they are."
+			)
+			.addText((text) =>
+				text
+					.setPlaceholder("Layout Forge")
+					.setValue(this.plugin.data.folder)
+					.onChange(async (value) => {
+						this.plugin.data.folder = normalizePath(value.trim() || "Layout Forge");
+						await this.plugin.save();
+					})
+			);
+
+		const families = new Map<string, FontEntry[]>();
+		for (const font of this.plugin.data.fonts) {
+			const list = families.get(font.family) ?? [];
+			list.push(font);
+			families.set(font.family, list);
+		}
+
+		for (const [family, faces] of families) {
+			const missing = faces.filter((f) => this.plugin.fonts.isMissing(f.path));
+			const restricted = faces.some((f) => f.embedding === "restricted");
+
+			const setting = new Setting(containerEl).setName(family);
+			setting.nameEl.style.fontFamily = `"${family}"`;
+			setting.nameEl.style.fontSize = "1.2em";
+
+			const desc = faces
+				.slice()
+				.sort((a, b) => a.weight.localeCompare(b.weight) || a.style.localeCompare(b.style))
+				.map(describeFace)
+				.join(", ");
+			setting.setDesc(desc);
+			if (restricted) {
+				setting.descEl.createDiv({
+					cls: "mod-warning",
+					text: "Its licence restricts sharing: you will be asked before exporting it.",
+				});
+			}
+			if (missing.length > 0) {
+				setting.descEl.createDiv({
+					cls: "mod-warning",
+					text: `File not found: ${missing.map((f) => f.path).join(", ")}`,
+				});
+			}
+
+			setting.addButton((btn) =>
+				btn
+					.setButtonText("Edit…")
+					.setTooltip("Correct the name, weight or style of this family's files")
+					.onClick(() => {
+						new FontEditModal(this.app, this.plugin, faces, () => this.display()).open();
+					})
+			);
+
+			setting.addButton((btn) =>
+				btn
+					.setButtonText("Delete")
+					.setWarning()
+					.onClick(async () => {
+						const ok = containerEl.win.confirm(
+							`Remove ${family} from the vault? Its ${faces.length} file(s) go to the ` +
+								"trash, and layouts using it fall back to the reading font."
+						);
+						if (!ok) return;
+						await this.plugin.removeFontFamily(family);
+						this.display();
+					})
+			);
+		}
+	}
+
 	display(): void {
 		const { containerEl } = this;
 		containerEl.empty();
@@ -528,6 +958,8 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 					await this.plugin.save();
 				})
 			);
+
+		this.renderFonts(containerEl);
 
 		new Setting(containerEl).setName("Config").setHeading();
 
@@ -609,13 +1041,18 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 				btn
 					.setButtonText("Export")
 					.setTooltip(
-						"Copy this layout to the clipboard, with any layouts it nests"
+						"Copy this layout to the clipboard, with any layouts and fonts it uses"
 					)
 					.onClick(async () => {
+						if (!this.plugin.confirmFontLicences([template.id], containerEl.win)) return;
 						await navigator.clipboard.writeText(
-							this.plugin.exportBundle(template.id)
+							await this.plugin.exportBundle(template.id)
 						);
-						new Notice(`Copied "${template.name}" to the clipboard.`);
+						const fonts = fontNames(this.plugin.fontsFor([template.id]));
+						new Notice(
+							`Copied "${template.name}" to the clipboard` +
+								(fonts ? `, with ${fonts}.` : ".")
+						);
 					})
 			);
 
@@ -633,6 +1070,13 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 			);
 		}
 	}
+}
+
+/** "Inter and Lora", for notices. Empty when there are none. */
+function fontNames(fonts: FontEntry[]): string {
+	const names = Array.from(new Set(fonts.map((f) => f.family)));
+	if (names.length <= 1) return names.join("");
+	return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
 /** Grouped by field, because that is how they are offered in the editor. */
@@ -869,27 +1313,67 @@ class ExportModal extends Modal {
 				});
 		}
 
-		let copy: ButtonComponent;
-		new Setting(this.contentEl).addButton((btn) => {
-			copy = btn
-				.setButtonText("Copy")
-				.setCta()
-				.onClick(async () => {
-					const ids = templates
-						.map((t) => t.id)
-						.filter((id) => this.chosen.has(id));
-					await navigator.clipboard.writeText(this.plugin.exportLayouts(ids));
-					new Notice(`Copied ${ids.length} layout(s) to the clipboard.`);
-					this.close();
-				});
-		});
+		const fontsNote = this.contentEl.createEl("p", { cls: "setting-item-description" });
 
-		// Nothing ticked is not an export, so the button says so rather than copying an
+		const chosenIds = (): string[] =>
+			templates.map((t) => t.id).filter((id) => this.chosen.has(id));
+
+		let copy: ButtonComponent;
+		let save: ButtonComponent;
+		new Setting(this.contentEl)
+			.addButton((btn) => {
+				save = btn
+					.setButtonText("Save to vault")
+					.setTooltip(`Writes a .layout.json file into ${this.plugin.exportFolder()}`)
+					.onClick(async () => {
+						const ids = chosenIds();
+						if (!this.plugin.confirmFontLicences(ids, this.contentEl.win)) return;
+						const name =
+							ids.length === 1
+								? this.plugin.get(ids[0])?.name ?? ids[0]
+								: `Layouts ${new Date().toISOString().slice(0, 10)}`;
+						try {
+							const path = await this.plugin.saveExport(
+								await this.plugin.exportLayouts(ids),
+								name
+							);
+							new Notice(`Saved ${ids.length} layout(s) to ${path}.`);
+							this.close();
+						} catch (err) {
+							new Notice(
+								`Could not save: ${err instanceof Error ? err.message : String(err)}`
+							);
+						}
+					});
+			})
+			.addButton((btn) => {
+				copy = btn
+					.setButtonText("Copy")
+					.setCta()
+					.onClick(async () => {
+						const ids = chosenIds();
+						if (!this.plugin.confirmFontLicences(ids, this.contentEl.win)) return;
+						await navigator.clipboard.writeText(await this.plugin.exportLayouts(ids));
+						new Notice(`Copied ${ids.length} layout(s) to the clipboard.`);
+						this.close();
+					});
+			});
+
+		// Nothing ticked is not an export, so the buttons say so rather than producing an
 		// empty package.
 		const update = (): void => {
 			const count = this.chosen.size;
 			copy.setButtonText(count === 0 ? "Nothing selected" : `Copy ${count} layout(s)`);
 			copy.setDisabled(count === 0);
+			save.setDisabled(count === 0);
+
+			const fonts = fontNames(this.plugin.fontsFor(chosenIds()));
+			fontsNote.setText(
+				fonts
+					? `Includes the fonts they use: ${fonts}. Fonts make an export large, so ` +
+							"saving it to the vault may be easier than copying it."
+					: ""
+			);
 		};
 		update();
 	}
@@ -924,30 +1408,47 @@ class ImportModal extends Modal {
 		});
 		input.addEventListener("input", () => (this.value = input.value));
 
-		new Setting(this.contentEl).addButton((btn) =>
-			btn
-				.setButtonText("Import")
-				.setCta()
-				.onClick(async () => {
-					try {
-						const { added, skipped, renamed } = await this.plugin.importBundle(
-							this.value
-						);
-						const parts = [`Imported ${added.length} layout(s)`];
-						if (skipped.length) parts.push(`${skipped.length} already up to date`);
-						if (renamed.length) {
-							parts.push(`renamed to avoid collisions: ${renamed.join(", ")}`);
-						}
-						new Notice(`${parts.join(" — ")}.`);
-						this.close();
-						this.onDone();
-					} catch (err) {
-						new Notice(
-							`Import failed: ${err instanceof Error ? err.message : String(err)}`
-						);
-					}
+		new Setting(this.contentEl)
+			.addButton((btn) =>
+				btn.setButtonText("Choose file…").onClick(async () => {
+					const [file] = await chooseFiles(this.contentEl.doc, ".json", false);
+					if (!file) return;
+					this.value = await file.text();
+					// A layout carrying fonts runs to megabytes, which a text box would
+					// struggle to show; the file's name says what was loaded.
+					input.value =
+						this.value.length > 200_000 ? `(${file.name} — ready to import)` : this.value;
 				})
-		);
+			)
+			.addButton((btn) =>
+				btn
+					.setButtonText("Import")
+					.setCta()
+					.onClick(async () => {
+						try {
+							const { added, skipped, renamed, fontsAdded, fontsKept } =
+								await this.plugin.importBundle(this.value);
+							const parts = [`Imported ${added.length} layout(s)`];
+							if (skipped.length) parts.push(`${skipped.length} already up to date`);
+							if (renamed.length) {
+								parts.push(`renamed to avoid collisions: ${renamed.join(", ")}`);
+							}
+							if (fontsAdded.length) parts.push(`added fonts: ${fontsAdded.join(", ")}`);
+							if (fontsKept.length) {
+								parts.push(
+									`kept your own ${fontsKept.join(", ")} rather than replace it`
+								);
+							}
+							new Notice(`${parts.join(" — ")}.`);
+							this.close();
+							this.onDone();
+						} catch (err) {
+							new Notice(
+								`Import failed: ${err instanceof Error ? err.message : String(err)}`
+							);
+						}
+					})
+			);
 	}
 
 	onClose(): void {

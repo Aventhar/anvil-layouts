@@ -742,15 +742,49 @@ export const HELP = {
 		css: "font-family",
 		summary:
 			"Any CSS font stack. The bookmark beside the field name offers Obsidian's own " +
-			"font variables, which respect whatever fonts the reader has chosen.",
+			"font variables, which respect whatever fonts the reader has chosen, and every " +
+			"font imported into this vault.",
 		details: [
-			"A named font is a gamble on the reader having it installed — always end a " +
-				"custom stack with a generic family so there is something to fall back to.",
+			"Import a font under Settings → Layout Forge → Fonts. It is saved in the vault, " +
+				"so it works on every device the vault syncs to, and a layout using it " +
+				"carries the font file when exported.",
+			"A font named but not imported is a gamble on the reader having it installed — " +
+				"always end a custom stack with a generic family so there is something to " +
+				"fall back to.",
 		],
 		examples: [
 			{ code: "var(--font-text)", note: "The reading font" },
 			{ code: "var(--font-monospace)", note: "For code-like content" },
 			{ code: "Iowan Old Style, Georgia, serif", note: "A stack with fallbacks" },
+		],
+	},
+
+	fontWeight: {
+		title: "Font Weight",
+		css: "font-weight",
+		summary:
+			"How heavy the block's text is. Bold markdown inside the block still goes " +
+			"bolder; this sets where it starts from.",
+		details: [
+			"This is how a family's in-between weights are reached — Medium and Semibold " +
+				"have no markdown of their own. A font imported with those files uses them.",
+			"Asking for a weight the font does not have uses the nearest one it does, and " +
+				"a font with only one file may be thickened by the browser instead.",
+		],
+		examples: [
+			{ code: "500", note: "Medium" },
+			{ code: "600", note: "Semibold — a quieter bold for labels" },
+		],
+	},
+
+	fontStyle: {
+		title: "Italic",
+		css: "font-style",
+		summary: "Sets the whole block in italic, or keeps it upright.",
+		details: [
+			"A font imported with an italic file uses it. One without is slanted by the " +
+				"browser, which reads as a poorer imitation.",
+			"Upright is for undoing an italic the block would otherwise inherit.",
 		],
 	},
 

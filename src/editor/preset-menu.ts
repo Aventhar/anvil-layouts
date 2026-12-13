@@ -21,6 +21,11 @@ export interface PresetContext {
 	all: () => CustomPreset[];
 	save: (preset: CustomPreset) => void;
 	remove: (field: string, label: string) => void;
+	/**
+	 * Values the vault itself supplies for a field, as [value, label] — imported fonts,
+	 * for Font. Listed in their own group, between the builtins and the user's presets.
+	 */
+	extras?: (field: string) => Array<[string, string]>;
 	/** Redraw after a preset is applied or saved. */
 	refresh: () => void;
 }
@@ -112,6 +117,22 @@ export function addPresetIcon(
 			);
 		}
 
+		const extras = ctx.extras?.(field) ?? [];
+		if (extras.length > 0) {
+			menu.addSeparator();
+			for (const [value, label] of extras) {
+				menu.addItem((item) =>
+					item
+						.setTitle(field === "fontFamily" ? inFont(label, value) : label)
+						.setChecked(current === value)
+						.onClick(() => {
+							io.write(value);
+							ctx.refresh();
+						})
+				);
+			}
+		}
+
 		if (saved.length > 0) {
 			menu.addSeparator();
 			for (const preset of saved) {
@@ -172,4 +193,12 @@ export function addPresetIcon(
 	button.addEventListener("keydown", (evt) => {
 		if (evt.key === "Enter" || evt.key === " ") open(evt);
 	});
+}
+
+/** A menu title drawn in the font it names, so the list previews itself. */
+function inFont(label: string, fontFamily: string): DocumentFragment {
+	const fragment = document.createDocumentFragment();
+	const span = fragment.createSpan({ text: label });
+	span.style.fontFamily = fontFamily;
+	return fragment;
 }

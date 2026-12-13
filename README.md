@@ -41,6 +41,7 @@ from the note's own section.</td>
 - [Where content comes from](#where-content-comes-from)
 - [Arranging blocks](#arranging-blocks)
 - [Styling](#styling)
+- [Fonts](#fonts)
 - [Showing only what a note has](#showing-only-what-a-note-has)
 - [Saving, and what it does to your notes](#saving-and-what-it-does-to-your-notes)
 - [Sharing layouts](#sharing-layouts)
@@ -337,7 +338,7 @@ Every block has five styling sections. All of them are optional, and everything 
 stored with the layout, so it travels with an export.
 
 **Text** — Text Color, Label Color, Align Text, Split Into Columns (magazine flow
-inside one block), Font Size, Font.
+inside one block), Font Size, Font, Font Weight, Italic.
 
 **Space** — Space Inside (padding, per side), Height at Least, Height at Most, and
 **If It Does Not Fit** for when a capped height would clip content.
@@ -358,6 +359,62 @@ Picture Alignment, Alt Text, and **Recolor**.
 useful for interface icons that should follow your theme. It is greyed out for
 photographs and other formats, where masking would flatten the picture to a
 silhouette.
+
+---
+
+## Fonts
+
+A layout can use a font you import into the vault, and the font goes with it — to
+every device the vault syncs to, and inside an export.
+
+### Importing a font
+
+Settings → Layout Forge → Fonts → **Choose files…**, and pick one or more font files:
+WOFF2, WOFF, TTF or OTF.
+
+Each file is read for what it calls itself — family, weight, italic — and shown with a
+line of sample text, so you can check before anything is saved. Correct anything that
+is wrong. Files of one family should share a family name: that is how bold and italic
+text inside a block finds the bold and italic files, rather than the browser faking
+them. A variable font covers its whole weight range in one file.
+
+WOFF2 files are compressed in a way only the browser can read, so for those the name
+is guessed from the file name — `Inter-SemiBoldItalic.woff2` and
+`InterSemiBoldItalic.woff2` both become Inter, Semibold, Italic. Fonts made for the
+web often have their names stripped out entirely, so the file name is all there is.
+Worth a check.
+
+The files are saved in `Layout Forge/Fonts/` (the folder can be changed in settings)
+and listed under Fonts, each family drawn in itself.
+
+- **Edit…** corrects a family's files after the fact: family, weight and style, with
+  a sample of each. **Guess again** refills them from the file names. Giving files
+  the same family name merges them into one family; renaming a family renames it in
+  every layout that uses it.
+- **Delete** removes a family and moves its files to the trash.
+
+### Using one
+
+Select a block, open the bookmark beside **Font**, and your fonts are listed there,
+each in its own face. Choosing one writes `"Inter", var(--font-text)` — your font,
+falling back to the reading font wherever it is missing.
+
+**Font Weight** and **Italic**, just below, choose among the family's files. Bold and
+italic markdown inside the block reach the bold and italic files by themselves; Font
+Weight is how the weights in between — Medium, Semibold — are reached at all.
+
+An imported font is registered with Obsidian itself, so it can also be named in your
+own CSS snippets: `font-family: "Inter"`.
+
+### Licences
+
+Fonts are licensed, and many commercial ones may not be passed on — which is what
+exporting does. Free fonts such as those under the SIL Open Font License (most of
+Google Fonts) are fine to share.
+
+A font file records what its maker allows. One that says it must not be embedded is
+marked in the font list, and exporting a layout that uses it asks first. WOFF2 files
+cannot be checked, so their licence is yours to know.
 
 ---
 
@@ -404,15 +461,24 @@ block and then discarding the edit must not have rewritten your notes in between
 
 Layouts are portable text. Under Settings → Layout Forge → Layouts:
 
-- **Export** on any layout copies it to the clipboard, **with any layouts it nests**,
-  so it never arrives broken. A nested layout can also be exported on its own — the
-  parent is not dragged along.
-- **Export selected layouts** picks several at once.
-- **Import layouts** takes a single layout or a whole package. A layout you already
-  have, unchanged, is skipped, so re-importing your own backup does nothing. One
-  whose id collides but whose content differs is kept under a new id, with every
-  nested reference rewritten to match — importing never silently overwrites your
-  work.
+- **Export** on any layout copies it to the clipboard, **with any layouts it nests
+  and any imported fonts it uses**, so it never arrives broken. A nested layout can
+  also be exported on its own — the parent is not dragged along.
+- **Export selected layouts** picks several at once, and can **Copy** them or **Save
+  to vault** as a `.layout.json` file in `Layout Forge/Exports/`. A layout carrying
+  fonts can run to a few hundred kilobytes, which is easier to send as a file than
+  to paste.
+- **Import layouts** takes a single layout or a whole package, pasted or from
+  **Choose file…**. A layout you already have, unchanged, is skipped, so
+  re-importing your own backup does nothing. One whose id collides but whose content
+  differs is kept under a new id, with every nested reference rewritten to match —
+  importing never silently overwrites your work.
+- Fonts in an import are added to your Fonts. A font you already have is never
+  replaced: if the import carries a different file under the same name and style,
+  yours is kept and the notice says so.
+
+An export without fonts can be imported by Layout Forge 0.1.0. One with fonts needs
+this version or later; 0.1.0 refuses it with a message rather than importing half.
 
 **Export config** and **Import config** move your presets and editor preferences
 separately, so "my setup" and "this design" travel independently.
@@ -436,6 +502,9 @@ separately, so "my setup" and "this design" travel independently.
 - *Open the editor as* — a dialog over Obsidian (the default), a separate window,
   or a tab. Always a tab on mobile.
 - *Update notes without asking* — apply note updates on save without the dialog.
+
+**Fonts** — import font files, the folder Layout Forge writes into, and a row per
+font family with **Delete**.
 
 **Config** — export and import presets and preferences.
 
@@ -461,12 +530,16 @@ it. The common causes:
 
 ## What it touches
 
-Layout Forge makes no network requests of any kind, and reads and writes nothing
-outside your vault. It has no telemetry and no remote code.
+Layout Forge makes no network requests of any kind, and writes nothing outside your
+vault. The only thing it reads from outside is a file you pick yourself, with
+**Choose files…** or **Choose file…**. It has no telemetry and no remote code.
 
 It writes to notes in exactly one situation: when you save a layout and accept the
 offered note updates. Those writes go through Obsidian's own locked read-modify-write,
 so an edit you make while the dialog is open is not overwritten.
+
+It creates files in one folder, `Layout Forge/` unless you change it: imported fonts
+in `Fonts/`, and exports you save to the vault in `Exports/`.
 
 An imported layout is **data, not code** — it cannot run anything. It does carry
 markdown that gets rendered and styling applied to its own blocks, so treat a layout

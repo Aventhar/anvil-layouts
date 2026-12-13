@@ -179,6 +179,35 @@ that arrives at another vault unstyled is a broken feature. This constrains the 
 implementation from day one — scoped CSS custom properties per layout instance, not
 global classes.
 
+## Fonts
+
+Imported fonts follow the portability rule: a layout that names one must arrive in
+another vault able to draw it.
+
+- **A font is a file in the vault plus an entry in the plugin's data** — family,
+  weight, style, path, and the embedding permission read from the file. The file is
+  what syncs; the entry is what the editor offers. Never the bytes in data.json: a
+  font is easily half a megabyte, and data.json is read whole on every load
+- **Registered per document.** `document.fonts` belongs to one window, so every
+  popout gets its own FontFace objects, built with that window's own constructor.
+  Registered globally rather than scoped to layouts, which is what lets a user's own
+  CSS snippets name the font too
+- **Reloads run one at a time.** Reading font files is asynchronous, so two reloads
+  side by side can finish in either order, and an early one — started before every
+  path was updated — would win. A folder move renames each file in turn, and the
+  likely result was seen: only the first file's face survived. Calls during a reload fold into
+  one follow-up, and file events are debounced into a single reread
+- **Exports carry fonts as base64**, every face of each family a layout names, so
+  bold and italic markdown find real faces. Such a bundle is format 2. A bundle with
+  no fonts is still written as format 1 — 0.1.0 refuses any version it does not know,
+  and most exports should stay importable there
+- **Import never replaces a font.** A face the vault already has (same family,
+  weight, style) is kept, and a different file under that name is reported, not
+  written. Same rule as layouts: importing must not destroy work
+- **Licences are asked about, not enforced.** OS/2 `fsType` says whether a font may be
+  embedded; a restricted one prompts before export. WOFF2 cannot be read without a
+  Brotli decoder, so its permission is unknown and its name is guessed from the file
+
 ## Rendering other plugins' content
 
 `MarkdownRenderer.render(app, markdown, el, sourcePath, component)` invokes all other

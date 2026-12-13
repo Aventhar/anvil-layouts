@@ -928,3 +928,23 @@
 		margin-bottom: 16px;
 	}
 }
+
+/* ----------------------------------------------------------------- fonts -- */
+
+/* A line of text in the font being imported, so the file can be recognized. */
+.lf-font-sample {
+	display: block;
+	margin-top: 4px;
+	font-size: 1.3em;
+	color: var(--text-normal);
+	line-height: 1.3;
+}
+
+.lf-font-licence {
+	padding: 0 0 12px;
+}
+
+.lf-font-licence.mod-warning,
+.setting-item-description .mod-warning {
+	color: var(--text-error);
+}

@@ -89,6 +89,13 @@ export interface BlockStyle {
 	borderRadius?: string;
 	fontSize?: string;
 	fontFamily?: string;
+	/**
+	 * 100–900. How a family's in-between weights — Medium, Semibold — are reached at
+	 * all: markdown only ever asks for regular and bold.
+	 */
+	fontWeight?: string;
+	/** Italic for the whole block, using the family's italic file where it has one. */
+	fontStyle?: "normal" | "italic";
 	textAlign?: string;
 	/** Required when a fixed row height can clip content. */
 	overflow?: "visible" | "hidden" | "auto";

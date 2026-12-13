@@ -23,6 +23,7 @@ import {
 } from "../note-sync";
 import { blockListPlan, syncBlockList } from "../reorder";
 import { addPreset, removePreset } from "../presets";
+import { fontFamilyValue } from "../fonts";
 import { Block, BlockType, InstanceSpec, LayoutTemplate } from "../types";
 import { ChooseLayoutModal, PickLayoutModal } from "./choose-layout";
 import { renderInspector } from "./inspector";
@@ -887,6 +888,13 @@ export class LayoutEditor extends Component {
 						label
 					);
 					void this.plugin.save();
+				},
+				extras: (field) => {
+					if (field !== "fontFamily") return [];
+					const families = Array.from(new Set(this.plugin.data.fonts.map((f) => f.family)));
+					return families
+						.sort((a, b) => a.localeCompare(b))
+						.map((family) => [fontFamilyValue(family), family]);
 				},
 			},
 		});
