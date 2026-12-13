@@ -11,6 +11,8 @@
  */
 
 import { App, TFile } from "obsidian";
+// WOFF2 is compressed with Brotli, which the browser only undoes for itself.
+import { decompress } from "brotli/decompress";
 
 export type FontStyle = "normal" | "italic";
 
@@ -104,6 +106,69 @@ export function familiesIn(css: string): string[] {
 }
 
 /**
+ * The faces of the first imported family a font-family value names — or null when it
+ * names none, as for a font installed on the computer, whose faces cannot be known.
+ */
+export function importedFamilyIn(
+	css: string | undefined,
+	entries: FontEntry[]
+): { family: string; faces: FontEntry[] } | null {
+	if (!css) return null;
+	const norm = (name: string): string => name.trim().replace(/\s+/g, " ").toLowerCase();
+	for (const name of familiesIn(css)) {
+		const faces = entries.filter((entry) => norm(entry.family) === name);
+		if (faces.length > 0) return { family: faces[0].family, faces };
+	}
+	return null;
+}
+
+/**
+ * What the browser draws when asked for `wanted` in `style` from these faces, by the
+ * CSS font-matching rules: the weight it picks, whether it found that style at all,
+ * and whether it will thicken a lighter face to fake a bold.
+ *
+ * The rules: an exact or covering face wins. Asked for 400–500, it looks up to 500,
+ * then down, then above 500; below 400 it looks down first; above 500, up first. A
+ * missing italic falls back to the upright faces, which the browser then slants.
+ */
+export function matchFace(
+	faces: FontEntry[],
+	wanted: number,
+	style: FontStyle
+): { weight: number; styleFound: boolean; fakeBold: boolean } | null {
+	if (faces.length === 0) return null;
+	const inStyle = faces.filter((face) => face.style === style);
+	const pool = inStyle.length > 0 ? inStyle : faces;
+	const ranges = pool.map((face) => {
+		const [lo, hi = lo] = face.weight.split(/\s+/).map(Number);
+		return { lo, hi };
+	});
+
+	const pick = (): number => {
+		if (ranges.some((r) => r.lo <= wanted && wanted <= r.hi)) return wanted;
+		const above = (limit = Infinity): number | null => {
+			const points = ranges.filter((r) => r.lo > wanted && r.lo <= limit).map((r) => r.lo);
+			return points.length > 0 ? Math.min(...points) : null;
+		};
+		const below = (): number | null => {
+			const points = ranges.filter((r) => r.hi < wanted).map((r) => r.hi);
+			return points.length > 0 ? Math.max(...points) : null;
+		};
+		if (wanted >= 400 && wanted <= 500) {
+			return above(500) ?? below() ?? (above() as number);
+		}
+		if (wanted < 400) return below() ?? (above() as number);
+		return above() ?? (below() as number);
+	};
+
+	const weight = pick();
+	// Browsers embolden when a bold was asked for and only a regular-or-lighter face
+	// was found.
+	const fakeBold = wanted >= 600 && weight <= 500;
+	return { weight, styleFound: inStyle.length > 0, fakeBold };
+}
+
+/**
  * A font-family value with one family swapped for another, everything else as written.
  * For when a family is renamed in the library, so layouts naming it keep finding it.
  */
@@ -154,9 +219,8 @@ export interface FontInfo {
 /**
  * Reads a font's own description of itself, falling back to its file name.
  *
- * TrueType, OpenType and WOFF are read directly. WOFF2 is compressed with Brotli,
- * which the browser can only undo while loading the font, not for us — so for those
- * the name is guessed from the file name and the licence is unknown.
+ * TrueType, OpenType, WOFF and WOFF2 are all read directly. A file that cannot be —
+ * damaged, or not a font — falls back to its name, with the licence unknown.
  */
 export async function readFontInfo(bytes: ArrayBuffer, fileName: string): Promise<FontInfo> {
 	const guess = guessFromFileName(fileName);
@@ -168,12 +232,22 @@ export async function readFontInfo(bytes: ArrayBuffer, fileName: string): Promis
 		const os2 = tables["OS/2"] ? readOS2(tables["OS/2"]) : null;
 		const range = tables.fvar ? readWeightAxis(tables.fvar) : null;
 
-		const family = cleanFamily(names.family ?? "") || guess.family;
-		const sub = (names.subfamily ?? "").toLowerCase();
+		// Older fonts often make each weight a family of its own — "Bouwsma Text
+		// Medium", every face claiming weight 400 — so weight words are peeled off the
+		// end of the family name, and believed over a 400 that is only the default.
+		const peeled = peelFaceWords((names.family ?? "").split(/\s+/).filter(Boolean));
+		const family = cleanFamily(peeled.family) || guess.family;
+		const sub = `${peeled.face} ${names.subfamily ?? ""}`.toLowerCase();
+		const named = weightFromWords(sub);
+		const weight =
+			range ??
+			(os2 && (os2.weight !== 400 || named === null)
+				? String(clampWeight(os2.weight))
+				: named ?? guess.weight);
 
 		return {
 			family,
-			weight: range ?? (os2 ? String(clampWeight(os2.weight)) : guess.weight),
+			weight,
 			style: os2?.italic || /italic|oblique/.test(sub) ? "italic" : "normal",
 			embedding: os2 ? os2.embedding : "unknown",
 		};
@@ -201,8 +275,8 @@ const STYLE_WORDS = new Set([
 ]);
 
 /**
- * Guesses a face from its file name, for when the file cannot be read — WOFF2 — or
- * does not say: web fonts often have their names stripped.
+ * Guesses a face from its file name, for when the file cannot be read or does not
+ * say: web fonts often have their names stripped.
  *
  * "Inter-SemiBoldItalic.woff2" and "BouwsmaTextSemiBoldItalic.woff2" both work: the
  * name is broken into words at separators and at capitals, and style words are peeled
@@ -219,12 +293,10 @@ export function guessFromFileName(fileName: string): FontInfo {
 		.split(/[\s_-]+/)
 		.filter(Boolean);
 
-	let cut = words.length;
-	while (cut > 1 && STYLE_WORDS.has(words[cut - 1].toLowerCase())) cut--;
-
-	const family = cleanFamily(words.slice(0, cut).join(" ")) || "Imported font";
-	const face = words.slice(cut).join(" ").toLowerCase();
-	const weight = WEIGHT_WORDS.find(([pattern]) => pattern.test(face))?.[1] ?? "400";
+	const peeled = peelFaceWords(words);
+	const family = cleanFamily(peeled.family) || "Imported font";
+	const face = peeled.face.toLowerCase();
+	const weight = weightFromWords(face) ?? "400";
 
 	return {
 		family,
@@ -232,6 +304,18 @@ export function guessFromFileName(fileName: string): FontInfo {
 		style: /italic|oblique|\bit\b/.test(face) ? "italic" : "normal",
 		embedding: "unknown",
 	};
+}
+
+/** A name split into its family and the style words that end it: "Inter", "Semi Bold". */
+function peelFaceWords(words: string[]): { family: string; face: string } {
+	let cut = words.length;
+	while (cut > 1 && STYLE_WORDS.has(words[cut - 1].toLowerCase())) cut--;
+	return { family: words.slice(0, cut).join(" "), face: words.slice(cut).join(" ") };
+}
+
+/** The weight style words name, or null when they name none ("Regular", "Italic"). */
+function weightFromWords(face: string): string | null {
+	return WEIGHT_WORDS.find(([pattern]) => pattern.test(face.toLowerCase()))?.[1] ?? null;
 }
 
 function clampWeight(weight: number): number {
@@ -249,12 +333,14 @@ const TAG = (view: DataView, at: number): string =>
 		view.getUint8(at + 3)
 	);
 
-/** The tables we read — name, OS/2, fvar — from a TrueType, OpenType or WOFF file. */
+/** The tables we read — name, OS/2, fvar — from a TrueType, OpenType, WOFF or WOFF2 file. */
 async function readTables(bytes: ArrayBuffer): Promise<Tables | null> {
 	const view = new DataView(bytes);
 	const signature = TAG(view, 0);
 	const wanted = new Set(["name", "OS/2", "fvar"]);
 	const tables: Tables = {};
+
+	if (signature === "wOF2") return readWoff2Tables(bytes, wanted);
 
 	if (signature === "wOFF") {
 		const count = view.getUint16(12);
@@ -287,8 +373,82 @@ async function readTables(bytes: ArrayBuffer): Promise<Tables | null> {
 		return tables;
 	}
 
-	// WOFF2, a collection (ttcf), or not a font at all.
+	// A collection (ttcf), or not a font at all.
 	return null;
+}
+
+/**
+ * The 63 tags WOFF2 can name with one byte instead of four, in the specification's
+ * order: https://www.w3.org/TR/WOFF2/#table_dir_format
+ */
+const WOFF2_KNOWN_TAGS = [
+	"cmap", "head", "hhea", "hmtx", "maxp", "name", "OS/2", "post", "cvt ", "fpgm",
+	"glyf", "loca", "prep", "CFF ", "VORG", "EBDT", "EBLC", "gasp", "hdmx", "kern",
+	"LTSH", "PCLT", "VDMX", "vhea", "vmtx", "BASE", "GDEF", "GPOS", "GSUB", "EBSC",
+	"JSTF", "MATH", "CBDT", "CBLC", "COLR", "CPAL", "SVG ", "sbix", "acnt", "avar",
+	"bdat", "bloc", "bsln", "cvar", "fdsc", "feat", "fmtx", "fvar", "gvar", "hsty",
+	"just", "lcar", "mort", "morx", "opbd", "prop", "trak", "Zapf", "Silf", "Glat",
+	"Gloc", "Feat", "Sill",
+];
+
+/**
+ * WOFF2 keeps a directory of tables, then every table compressed together with
+ * Brotli. Once unpacked, the tables sit end to end in directory order, so each one
+ * starts where the lengths of those before it add up to.
+ *
+ * Only glyf, loca and hmtx are ever rewritten ("transformed") by WOFF2, and none of
+ * them is one we read — but a transformed table's stored length is its transformed
+ * one, so the arithmetic has to know.
+ */
+function readWoff2Tables(bytes: ArrayBuffer, wanted: Set<string>): Tables | null {
+	const view = new DataView(bytes);
+	// A collection wraps several fonts; Obsidian can only load the first, unreliably.
+	if (TAG(view, 4) === "ttcf") return null;
+
+	const count = view.getUint16(12);
+	const compressedLength = view.getUint32(20);
+	let at = 48;
+
+	const readBase128 = (): number => {
+		let value = 0;
+		for (let i = 0; i < 5; i++) {
+			const byte = view.getUint8(at++);
+			value = value * 128 + (byte & 0x7f);
+			if ((byte & 0x80) === 0) return value;
+		}
+		throw new Error("Bad WOFF2 number");
+	};
+
+	const entries: Array<{ tag: string; length: number }> = [];
+	for (let i = 0; i < count; i++) {
+		const flags = view.getUint8(at++);
+		const index = flags & 0x3f;
+		let tag: string;
+		if (index === 63) {
+			tag = TAG(view, at);
+			at += 4;
+		} else {
+			tag = WOFF2_KNOWN_TAGS[index];
+		}
+		const version = flags >> 6;
+		const original = readBase128();
+		// glyf and loca are transformed unless version 3; everything else only when
+		// its version is not 0.
+		const transformed = tag === "glyf" || tag === "loca" ? version !== 3 : version !== 0;
+		const length = transformed ? readBase128() : original;
+		entries.push({ tag, length });
+	}
+
+	const data = decompress(new Uint8Array(bytes, at, compressedLength));
+	const tables: Tables = {};
+	let offset = 0;
+	for (const entry of entries) {
+		if (wanted.has(entry.tag)) {
+			tables[entry.tag] = new DataView(data.buffer, data.byteOffset + offset, entry.length);
+		}
+		offset += entry.length;
+	}
+	return tables;
 }
 
 /** WOFF compresses each table with zlib, which the browser can undo for us. */

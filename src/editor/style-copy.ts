@@ -61,13 +61,15 @@ const RUNNING_TEXT = new Set<keyof BlockStyle>([
 export interface CopiedStyle {
 	style: BlockStyle;
 	from: string;
+	/** The saved style the block used, which a paste links the target to as well. */
+	savedStyle?: string;
 }
 
 /** A deep copy of a block's look, without where it sits on the page. */
 export function copyStyle(block: Block): CopiedStyle {
 	const style = clone(block.style ?? {});
 	delete style.pageAlign;
-	return { style, from: block.id };
+	return { style, from: block.id, savedStyle: block.savedStyle };
 }
 
 /**
@@ -93,6 +95,8 @@ export function pasteStyle(copied: CopiedStyle, target: Block): string[] {
 	}
 
 	if (target.style?.pageAlign !== undefined) next.pageAlign = target.style.pageAlign;
+	if (copied.savedStyle) target.savedStyle = copied.savedStyle;
+	else delete target.savedStyle;
 
 	if (Object.keys(next).length > 0) target.style = next;
 	else delete target.style;

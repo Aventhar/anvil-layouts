@@ -90,14 +90,16 @@ Those three files are the whole plugin. Nothing else needs to be copied.
 
 ## Quick start
 
-A fresh install has no layouts. To start from worked examples instead of a blank
-one, see [examples/](examples/) — three layouts and the notes that use them, as a
-folder to drop into your vault.
+A fresh install has no layouts. **New** offers starters to adapt — Card, Article,
+Profile, Stat Block, Gallery and Pull Quote, each drawn live in the picker — or a blank
+layout. For finished worked examples, see [examples/](examples/) — three layouts and
+the notes that use them, as a folder to drop into your vault.
 
 To make your first layout by hand:
 
 1. Click the **grid icon** in the ribbon, or run **Layout Forge: Open layout editor**,
    and press **New** — or go straight to Settings → Layout Forge → **New layout**.
+   Choose **Blank**. (Choosing a starter instead skips the next three steps.)
 2. Give the layout a name.
 3. In the **Blocks** pane, press **+ Heading**, then **+ Markdown**.
 4. Select a block and set what it shows under **Comes From** in the Selected Block
@@ -373,6 +375,13 @@ looks. All of them are optional, and everything is stored with the layout, so it
 travels with an export. Fields marked *all settings* only show when the panel is
 switched to **All settings**.
 
+A few fields only appear once they would do something: **Border On** once a border
+has a style, **Gradient Direction** once a gradient has a color, and a picture's
+border color once its border has a width. The panel adds them as you go, keeping
+your place.
+
+Above them all sits **Saved Style** — see [Saved styles](#saved-styles).
+
 **The Image Itself** (image blocks) — Picture Size, Picture Fit, Picture Position,
 Picture Alignment, Crop to a Shape (square, 4 : 3, 16 : 9…), Picture Corners, Picture
 Border, Picture Shadow, and **Recolor**. Alt Text sits with the image under **Image**.
@@ -426,6 +435,30 @@ useful for interface icons that should follow your theme. It is greyed out for
 photographs and other formats, where masking would flatten the picture to a
 silhouette.
 
+### Saved styles
+
+A saved style is a named look — a card's border, background and padding, say — that
+any block in any layout can use. Change the style and every block using it changes,
+in every layout.
+
+- **Save as new style…** at the top of a block's panel names the block's look and
+  links the block to it.
+- **Use Style** links any block to a saved style. A block uses one at most.
+- The block's own settings sit on top of its style's: the empty fields show the
+  style's values greyed out, and anything you set wins. The panel says how many of
+  the block's settings are its own.
+- **Update style** makes the style look like this block, everywhere. When other
+  blocks use the style it asks first — this happens straight away, outside the
+  editor's Undo.
+- **Clear own settings** makes the block look exactly like its style again.
+- **Unlink** keeps the block's look but copies it into the block, so later changes to
+  the style leave it alone.
+
+Styles are listed under Settings → Layout Forge → Saved styles, where they can be
+renamed. Deleting a style that blocks use copies its settings into each of them
+first, so nothing changes how it looks. Copying a block's style (see
+[Copying a style](#copying-a-style)) carries the link along with it.
+
 ---
 
 ## Fonts
@@ -435,7 +468,7 @@ every device the vault syncs to, and inside an export.
 
 ### Importing a font
 
-Settings → Layout Forge → Fonts → **Choose files…**, and pick one or more font files:
+Settings → Layout Forge → Custom Fonts → **Choose files…**, and pick one or more font files:
 WOFF2, WOFF, TTF or OTF.
 
 Each file is read for what it calls itself — family, weight, italic — and shown with a
@@ -444,11 +477,12 @@ is wrong. Files of one family should share a family name: that is how bold and i
 text inside a block finds the bold and italic files, rather than the browser faking
 them. A variable font covers its whole weight range in one file.
 
-WOFF2 files are compressed in a way only the browser can read, so for those the name
-is guessed from the file name — `Inter-SemiBoldItalic.woff2` and
-`InterSemiBoldItalic.woff2` both become Inter, Semibold, Italic. Fonts made for the
-web often have their names stripped out entirely, so the file name is all there is.
-Worth a check.
+Older fonts often name each weight as a family of its own — "Testament I Medium",
+claiming to be a regular weight — so a weight word at the end of a family name is
+taken as the weight: Testament I, Medium. Fonts made for the web sometimes have their
+names stripped out entirely; for those the name is guessed from the file name —
+`Inter-SemiBoldItalic.woff2` and `InterSemiBoldItalic.woff2` both become Inter,
+Semibold, Italic. Worth a check.
 
 The files are saved in `Layout Forge/Fonts/` (the folder can be changed in settings)
 and listed under Fonts, each family drawn in itself.
@@ -469,6 +503,14 @@ falling back to the reading font wherever it is missing.
 italic markdown inside the block reach the bold and italic files by themselves; Font
 Weight is how the weights in between — Medium, Semibold — are reached at all.
 
+The weight list says what you will actually get from the files you have. A weight the
+family has no file for reads, for instance, **Light (shows as 400)**: the browser
+uses the nearest file instead. A bold with only lighter files to draw from reads
+**(faked from 400)** — the browser thickens the regular file, which rarely looks as
+good as a real bold. **Italic** reads **(slanted)** when the family has no italic
+file, for the same reason. Fonts installed on your computer, rather than imported,
+show the plain list, since their files cannot be seen.
+
 An imported font is registered with Obsidian itself, so it can also be named in your
 own CSS snippets: `font-family: "Inter"`.
 
@@ -479,8 +521,8 @@ exporting does. Free fonts such as those under the SIL Open Font License (most o
 Google Fonts) are fine to share.
 
 A font file records what its maker allows. One that says it must not be embedded is
-marked in the font list, and exporting a layout that uses it asks first. WOFF2 files
-cannot be checked, so their licence is yours to know.
+marked in the font list, and exporting a layout that uses it asks first. A file whose
+licence cannot be read is yours to know.
 
 ---
 
@@ -527,24 +569,40 @@ block and then discarding the edit must not have rewritten your notes in between
 
 Layouts are portable text. Under Settings → Layout Forge → Layouts:
 
-- **Export** on any layout copies it to the clipboard, **with any layouts it nests
-  and any imported fonts it uses**, so it never arrives broken. A nested layout can
-  also be exported on its own — the parent is not dragged along.
+- **Export** on any layout copies it to the clipboard, **with any layouts it nests,
+  the saved styles its blocks use, any imported fonts it uses and the pictures it
+  names**, so it never arrives broken. A nested layout can also be exported on its
+  own — the parent is not dragged along.
 - **Export selected layouts** picks several at once, and can **Copy** them or **Save
   to vault** as a `.layout.json` file in `Layout Forge/Exports/`. A layout carrying
-  fonts can run to a few hundred kilobytes, which is easier to send as a file than
-  to paste.
+  fonts or pictures can run to a few hundred kilobytes or more — the dialog says how
+  much the pictures add — which is easier to send as a file than to paste.
 - **Import layouts** takes a single layout or a whole package, pasted or from
   **Choose file…**. A layout you already have, unchanged, is skipped, so
   re-importing your own backup does nothing. One whose id collides but whose content
   differs is kept under a new id, with every nested reference rewritten to match —
   importing never silently overwrites your work.
-- Fonts in an import are added to your Fonts. A font you already have is never
-  replaced: if the import carries a different file under the same name and style,
-  yours is kept and the notice says so.
+- Saved styles in an import are added to yours. One you already have, unchanged, is
+  skipped; one with the same name but different settings is added as "Name
+  (imported)", and the imported layouts use that one — your own style, which other
+  layouts may use, is left alone.
+- Fonts in an import are added to your Custom Fonts. A font you already have is
+  never replaced: if the import carries a different file under the same name and
+  style, yours is kept and the notice says so.
+- Pictures in an import go into `Layout Forge/Images/`, and the imported layouts are
+  pointed at them. A picture your vault already has at the place the layout names is
+  used where it is, so re-importing your own backup writes nothing. A different
+  picture with the same file name is never replaced: the new one is saved under a
+  new name.
 
-An export without fonts can be imported by Layout Forge 0.1.0. One with fonts needs
-this version or later; 0.1.0 refuses it with a message rather than importing half.
+Which pictures travel: the ones the layout itself supplies — a picture chosen for an
+image block, and any block's or saved style's background or frame picture. A picture
+each note fills in, from a property or typed into the note, belongs to the note and
+stays behind. Web addresses travel as they are.
+
+An export without fonts, saved styles or pictures can be imported by Layout Forge
+0.1.0. One with any of them needs a version that knows them; an older one refuses it
+with a message rather than importing half.
 
 **Export config** and **Import config** move your presets and editor preferences
 separately, so "my setup" and "this design" travel independently.
@@ -569,13 +627,16 @@ separately, so "my setup" and "this design" travel independently.
   or a tab. Always a tab on mobile.
 - *Update notes without asking* — apply note updates on save without the dialog.
 
-**Fonts** — import font files, the folder Layout Forge writes into, and a row per
-font family with **Delete**.
-
-**Config** — export and import presets and preferences.
-
 **Layouts** — **New layout**, export selected layouts, import layouts, and a row per
 layout with **Edit**, **Export** and **Delete**.
+
+**Saved styles** — a row per saved style, with how many blocks use it, rename in
+place, and **Delete**.
+
+**Custom Fonts** — import font files, the folder Layout Forge writes into, and a row
+per font family with **Delete**.
+
+**Configuration** — export and import presets and preferences.
 
 ---
 
@@ -605,7 +666,8 @@ offered note updates. Those writes go through Obsidian's own locked read-modify-
 so an edit you make while the dialog is open is not overwritten.
 
 It creates files in one folder, `Layout Forge/` unless you change it: imported fonts
-in `Fonts/`, and exports you save to the vault in `Exports/`.
+in `Fonts/`, pictures that arrive with an import in `Images/`, and exports you save to
+the vault in `Exports/`.
 
 An imported layout is **data, not code** — it cannot run anything. It does carry
 markdown that gets rendered and styling applied to its own blocks, so treat a layout
@@ -615,14 +677,20 @@ someone sends you the way you would treat a note someone sends you.
 
 ## Development
 
-Requires Node.js 16+.
+Requires Node.js 20.19 or later.
 
 ```
 npm install
 npm run dev     # watch and rebuild on save
 npm run build   # typecheck + production bundle
 npm run check   # typecheck only
+npm test        # run the tests
 ```
+
+The tests in `test/` cover what runs without Obsidian: reading fonts (with tiny
+TrueType, WOFF and WOFF2 files built in memory, so no font files are shipped),
+font matching, export and import, saved styles, copying styles, background CSS and
+the starter layouts. `test/support/obsidian.ts` stands in for the `obsidian` module.
 
 Clone into `<vault>/.obsidian/plugins/layout-forge/`. A fresh clone has no `main.js`
 until you build. Pair with [Hot Reload](https://github.com/pjeby/hot-reload) and add

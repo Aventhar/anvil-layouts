@@ -205,8 +205,47 @@ another vault able to draw it.
   weight, style) is kept, and a different file under that name is reported, not
   written. Same rule as layouts: importing must not destroy work
 - **Licences are asked about, not enforced.** OS/2 `fsType` says whether a font may be
-  embedded; a restricted one prompts before export. WOFF2 cannot be read without a
-  Brotli decoder, so its permission is unknown and its name is guessed from the file
+  embedded; a restricted one prompts before export. WOFF2 is read like the rest, with
+  a bundled Brotli decoder (the browser only decompresses it for itself), so its
+  permission is known too; only a file with its names stripped falls back to the file
+  name.
+
+## Pictures in exports
+
+Layouts name pictures by vault path, which means nothing in another vault, so exports
+carry the pictures too (format 4, written only when there are any).
+
+- **Only the layout's own pictures.** An image block's chosen picture (or its
+  literal fallback), and backgrounds and frames on blocks and on the saved styles
+  they use. A picture a note supplies is the note's, and stays behind
+- **One entry per file, with every reference as written.** "cover.png",
+  "Art/cover.png" and "![[cover.png]]" can all name one file; the import rewrites each
+  exact string, so nothing has to re-resolve a path from the other vault
+- **Import reuses before it writes.** A reference that already finds identical bytes
+  here is left alone, so re-importing a backup writes nothing. Otherwise the picture
+  goes into the Images folder, and a different file by that name gets a new name —
+  never replaced
+
+## Saved styles
+
+A named look any block in any layout can use — the one place to restyle a set of
+notes. It bends the portability rule (the style lives in the plugin's data, not the
+layout), so exports have to make up for it.
+
+- **One per block, own settings on top.** No chains or stacks of styles: one link is
+  enough for "every card looks like this, except this one's colour", and it keeps
+  "where does this value come from?" answerable at a glance. An empty own setting
+  never hides the style's
+- **Resolved at render time.** The renderer folds the style into a copy of the
+  block, so every other part of the code still sees one `BlockStyle`
+- **Updating a style is not undoable.** It changes other layouts, which the editor's
+  history does not hold — so when other blocks use it, it asks first
+- **Deleting a style bakes it in.** Every block using it gets the style's settings as
+  its own, so tidying the list never changes how a note looks
+- **Exports carry the styles their blocks use**, as format 3, written only when there
+  are any. Import follows the layout rule: identical is skipped, a clash is added as
+  "(imported)" and the incoming blocks pointed at it, never replacing a style other
+  layouts here may use
 
 ## Rendering other plugins' content
 

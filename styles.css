@@ -1158,3 +1158,86 @@ button.lf-title-icon {
 	opacity: 0.4;
 	cursor: default;
 }
+
+/* ------------------------------------------------------- new layout: starters -- */
+
+.modal.lf-starter-modal {
+	width: min(920px, 92vw);
+	max-width: none;
+}
+
+.lf-starter-intro {
+	color: var(--text-muted);
+	margin-top: 0;
+}
+
+.lf-starter-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 14px;
+}
+
+/* A card is a button, so the whole thing is one target and works from the keyboard. */
+button.lf-starter-card {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 4px;
+	height: auto;
+	padding: 10px;
+	text-align: left;
+	white-space: normal;
+	background: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 10px;
+	box-shadow: none;
+	cursor: pointer;
+}
+
+button.lf-starter-card:hover,
+button.lf-starter-card:focus-visible {
+	border-color: var(--interactive-accent);
+	background: var(--background-primary-alt);
+}
+
+/*
+ * The starter drawn at full size, then shrunk: a real layout at a real width, rather
+ * than a layout squeezed into a card, which would wrap and look nothing like itself.
+ */
+.lf-starter-preview {
+	position: relative;
+	height: 150px;
+	overflow: hidden;
+	border-radius: 6px;
+	background: var(--background-secondary-alt, var(--background-secondary));
+	pointer-events: none;
+}
+
+.lf-starter-stage {
+	position: absolute;
+	top: 12px;
+	left: 12px;
+	width: 640px;
+	transform: scale(0.34);
+	transform-origin: top left;
+}
+
+.lf-starter-blank {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 40px;
+	color: var(--text-faint);
+}
+
+.lf-starter-name {
+	font-weight: var(--font-semibold);
+	color: var(--text-normal);
+	margin-top: 4px;
+}
+
+.lf-starter-description {
+	font-size: var(--font-ui-small);
+	color: var(--text-muted);
+	line-height: 1.35;
+}

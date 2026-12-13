@@ -261,6 +261,11 @@ export interface Block {
 	layout?: GridLayout;
 	placement?: Placement;
 	style?: BlockStyle;
+	/**
+	 * The id of a saved style this block takes its look from. The block's own `style`
+	 * sits on top of it. Saved styles live with the vault's settings, not the layout.
+	 */
+	savedStyle?: string;
 	content?: BlockContent;
 	children?: Block[];
 	/**

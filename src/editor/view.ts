@@ -28,6 +28,9 @@ import { fontFamilyValue } from "../fonts";
 import { Block, BlockType, InstanceSpec, LayoutTemplate } from "../types";
 import { ChooseLayoutModal, PickLayoutModal } from "./choose-layout";
 import { renderInspector } from "./inspector";
+import { StarterModal } from "./starter-modal";
+import { Starter } from "../starters";
+import { InspectorContext } from "./inspector/context";
 import { filterSections, groupSections } from "./sections";
 import { copyStyle, pasteStyle } from "./style-copy";
 import {
@@ -225,17 +228,38 @@ export class LayoutEditor extends Component {
 			keyDoc.removeEventListener("keydown", onKey);
 		});
 
-		if (start === "new") this.startNew();
-		else await this.loadForActiveNote();
+		if (start === "new") {
+			// Empty behind the gallery, so closing it without a choice leaves nothing
+			// half-made — just the editor, ready to pick a layout.
+			this.loadTemplate(null);
+			this.chooseStarter();
+		} else {
+			await this.loadForActiveNote();
+		}
 	}
 
 	/**
-	 * Starts an unsaved layout. Marked as changed from the outset, so it cannot be
-	 * closed away without being asked — it does not exist anywhere until it is saved.
+	 * Offers a blank layout or a starter. Unsaved work is only asked about once
+	 * something has been chosen: closing the gallery changes nothing, so there is
+	 * nothing to warn about until then.
 	 */
-	private startNew(): void {
+	private chooseStarter(): void {
+		new StarterModal(this.app, (starter) => {
+			if (!this.confirmDiscard()) return;
+			this.startNew(starter);
+		}).open();
+	}
+
+	/**
+	 * Starts an unsaved layout, blank or as a copy of a starter. Marked as changed from
+	 * the outset, so it cannot be closed away without being asked — it does not exist
+	 * anywhere until it is saved.
+	 */
+	private startNew(starter: Starter | null = null): void {
 		const id = newBlockId("layout");
-		this.draft = makeTemplate("Untitled layout", id);
+		this.draft = starter
+			? { ...(JSON.parse(JSON.stringify(starter.template)) as LayoutTemplate), id }
+			: makeTemplate("Untitled layout", id);
 		this.selectedId = this.draft.root.id;
 		this.dirty = true;
 		this.resetHistory();
@@ -395,8 +419,8 @@ export class LayoutEditor extends Component {
 		picker.addButton((b) =>
 			b
 				.setButtonText("New")
-				.setTooltip("Create a new layout")
-				.onClick(() => this.startNew())
+				.setTooltip("Create a new layout, blank or from a starter")
+				.onClick(() => this.chooseStarter())
 		);
 
 		if (this.draft) {
@@ -749,6 +773,40 @@ export class LayoutEditor extends Component {
 		}
 	}
 
+	/**
+	 * Redraws the panel if the block's settings now call for different fields than
+	 * are showing — a border's sides once it has a border, a picture's options once it
+	 * has a picture. Drawn off screen first and compared, so the common case of a value
+	 * that changes nothing else costs no rebuild and moves nothing.
+	 *
+	 * The field that was being moved into keeps focus across a redraw.
+	 */
+	private redrawIfFieldsChanged(body: HTMLElement, block: Block, ctx: InspectorContext): void {
+		if (!body.isConnected || this.inspectorBlock !== block) return;
+
+		const probe = body.doc.createElement("div");
+		renderInspector(probe, block, {
+			...ctx,
+			onChange: () => undefined,
+			onRename: () => undefined,
+			onCssColumns: () => undefined,
+		});
+		if (fieldSignature(probe) === fieldSignature(body)) return;
+
+		const active = body.doc.activeElement as HTMLElement | null;
+		const focusKey = active && body.contains(active) ? focusAddress(active) : null;
+
+		this.renderInspectorPane();
+
+		if (focusKey) {
+			const setting = this.inspectorEl.querySelector<HTMLElement>(
+				`.setting-item[data-lf-key="${CSS.escape(focusKey.key)}"]`
+			);
+			const controls = setting?.querySelectorAll<HTMLElement>(FOCUSABLE);
+			controls?.[focusKey.index]?.focus();
+		}
+	}
+
 	/** Copy style and Paste style, for a block's right-click menu. */
 	/**
 	 * `named` spells out which block the items act on — needed in the preview, where
@@ -787,10 +845,15 @@ export class LayoutEditor extends Component {
 		copied.from = this.blockName(block);
 		this.plugin.styleClipboard = copied;
 		const count = Object.keys(copied.style).length;
+		const saved = copied.savedStyle ? this.plugin.savedStyle(copied.savedStyle) : undefined;
+		const settings = `${count} setting${count === 1 ? "" : "s"}`;
 		new Notice(
-			count === 0
-				? `Copied the style of ${this.blockName(block)}. It has none of its own, so pasting it clears a style.`
-				: `Copied the style of ${this.blockName(block)}: ${count} setting${count === 1 ? "" : "s"}.`
+			saved
+				? `Copied the style of ${copied.from}: “${saved.name}”` +
+						(count > 0 ? `, plus ${settings} of its own.` : ".")
+				: count === 0
+					? `Copied the style of ${copied.from}. It has none of its own, so pasting it clears a style.`
+					: `Copied the style of ${copied.from}: ${settings}.`
 		);
 		// The paste button's tooltip names the source; the panel is otherwise unchanged.
 		this.renderInspectorPane();
@@ -1080,7 +1143,7 @@ export class LayoutEditor extends Component {
 			applySearch();
 		});
 
-		renderInspector(body, block, {
+		const ctx: InspectorContext = {
 			app: this.app,
 			templates: this.plugin.allTemplates(),
 			editingId: this.draft.id,
@@ -1098,6 +1161,15 @@ export class LayoutEditor extends Component {
 				this.structuralChange();
 			},
 			advanced: this.plugin.data.showAdvancedFields,
+			fonts: () => this.plugin.data.fonts,
+			savedStyles: {
+				all: () => this.plugin.data.savedStyles,
+				get: (id) => this.plugin.savedStyle(id),
+				create: (name, style) => this.plugin.addSavedStyle(name, style),
+				update: (id, style) => this.plugin.updateSavedStyle(id, style),
+				uses: (id) => this.plugin.savedStyleUses(id),
+			},
+			inherited: block.savedStyle ? this.plugin.savedStyle(block.savedStyle)?.style : undefined,
 			cssColumns: this.cssColumns,
 			onCssColumns: (value) => {
 				this.cssColumns = value;
@@ -1131,6 +1203,14 @@ export class LayoutEditor extends Component {
 						.map((family) => [fontFamilyValue(family), family]);
 				},
 			},
+		};
+		renderInspector(body, block, ctx);
+
+		// A finished edit — a box left, Enter, a dropdown, a switch — can change which
+		// fields apply. See whether it did, now that rebuilding cannot take a box out from
+		// under the cursor. Deferred, so the field's own handler has stored the value.
+		body.addEventListener("change", () => {
+			body.win.setTimeout(() => this.redrawIfFieldsChanged(body, block, ctx), 0);
 		});
 
 		groupSections(body, {
@@ -1193,6 +1273,7 @@ export class LayoutEditor extends Component {
 				draft,
 				...this.plugin.allTemplates().filter((t) => t.id !== draft.id),
 			],
+			savedStyle: (id: string) => this.plugin.savedStyle(id),
 		};
 
 		const spec: InstanceSpec = { layout: draft.id };
@@ -1486,4 +1567,32 @@ function iconFor(type: BlockType): string {
 		default:
 			return "text";
 	}
+}
+
+const FOCUSABLE = "input, select, textarea, button, [tabindex]";
+
+/** Which fields a panel shows, and their choices — enough to tell whether two differ. */
+function fieldSignature(panel: HTMLElement): string {
+	return Array.from(panel.querySelectorAll<HTMLElement>(".setting-item"))
+		.map((item) => {
+			const name = item.dataset.lfKey ?? item.querySelector(".setting-item-name")?.textContent ?? "";
+			// A dropdown's choices count too: they can depend on other settings, as the
+			// font weights do on the font.
+			// Obsidian adds a hidden copy of each dropdown, holding only the chosen label,
+			// to size it; that one changes with every pick, so it is left out.
+			const choices = Array.from(item.querySelectorAll("select:not(.is-measuring) option"))
+				.map((option) => option.textContent)
+				.join(",");
+			return choices ? `${name}[${choices}]` : name;
+		})
+		.join("|");
+}
+
+/** A focused control, as its field and its place among that field's controls. */
+function focusAddress(el: HTMLElement): { key: string; index: number } | null {
+	const setting = el.closest<HTMLElement>(".setting-item[data-lf-key]");
+	const key = setting?.dataset.lfKey;
+	if (!setting || !key) return null;
+	const index = Array.from(setting.querySelectorAll<HTMLElement>(FOCUSABLE)).indexOf(el);
+	return index >= 0 ? { key, index } : null;
 }

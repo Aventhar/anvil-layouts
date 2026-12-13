@@ -550,6 +550,25 @@ export const HELP = {
 		],
 	},
 
+	savedStyle: {
+		title: "Saved Style",
+		summary:
+			"A named look, kept with the vault's settings, that any block in any layout can " +
+			"use. Changing the style changes every block using it.",
+		details: [
+			"The block's own settings sit on top of its style: an empty field shows the " +
+				"style's value as a grey hint, and anything typed in it applies to this block only.",
+			"Save as new style turns this block's look into a style and links the block to " +
+				"it. Update style makes the style look like this block, everywhere it is used. " +
+				"Clear own settings drops this block's changes; Unlink keeps the look but stops " +
+				"following the style.",
+			"Updating a style takes effect at once, outside the layout's own Save and Undo. " +
+				"Saved styles are listed, renamed and deleted in Settings → Layout Forge. Deleting " +
+				"one copies its settings into the blocks that used it, so no note changes.",
+			"An export carries the saved styles its layouts use.",
+		],
+	},
+
 	imageRecolor: {
 		title: "Recolor",
 		summary:
@@ -745,7 +764,7 @@ export const HELP = {
 			"font variables, which respect whatever fonts the reader has chosen, and every " +
 			"font imported into this vault.",
 		details: [
-			"Import a font under Settings → Layout Forge → Fonts. It is saved in the vault, " +
+			"Import a font under Settings → Layout Forge → Custom Fonts. It is saved in the vault, " +
 				"so it works on every device the vault syncs to, and a layout using it " +
 				"carries the font file when exported.",
 			"A font named but not imported is a gamble on the reader having it installed — " +

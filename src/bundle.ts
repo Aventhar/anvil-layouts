@@ -5,8 +5,9 @@
  * another vault complete rather than referring to something that is not there.
  */
 
-import { Block, LayoutTemplate, MAX_TEMPLATE_DEPTH } from "./types";
+import { Block, BlockStyle, LayoutTemplate, MAX_TEMPLATE_DEPTH } from "./types";
 import { Embedding, FontEntry, FontStyle, familiesIn } from "./fonts";
+import { SavedStyle } from "./saved-styles";
 
 /** A font file carried inside an export, so the layouts using it arrive styled. */
 export interface BundledFont {
@@ -20,6 +21,23 @@ export interface BundledFont {
 	data: string;
 }
 
+/**
+ * A picture carried inside an export, so the layouts using it arrive with it. One
+ * entry per file, however many places name it.
+ */
+export interface BundledImage {
+	/** The file's own name, so it lands in the other vault under a familiar one. */
+	file: string;
+	/**
+	 * Every reference to this file, exactly as the layouts and styles write it —
+	 * "cover.png", "Art/cover.png", "![[cover.png]]" — so each can be pointed at
+	 * wherever the picture is stored on import.
+	 */
+	refs: string[];
+	/** The file's bytes, base64. */
+	data: string;
+}
+
 export interface TemplateBundle {
 	formatVersion: number;
 	/** The layout the bundle was built for. Empty when it is an export-everything. */
@@ -27,16 +45,24 @@ export interface TemplateBundle {
 	templates: Record<string, LayoutTemplate>;
 	/** Since format 2. */
 	fonts?: BundledFont[];
+	/** Since format 3: the saved styles these layouts' blocks use. */
+	styles?: SavedStyle[];
+	/** Since format 4: the pictures the layouts and those styles name. */
+	images?: BundledImage[];
 }
 
 /**
- * 1: layouts only. 2: layouts and the fonts they use.
+ * 1: layouts only. 2: layouts and the fonts they use. 3: and the saved styles.
+ * 4: and the pictures.
  *
- * A bundle that carries no fonts is still written as 1, so a vault on an older version
- * of the plugin can import it — that version refuses any number it does not know.
+ * Each bundle is written with the lowest number that holds what it carries, so a
+ * vault on an older version of the plugin can still import whatever it could read —
+ * that version refuses any number it does not know, rather than dropping styles.
  */
 export const BUNDLE_FORMAT = 1;
 export const BUNDLE_FORMAT_WITH_FONTS = 2;
+export const BUNDLE_FORMAT_WITH_STYLES = 3;
+export const BUNDLE_FORMAT_WITH_IMAGES = 4;
 
 /** Layout ids a template refers to, from its blocks and its recorded dependencies. */
 export function referencedIds(template: LayoutTemplate): Set<string> {
@@ -88,7 +114,12 @@ export function parseBundle(json: string): TemplateBundle {
 	if (!parsed || typeof parsed !== "object" || !parsed.templates) {
 		throw new Error("That does not look like a Layout Forge export.");
 	}
-	if (parsed.formatVersion !== BUNDLE_FORMAT && parsed.formatVersion !== BUNDLE_FORMAT_WITH_FONTS) {
+	if (
+		parsed.formatVersion !== BUNDLE_FORMAT &&
+		parsed.formatVersion !== BUNDLE_FORMAT_WITH_FONTS &&
+		parsed.formatVersion !== BUNDLE_FORMAT_WITH_STYLES &&
+		parsed.formatVersion !== BUNDLE_FORMAT_WITH_IMAGES
+	) {
 		throw new Error(
 			`Bundle format v${parsed.formatVersion} is not supported by this version.`
 		);
@@ -96,6 +127,22 @@ export function parseBundle(json: string): TemplateBundle {
 
 	if (parsed.fonts !== undefined && !Array.isArray(parsed.fonts)) {
 		throw new Error("The fonts in this export are not in a form this version can read.");
+	}
+	if (parsed.styles !== undefined && !Array.isArray(parsed.styles)) {
+		throw new Error("The saved styles in this export are not in a form this version can read.");
+	}
+	if (
+		parsed.images !== undefined &&
+		(!Array.isArray(parsed.images) ||
+			!parsed.images.every(
+				(image) =>
+					image &&
+					typeof image.data === "string" &&
+					Array.isArray(image.refs) &&
+					image.refs.every((ref) => typeof ref === "string")
+			))
+	) {
+		throw new Error("The pictures in this export are not in a form this version can read.");
 	}
 
 	return parsed;
@@ -108,7 +155,11 @@ export function parseBundle(json: string): TemplateBundle {
  * inside a block reaches for the family's other faces, and without them the browser
  * fakes them.
  */
-export function fontsUsedBy(templates: LayoutTemplate[], fonts: FontEntry[]): FontEntry[] {
+export function fontsUsedBy(
+	templates: LayoutTemplate[],
+	fonts: FontEntry[],
+	styles: SavedStyle[] = []
+): FontEntry[] {
 	const named = new Set<string>();
 	const walk = (block: Block): void => {
 		if (block.style?.fontFamily) {
@@ -116,6 +167,12 @@ export function fontsUsedBy(templates: LayoutTemplate[], fonts: FontEntry[]): Fo
 		}
 		for (const child of block.children ?? []) walk(child);
 	};
+	// A font named only by a saved style still has to travel with the layouts using it.
+	for (const style of styles) {
+		if (style.style.fontFamily) {
+			for (const name of familiesIn(style.style.fontFamily)) named.add(name);
+		}
+	}
 	for (const template of templates) {
 		walk(template.root);
 		for (const value of Object.values(template.styles ?? {})) {
@@ -123,6 +180,61 @@ export function fontsUsedBy(templates: LayoutTemplate[], fonts: FontEntry[]): Fo
 		}
 	}
 	return fonts.filter((font) => named.has(font.family.toLowerCase()));
+}
+
+/** Web addresses and inline pictures travel as they are; only vault files need carrying. */
+const NOT_A_VAULT_FILE = /^(https?:|data:|app:|file:)/i;
+
+/**
+ * The places a layout names a picture of its own: an image block's picture, when
+ * the layout supplies it, and any block's or saved style's background and frame.
+ *
+ * Pictures a note fills in — from a property, or typed into the note — belong to
+ * the note, not the layout, and stay behind.
+ */
+function eachImageRef(
+	templates: LayoutTemplate[],
+	styles: SavedStyle[],
+	visit: (get: () => string | undefined, set: (value: string) => void) => void
+): void {
+	const styleRefs = (style: BlockStyle | undefined): void => {
+		if (!style) return;
+		visit(() => style.backgroundImage, (value) => (style.backgroundImage = value));
+		visit(() => style.borderImage, (value) => (style.borderImage = value));
+	};
+	const walk = (block: Block): void => {
+		const content = block.content;
+		if (block.type === "image" && content && (content.source === "literal" || content.fallback === "literal")) {
+			visit(() => content.value, (value) => (content.value = value));
+		}
+		styleRefs(block.style);
+		for (const child of block.children ?? []) walk(child);
+	};
+	for (const template of templates) walk(template.root);
+	for (const saved of styles) styleRefs(saved.style);
+}
+
+/** Every vault picture these layouts and styles name, each reference once, as written. */
+export function imageRefsIn(templates: LayoutTemplate[], styles: SavedStyle[] = []): string[] {
+	const refs = new Set<string>();
+	eachImageRef(templates, styles, (get) => {
+		const value = get()?.trim();
+		if (value && !NOT_A_VAULT_FILE.test(value)) refs.add(get() as string);
+	});
+	return Array.from(refs);
+}
+
+/** Points picture references at where the pictures were stored. Changes what it is given. */
+export function remapImageRefs(
+	templates: LayoutTemplate[],
+	styles: SavedStyle[],
+	moved: Map<string, string>
+): void {
+	if (moved.size === 0) return;
+	eachImageRef(templates, styles, (get, set) => {
+		const value = get();
+		if (value !== undefined && moved.has(value)) set(moved.get(value) as string);
+	});
 }
 
 export interface ImportPlan {

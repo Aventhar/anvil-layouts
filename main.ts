@@ -25,11 +25,16 @@ import {
 import { HELP, HelpKey } from "./src/editor/help";
 import {
 	BUNDLE_FORMAT_WITH_FONTS,
+	BUNDLE_FORMAT_WITH_IMAGES,
+	BUNDLE_FORMAT_WITH_STYLES,
 	BundledFont,
+	BundledImage,
 	buildBundle,
 	fontsUsedBy,
+	imageRefsIn,
 	parseBundle,
 	planImport,
+	remapImageRefs,
 } from "./src/bundle";
 import {
 	FontEntry,
@@ -42,6 +47,15 @@ import {
 	toBase64,
 } from "./src/fonts";
 import { CopiedStyle } from "./src/editor/style-copy";
+import {
+	SavedStyle,
+	bakeStyleInto,
+	planStyleImport,
+	remapStyles,
+	styleIdFor,
+	stylesUsedBy,
+	usesOf,
+} from "./src/saved-styles";
 import { openFloatingOverFullScreen } from "./src/editor/window-float";
 import { FontEditModal, chooseFiles, importFontFiles } from "./src/font-import";
 import { blockListPlan } from "./src/reorder";
@@ -60,8 +74,9 @@ import {
 	TemplateLookup,
 	exampleFence,
 	renderErrorBox,
+	stripEmbedSyntax,
 } from "./src/renderer";
-import { Block, InstanceSpec, LayoutTemplate } from "./src/types";
+import { Block, BlockStyle, InstanceSpec, LayoutTemplate } from "./src/types";
 
 // Deliberately not shortened to "lf": a two-letter language is far more likely to
 // collide with another plugin's code block, and the loser of that race renders nothing.
@@ -79,6 +94,8 @@ interface LayoutForgeData {
 	showAdvancedFields: boolean;
 	/** Block panel sections the user has folded, by name. */
 	collapsedSections: string[];
+	/** Named looks any block can use. See src/saved-styles.ts. */
+	savedStyles: SavedStyle[];
 	/** Named values the user saved on individual fields. */
 	presets: CustomPreset[];
 	/** Fonts imported into the vault. The files live under `folder`/Fonts. */
@@ -100,6 +117,7 @@ function defaultData(): LayoutForgeData {
 		autoUpdateNotes: false,
 		showAdvancedFields: false,
 		collapsedSections: [],
+		savedStyles: [],
 		presets: [],
 		fonts: [],
 		folder: "Layout Forge",
@@ -299,6 +317,11 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 	/** Where imported fonts are written. */
 	fontFolder(): string {
 		return normalizePath(`${this.data.folder}/Fonts`);
+	}
+
+	/** Where pictures arriving with an import are written. */
+	imageFolder(): string {
+		return normalizePath(`${this.data.folder}/Images`);
 	}
 
 	/** Where exports saved to the vault are written. */
@@ -555,6 +578,65 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		return this.allTemplates().find((t) => t.id === id);
 	}
 
+	// ------------------------------------------------------------ saved styles --
+
+	savedStyle(id: string): SavedStyle | undefined {
+		return this.data.savedStyles.find((s) => s.id === id);
+	}
+
+	/** Saves a new style under a name, and returns it. */
+	async addSavedStyle(name: string, style: BlockStyle): Promise<SavedStyle> {
+		const saved: SavedStyle = {
+			id: styleIdFor(name, this.data.savedStyles),
+			name: name.trim() || "Untitled style",
+			style: JSON.parse(JSON.stringify(style)) as BlockStyle,
+		};
+		this.data.savedStyles.push(saved);
+		await this.save();
+		return saved;
+	}
+
+	/** Replaces a style's settings. Every block using it, in every layout, follows. */
+	async updateSavedStyle(id: string, style: BlockStyle): Promise<void> {
+		const saved = this.savedStyle(id);
+		if (!saved) return;
+		saved.style = JSON.parse(JSON.stringify(style)) as BlockStyle;
+		await this.save();
+		this.notifyStyleChanged(id);
+	}
+
+	async renameSavedStyle(id: string, name: string): Promise<void> {
+		const saved = this.savedStyle(id);
+		if (!saved || !name.trim()) return;
+		saved.name = name.trim();
+		await this.save();
+	}
+
+	/**
+	 * Deletes a style. Blocks using it keep their look: the style's settings are
+	 * copied into each, so deleting tidies the list without restyling any note.
+	 */
+	async deleteSavedStyle(id: string): Promise<void> {
+		const saved = this.savedStyle(id);
+		if (!saved) return;
+		const changed = bakeStyleInto(this.data.templates, saved);
+		this.data.savedStyles = this.data.savedStyles.filter((s) => s.id !== id);
+		await this.save();
+		for (const layoutId of changed) this.notifyTemplateChanged(layoutId);
+	}
+
+	/** Where a style is used, for the settings list. */
+	savedStyleUses(id: string): { blocks: number; layouts: string[] } {
+		return usesOf(this.data.templates, id);
+	}
+
+	/** Redraws every layout with a block using this style. */
+	private notifyStyleChanged(id: string): void {
+		for (const template of this.data.templates) {
+			if (usesOf([template], id).blocks > 0) this.notifyTemplateChanged(template.id);
+		}
+	}
+
 	async save(): Promise<void> {
 		await this.saveData(this.data);
 	}
@@ -672,13 +754,60 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 			bundle.formatVersion = BUNDLE_FORMAT_WITH_FONTS;
 			bundle.fonts = fonts;
 		}
+		const styles = stylesUsedBy(Object.values(bundle.templates), this.data.savedStyles);
+		if (styles.length > 0) {
+			bundle.formatVersion = BUNDLE_FORMAT_WITH_STYLES;
+			bundle.styles = styles;
+		}
+
+		const images: BundledImage[] = [];
+		for (const { file, refs } of this.imagesFor(ids)) {
+			images.push({ file: file.name, refs, data: toBase64(await this.app.vault.readBinary(file)) });
+		}
+		if (images.length > 0) {
+			bundle.formatVersion = BUNDLE_FORMAT_WITH_IMAGES;
+			bundle.images = images;
+		}
 		return JSON.stringify(bundle, null, 2);
+	}
+
+	/**
+	 * The vault pictures exporting these layouts would carry, each file once with every
+	 * reference that names it. A reference to a file that is not there is left out: the
+	 * layout shows the same "not found" box in the other vault as it does here.
+	 */
+	imagesFor(ids: string[]): Array<{ file: TFile; refs: string[] }> {
+		const bundle = buildBundle(ids, (t) => this.get(t));
+		const templates = Object.values(bundle.templates);
+		const byPath = new Map<string, { file: TFile; refs: string[] }>();
+		for (const ref of imageRefsIn(templates, stylesUsedBy(templates, this.data.savedStyles))) {
+			const file = this.vaultImage(ref);
+			if (!file) continue;
+			const entry = byPath.get(file.path) ?? { file, refs: [] };
+			entry.refs.push(ref);
+			byPath.set(file.path, entry);
+		}
+		return Array.from(byPath.values());
+	}
+
+	/**
+	 * The vault file a picture reference names, found the way the renderer finds it —
+	 * a bare file name works as it would in a wikilink — or null.
+	 */
+	private vaultImage(ref: string): TFile | null {
+		const value = stripEmbedSyntax(ref);
+		if (!value || /^(https?:|data:|app:|file:)/i.test(value)) return null;
+		const file =
+			this.app.metadataCache.getFirstLinkpathDest(value, "") ??
+			this.app.vault.getAbstractFileByPath(normalizePath(value));
+		return file instanceof TFile ? file : null;
 	}
 
 	/** The imported fonts that exporting these layouts would carry. */
 	fontsFor(ids: string[]): FontEntry[] {
 		const bundle = buildBundle(ids, (t) => this.get(t));
-		return fontsUsedBy(Object.values(bundle.templates), this.data.fonts);
+		const templates = Object.values(bundle.templates);
+		return fontsUsedBy(templates, this.data.fonts, stylesUsedBy(templates, this.data.savedStyles));
 	}
 
 	/**
@@ -728,10 +857,23 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		renamed: string[];
 		fontsAdded: string[];
 		fontsKept: string[];
+		stylesAdded: string[];
+		imagesAdded: number;
 	}> {
 		const bundle = parseBundle(json);
 		const plan = planImport(this.allTemplates(), bundle);
 		const { added: fontsAdded, kept: fontsKept } = await this.importFonts(bundle.fonts ?? []);
+
+		// Styles before layouts: a style kept under a new id has to be followed by the
+		// layouts that use it.
+		const styles = planStyleImport(this.data.savedStyles, bundle.styles ?? []);
+		remapStyles(plan.add, styles.renamed);
+
+		// Pictures before storing anything else: the layouts and styles arriving have to
+		// point at wherever each picture ends up.
+		const imagesAdded = await this.importImages(bundle.images ?? [], plan.add, styles.add);
+
+		this.data.savedStyles.push(...styles.add);
 
 		for (const template of plan.add) {
 			const index = this.data.templates.findIndex((t) => t.id === template.id);
@@ -748,7 +890,50 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 			renamed: Array.from(plan.renamed.values()),
 			fontsAdded,
 			fontsKept,
+			stylesAdded: styles.add.map((s) => s.name),
+			imagesAdded,
 		};
+	}
+
+	/**
+	 * Stores the pictures an export carried, and points the arriving layouts and
+	 * styles at them. Returns how many files were written.
+	 *
+	 * A reference that already finds the very same picture in this vault is left as
+	 * it is — so importing your own backup writes nothing. Otherwise the picture goes
+	 * into the Images folder, beside any it already holds: a different picture by the
+	 * same name gets a new name rather than replacing it.
+	 */
+	private async importImages(
+		images: BundledImage[],
+		templates: LayoutTemplate[],
+		styles: SavedStyle[]
+	): Promise<number> {
+		const moved = new Map<string, string>();
+		const folder = this.imageFolder();
+		const there = this.app.vault.getAbstractFileByPath(folder);
+		const before = new Set(there instanceof TFolder ? there.children.map((f) => f.path) : []);
+		const written = new Set<string>();
+
+		for (const image of images) {
+			const bytes = fromBase64(image.data);
+			let stored: string | null = null;
+			for (const ref of image.refs) {
+				const here = this.vaultImage(ref);
+				if (here && sameBytes(await this.app.vault.readBinary(here), bytes)) continue;
+				if (stored === null) {
+					const name =
+						(image.file || stripEmbedSyntax(ref).split("/").pop() || "image").replace(/[\\/]/g, "");
+					// The same picture already in the folder is reused rather than copied.
+					stored = await this.writeUnique(folder, name, bytes);
+					if (!before.has(stored)) written.add(stored);
+				}
+				moved.set(ref, stored);
+			}
+		}
+
+		remapImageRefs(templates, styles, moved);
+		return written.size;
 	}
 
 	/**
@@ -840,11 +1025,66 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 	}
 
 	/**
+	 * Saved styles: each with where it is used, a name that can be changed in place,
+	 * and Delete — which copies the style into the blocks using it, so no note changes.
+	 * Styles are made in the editor, from a block's look.
+	 */
+	private renderSavedStyles(containerEl: HTMLElement): void {
+		new Setting(containerEl).setName("Saved styles").setHeading();
+
+		const styles = [...this.plugin.data.savedStyles].sort((a, b) => a.name.localeCompare(b.name));
+		if (styles.length === 0) {
+			new Setting(containerEl).setDesc(
+				"None yet. In the layout editor, style a block, then use Save as new style under " +
+					"Saved Style to reuse that look on other blocks."
+			);
+			return;
+		}
+
+		for (const style of styles) {
+			const uses = this.plugin.savedStyleUses(style.id);
+			const settings = Object.keys(style.style).length;
+			const where =
+				uses.blocks === 0
+					? "Not used by any saved layout"
+					: `Used by ${uses.blocks} block${uses.blocks === 1 ? "" : "s"} in ${uses.layouts.join(", ")}`;
+
+			new Setting(containerEl)
+				.setDesc(`${where} · ${settings} setting${settings === 1 ? "" : "s"}`)
+				.addText((t) => {
+					t.setValue(style.name);
+					t.inputEl.setAttr("aria-label", "Style name");
+					// Renamed on leaving the box, not per keystroke: the name is shown in every
+					// block's list, and half a name is no use there.
+					t.inputEl.addEventListener("change", () => {
+						void this.plugin.renameSavedStyle(style.id, t.getValue());
+					});
+				})
+				.addButton((btn) =>
+					btn
+						.setButtonText("Delete")
+						.setWarning()
+						.onClick(async () => {
+							if (uses.blocks > 0) {
+								const ok = containerEl.win.confirm(
+									`Delete the style “${style.name}”? The ${uses.blocks} block(s) using it ` +
+										"keep their look: its settings are copied into each of them."
+								);
+								if (!ok) return;
+							}
+							await this.plugin.deleteSavedStyle(style.id);
+							this.display();
+						})
+				);
+		}
+	}
+
+	/**
 	 * The font library: where files go, a way in, and each family with what it holds.
 	 * A family's name is drawn in the family itself, so the list doubles as a preview.
 	 */
 	private renderFonts(containerEl: HTMLElement): void {
-		new Setting(containerEl).setName("Fonts").setHeading();
+		new Setting(containerEl).setName("Custom Fonts").setHeading();
 
 		new Setting(containerEl)
 			.setName("Import fonts")
@@ -974,39 +1214,11 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 				})
 			);
 
-		this.renderFonts(containerEl);
-
-		new Setting(containerEl).setName("Config").setHeading();
-
-		new Setting(containerEl)
-			.setName("Export config")
-			.setDesc(
-				"Copies your saved presets and editor preferences. Layouts are exported " +
-					"separately, below."
-			)
-			.addButton((btn) =>
-				btn.setButtonText("Copy config").onClick(async () => {
-					await navigator.clipboard.writeText(this.plugin.exportConfig());
-					new Notice("Config copied to the clipboard.");
-				})
-			);
-
-		new Setting(containerEl)
-			.setName("Import config")
-			.setDesc("Merges into what you already have — nothing of yours is removed.")
-			.addButton((btn) =>
-				btn.setButtonText("Import…").onClick(() => {
-					new ImportConfigModal(this.app, this.plugin, () => this.display()).open();
-				})
-			);
-
-		this.renderPresets(containerEl);
-
 		new Setting(containerEl).setName("Layouts").setHeading();
 
 		new Setting(containerEl)
 			.setName("New layout")
-			.setDesc("Opens the editor on a new, empty layout. It is saved when you press Save.")
+			.setDesc("Opens the editor on a new layout, blank or from a starter. It is saved when you press Save.")
 			.addButton((btn) =>
 				btn
 					.setButtonText("New layout")
@@ -1056,17 +1268,20 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 				btn
 					.setButtonText("Export")
 					.setTooltip(
-						"Copy this layout to the clipboard, with any layouts and fonts it uses"
+						"Copy this layout to the clipboard, with any layouts, fonts and pictures it uses"
 					)
 					.onClick(async () => {
 						if (!this.plugin.confirmFontLicences([template.id], containerEl.win)) return;
 						await navigator.clipboard.writeText(
 							await this.plugin.exportBundle(template.id)
 						);
-						const fonts = fontNames(this.plugin.fontsFor([template.id]));
+						const extras = [
+							fontNames(this.plugin.fontsFor([template.id])),
+							pictureCount(this.plugin.imagesFor([template.id]).length),
+						].filter(Boolean);
 						new Notice(
 							`Copied "${template.name}" to the clipboard` +
-								(fonts ? `, with ${fonts}.` : ".")
+								(extras.length ? `, with ${extras.join(" and ")}.` : ".")
 						);
 					})
 			);
@@ -1084,10 +1299,54 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 					})
 			);
 		}
+
+		this.renderSavedStyles(containerEl);
+
+		// Imported fonts and configuration come last: both are set up once and rarely
+		// revisited.
+		this.renderFonts(containerEl);
+
+		new Setting(containerEl).setName("Configuration").setHeading();
+
+		new Setting(containerEl)
+			.setName("Export config")
+			.setDesc(
+				"Copies your saved presets and editor preferences. Layouts are exported " +
+					"separately, above."
+			)
+			.addButton((btn) =>
+				btn.setButtonText("Copy config").onClick(async () => {
+					await navigator.clipboard.writeText(this.plugin.exportConfig());
+					new Notice("Config copied to the clipboard.");
+				})
+			);
+
+		new Setting(containerEl)
+			.setName("Import config")
+			.setDesc("Merges into what you already have — nothing of yours is removed.")
+			.addButton((btn) =>
+				btn.setButtonText("Import…").onClick(() => {
+					new ImportConfigModal(this.app, this.plugin, () => this.display()).open();
+				})
+			);
+
+		this.renderPresets(containerEl);
 	}
 }
 
 /** "Inter and Lora", for notices. Empty when there are none. */
+/** "1 picture", "3 pictures"; empty for none. */
+function pictureCount(count: number): string {
+	return count === 0 ? "" : `${count} picture${count === 1 ? "" : "s"}`;
+}
+
+/** "2.4 MB", or "180 KB" under one. */
+function megabytes(bytes: number): string {
+	return bytes >= 1024 * 1024
+		? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+		: `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
 function fontNames(fonts: FontEntry[]): string {
 	const names = Array.from(new Set(fonts.map((f) => f.family)));
 	if (names.length <= 1) return names.join("");
@@ -1383,9 +1642,15 @@ class ExportModal extends Modal {
 			save.setDisabled(count === 0);
 
 			const fonts = fontNames(this.plugin.fontsFor(chosenIds()));
+			const images = this.plugin.imagesFor(chosenIds());
+			const size = images.reduce((sum, image) => sum + image.file.stat.size, 0);
+			const carried = [
+				fonts ? `the fonts they use: ${fonts}` : "",
+				images.length ? `${pictureCount(images.length)} (${megabytes(size)})` : "",
+			].filter(Boolean);
 			fontsNote.setText(
-				fonts
-					? `Includes the fonts they use: ${fonts}. Fonts make an export large, so ` +
+				carried.length
+					? `Includes ${carried.join(", and ")}. These make an export large, so ` +
 							"saving it to the vault may be easier than copying it."
 					: ""
 			);
@@ -1441,7 +1706,7 @@ class ImportModal extends Modal {
 					.setCta()
 					.onClick(async () => {
 						try {
-							const { added, skipped, renamed, fontsAdded, fontsKept } =
+							const { added, skipped, renamed, fontsAdded, fontsKept, stylesAdded, imagesAdded } =
 								await this.plugin.importBundle(this.value);
 							const parts = [`Imported ${added.length} layout(s)`];
 							if (skipped.length) parts.push(`${skipped.length} already up to date`);
@@ -1449,6 +1714,14 @@ class ImportModal extends Modal {
 								parts.push(`renamed to avoid collisions: ${renamed.join(", ")}`);
 							}
 							if (fontsAdded.length) parts.push(`added fonts: ${fontsAdded.join(", ")}`);
+							if (stylesAdded.length) {
+								parts.push(`added saved styles: ${stylesAdded.join(", ")}`);
+							}
+							if (imagesAdded) {
+								parts.push(
+									`added ${pictureCount(imagesAdded)} to ${this.plugin.imageFolder()}`
+								);
+							}
 							if (fontsKept.length) {
 								parts.push(
 									`kept your own ${fontsKept.join(", ")} rather than replace it`

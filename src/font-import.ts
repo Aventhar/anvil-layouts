@@ -156,8 +156,8 @@ function removePreviews(container: HTMLElement, previews: FontFace[]): void {
  * One row per file, prefilled from the font itself.
  *
  * Shown even when everything was read cleanly: the family name is what layouts will
- * be written against, so it is worth a look before it is settled — and a WOFF2 file's
- * name can only be guessed from its file name.
+ * be written against, so it is worth a look before it is settled — and a web font
+ * stripped of its names can only be guessed from its file name.
  */
 export class FontImportModal extends Modal {
 	/** Registered for the samples while the dialog is open. */

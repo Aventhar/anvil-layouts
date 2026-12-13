@@ -1,3 +1,4 @@
+import { SavedStyle, resolveStyle } from "./saved-styles";
 import {
 	App,
 	Component,
@@ -54,6 +55,8 @@ export interface TemplateLookup {
 	 * has nothing to subscribe to.
 	 */
 	templateEvents?: Events;
+	/** A saved style by id, for blocks that take their look from one. */
+	savedStyle?(id: string): SavedStyle | undefined;
 }
 
 export interface BackgroundLayers {
@@ -365,12 +368,17 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 	}
 
 	private async renderBlock(
-		block: Block,
+		original: Block,
 		parent: HTMLElement,
 		pass: Component,
 		depth: number,
 		seen: Set<string>
 	): Promise<void> {
+		// Drawn with its saved style folded in, so everything below reads one style.
+		// A copy: the layout itself is shared, and must not be changed by drawing it.
+		const block: Block = original.savedStyle
+			? { ...original, style: resolveStyle(original, (id) => this.templates.savedStyle?.(id)) }
+			: original;
 		if (depth > MAX_TEMPLATE_DEPTH) {
 			this.renderError(
 				parent,
