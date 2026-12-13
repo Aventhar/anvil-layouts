@@ -165,6 +165,11 @@ export function composeBackground(url: string, style: BackgroundStyle): Backgrou
 interface Resolved {
 	markdown: string;
 	empty: boolean;
+	/**
+	 * Set when the text is the note's own, or the layout's default standing in for it:
+	 * what the note could type here instead. Carries the text as the note has it.
+	 */
+	noteText?: string;
 }
 
 /** A property value as markdown. A group of values shows as JSON, readable if not pretty. */
@@ -538,6 +543,15 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 	): Promise<void> {
 		const resolved = preset ?? (await this.resolveContent(block));
 
+		// Marks text the note could type, for editing it where it is drawn. Every block
+		// is marked, nested ones included: a note types into them all by name.
+		if (resolved.noteText !== undefined) {
+			el.dataset.lfEditId = block.id;
+			el.dataset.lfNoteText = resolved.noteText;
+			if (block.type === "heading") el.dataset.lfOneLine = "true";
+			if (resolved.empty) el.dataset.lfPlaceholder = resolved.markdown;
+		}
+
 		if (resolved.empty) {
 			if (this.omitEmpty(el, block)) return;
 			el.addClass("lf-empty");
@@ -794,10 +808,10 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		// Free-typed content for THIS note always wins where it exists.
 		const instanceText = this.spec.blocks?.[block.id];
 
-		const literal = (): { markdown: string; empty: boolean } => {
+		const literal = (): Resolved => {
 			const text = instanceText ?? content.value ?? "";
-			if (text.trim().length > 0) return { markdown: text, empty: false };
-			return { markdown: content.placeholder ?? "", empty: true };
+			if (text.trim().length > 0) return { markdown: text, empty: false, noteText: text };
+			return { markdown: content.placeholder ?? "", empty: true, noteText: "" };
 		};
 
 		switch (content.source) {
@@ -828,10 +842,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		}
 	}
 
-	private applyFallback(
-		fallback: string | undefined,
-		literal: () => { markdown: string; empty: boolean }
-	): { markdown: string; empty: boolean } {
+	private applyFallback(fallback: string | undefined, literal: () => Resolved): Resolved {
 		if (fallback === "literal") return literal();
 		if (fallback !== undefined) return { markdown: fallback, empty: false };
 		return { markdown: "", empty: true };

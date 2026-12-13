@@ -1523,3 +1523,42 @@ button.lf-palette-swatch:focus-visible {
 .lf-value-rule .setting-item:first-child {
 	border-top: none;
 }
+
+/* ------------------------------------------------------------ inline editing -- */
+
+/* In Live Preview, text a note types into its layout can be clicked and edited in
+   place. A faint outline on hover says which blocks those are. */
+.markdown-source-view .layout-forge [data-lf-edit-id]:not(.lf-inline-editing):hover {
+	outline: 1px dashed var(--interactive-accent);
+	outline-offset: 2px;
+	cursor: text;
+}
+
+.layout-forge .lf-inline-hidden {
+	display: none !important;
+}
+
+/* The box takes the block's own type and color, so editing looks like the result. */
+.layout-forge textarea.lf-inline-editor {
+	display: block;
+	width: 100%;
+	min-height: 1.6em;
+	margin: 0;
+	padding: 2px 4px;
+	font: inherit;
+	color: inherit;
+	letter-spacing: inherit;
+	text-align: inherit;
+	background: color-mix(in srgb, var(--background-primary) 35%, transparent);
+	border: 1px solid var(--interactive-accent);
+	border-radius: 3px;
+	resize: none;
+	overflow: hidden;
+	box-shadow: none;
+}
+
+@media print {
+	.markdown-source-view .layout-forge [data-lf-edit-id]:hover {
+		outline: none;
+	}
+}

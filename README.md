@@ -174,6 +174,16 @@ they fall back to free text, marked with when that text is shown.
 other line stays exactly as it was. Clearing a field removes the note's text, so the
 layout's own shows again. `Cmd/Ctrl+Enter` saves from anywhere in the form.
 
+In **Live Preview** you can also edit that text where it is drawn. Blocks whose text
+the note supplies show a dashed outline on hover; click one and it becomes a text box
+in the block's own font and colors. Click away or press `Cmd/Ctrl+Enter` to save,
+`Escape` to cancel. On a heading, `Enter` saves too. Saving writes that one entry, as
+Fill in does, and an empty box brings the layout's own text back. Links inside the
+text still open when clicked, and Reading view stays read-only.
+
+A block set to **Hide When Empty** has nothing to click until it has text: give it
+its first text with Fill in.
+
 > **Live Preview note:** Obsidian shows the raw source of whichever block contains
 > the cursor, so a fence on line 1 of a note appears unrendered when the note opens.
 > Start notes with frontmatter, or leave a blank line above the fence — the **Insert

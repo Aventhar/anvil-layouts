@@ -61,6 +61,8 @@ import {
 } from "./src/saved-styles";
 import { openFloatingOverFullScreen } from "./src/editor/window-float";
 import { FillInModal } from "./src/fill-in-modal";
+import { fillableBlocks } from "./src/fill-in";
+import { attachInlineEditing } from "./src/inline-edit";
 import { PickLayoutModal } from "./src/editor/choose-layout";
 import { FontEditModal, chooseFiles, importFontFiles } from "./src/font-import";
 import { blockListPlan } from "./src/reorder";
@@ -216,10 +218,10 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 
 			// The layout draws into its own element: it empties that on every redraw,
 			// which would take the Fill in button with it.
-			ctx.addChild(
-				new LayoutRenderChild(el.createDiv(), this.app, this, spec, ctx.sourcePath)
-			);
+			const drawn = el.createDiv();
+			ctx.addChild(new LayoutRenderChild(drawn, this.app, this, spec, ctx.sourcePath));
 			this.addFillInButton(el, spec.layout, ctx);
+			this.addInlineEditing(drawn, el, spec.layout, ctx);
 		});
 
 		this.addCommand({
@@ -817,6 +819,28 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 			const current = this.get(layoutId);
 			if (!current) return;
 			new FillInModal(this.app, file, current, lookup, ctx.getSectionInfo(el)?.lineStart).open();
+		});
+	}
+
+	/** Clicking a block's own text in Live Preview edits it in place. */
+	private addInlineEditing(
+		drawn: HTMLElement,
+		el: HTMLElement,
+		layoutId: string,
+		ctx: MarkdownPostProcessorContext
+	): void {
+		const file = this.app.vault.getAbstractFileByPath(ctx.sourcePath);
+		if (!(file instanceof TFile) || file.extension !== "md") return;
+		const lookup = (id: string): LayoutTemplate | undefined => this.get(id);
+		attachInlineEditing(drawn, {
+			app: this.app,
+			file,
+			layoutId,
+			openLine: () => ctx.getSectionInfo(el)?.lineStart,
+			order: () => {
+				const template = this.get(layoutId);
+				return template ? fillableBlocks(template, lookup).map((f) => f.block.id) : [];
+			},
 		});
 	}
 
