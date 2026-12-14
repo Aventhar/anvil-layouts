@@ -39,7 +39,7 @@ function zip(files: Array<{ path: string; text: string; deflate?: boolean }>): A
 	end.writeUInt32LE(directory.length, 12);
 	end.writeUInt32LE(offset, 16);
 	const all = Buffer.concat([...locals, directory, end]);
-	return all.buffer.slice(all.byteOffset, all.byteOffset + all.byteLength) as ArrayBuffer;
+	return all.buffer.slice(all.byteOffset, all.byteOffset + all.byteLength);
 }
 
 const text = (entry: ZipEntry): string => new TextDecoder().decode(entry.data);
@@ -96,7 +96,7 @@ describe("planSamples", () => {
 
 	it("keeps JSON valid whatever the folder is called", () => {
 		const plan = planSamples(entries(), 'My "quoted" folder');
-		expect(JSON.parse(plan.layouts[0]).value).toBe('My "quoted" folder/Attachments/a.svg');
+		expect((JSON.parse(plan.layouts[0]) as { value: string }).value).toBe('My "quoted" folder/Attachments/a.svg');
 	});
 
 	it("needs a folder", () => {

@@ -121,7 +121,7 @@ export function resolveColor(value: string, context: HTMLElement): Rgba | null {
 	if (direct) return direct;
 
 	const probe = context.createDiv();
-	probe.style.display = "none";
+	probe.hide();
 	probe.style.color = value;
 	// Resolved through the probe's own window: in a popout the element belongs to a
 	// different document, and the global getComputedStyle is the wrong one to ask.

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { copyStyle, pasteStyle, styleKeyApplies } from "../src/editor/style-copy";
 import { Block } from "../src/types";
 
-const block = (type: Block["type"], more: Partial<Block> = {}) => ({ id: type, type, ...more }) as Block;
+const block = (type: Block["type"], more: Partial<Block> = {}) => ({ id: type, type, ...more });
 
 describe("styleKeyApplies", () => {
 	it("keeps picture settings to images and line settings to dividers", () => {

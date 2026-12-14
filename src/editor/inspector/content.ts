@@ -4,7 +4,7 @@ import { ImagePickerModal } from "../image-picker";
 import { inlineTemplate } from "../tree";
 import { InspectorContext } from "./context";
 import { headingSuggestions, propertySuggestions, suggestNames } from "./suggest";
-import { field, sectionHeading, shows, syncField, valueField } from "./fields";
+import { field, sectionHeading, syncField, valueField } from "./fields";
 
 // Content: where a block's text or picture comes from, and nested layouts.
 
@@ -39,7 +39,7 @@ export function renderTemplateRefSection(
 			},
 		}
 	).addDropdown((dd) => {
-			dd.addOption("", "(choose a layout)");
+			dd.addOption("", "(Choose a layout)");
 			for (const t of ctx.templates) {
 				if (t.id === ctx.editingId) continue;
 				dd.addOption(t.id, t.name);

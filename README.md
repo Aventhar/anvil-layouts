@@ -578,7 +578,7 @@ every device the vault syncs to, and inside an export.
 
 ### Importing a font
 
-Settings → Forge-Layouts → Custom Fonts → **Choose files…**, and pick one or more font files:
+Settings → Forge-Layouts → Custom fonts → **Choose files…**, and pick one or more font files:
 WOFF2, WOFF, TTF or OTF.
 
 Each file is read for what it calls itself — family, weight, italic — and shown with a
@@ -748,7 +748,7 @@ Layouts are portable text. Under Settings → Forge-Layouts → Layouts:
   skipped; one with the same name but different settings is added as "Name
   (imported)", and the imported layouts use that one — your own style, which other
   layouts may use, is left alone.
-- Fonts in an import are added to your Custom Fonts. A font you already have is
+- Fonts in an import are added to your Custom fonts. A font you already have is
   never replaced: if the import carries a different file under the same name and
   style, yours is kept and the notice says so.
 - Pictures in an import go into `Forge-Layouts/Images/`, and the imported layouts are
@@ -809,7 +809,7 @@ place, and **Delete**.
 **Colors** — **Add color**, and a row per color: its name, the color (a picker, or
 any CSS color typed in), where it is used, and **Delete**.
 
-**Custom Fonts** — import font files, the folder Forge-Layouts writes into, and a row
+**Custom fonts** — import font files, the folder Forge-Layouts writes into, and a row
 per font family with **Delete**.
 
 **Configuration** — export and import presets and preferences.
@@ -866,13 +866,22 @@ npm run dev     # watch and rebuild on save
 npm run build   # typecheck + production bundle
 npm run check   # typecheck only
 npm test        # run the tests
+npm run lint    # Obsidian's own lint rules, as its plugin review runs them
 npm run samples # zip examples/ into forge-layouts-examples.zip
 ```
 
 The tests in `test/` cover what runs without Obsidian: reading fonts (with tiny
 TrueType, WOFF and WOFF2 files built in memory, so no font files are shipped),
 font matching, export and import, saved styles, copying styles, background CSS and
-the starter layouts. `test/support/obsidian.ts` stands in for the `obsidian` module.
+the starter layouts, and the sample layouts as they ship. `test/support/obsidian.ts`
+stands in for the `obsidian` module.
+
+`npm run lint` runs [eslint-plugin-obsidianmd](https://github.com/obsidianmd/eslint-plugin),
+the rules Obsidian's community plugin review applies. Its `no-unsupported-api` rule
+also fails on any Obsidian API newer than `minAppVersion` in `manifest.json`, so the
+version promised there is checked, not just hoped for. The warnings left are calls
+newer Obsidian versions have replaced, kept because the replacements do not exist in
+1.5.0.
 
 Clone into `<vault>/.obsidian/plugins/forge-layouts/`. A fresh clone has no `main.js`
 until you build. Pair with [Hot Reload](https://github.com/pjeby/hot-reload) and add

@@ -1,4 +1,4 @@
-import { Block, BlockStyle } from "../../types";
+import { BlockStyle } from "../../types";
 import { ImagePickerModal } from "../image-picker";
 import { InspectorContext } from "./context";
 import { BLEND_MODES, choiceField, colorField, field, sectionHeading, syncField } from "./fields";

@@ -1,4 +1,3 @@
-import { Setting } from "obsidian";
 import { Block, BlockStyle } from "../../types";
 import { collapseBox, expandBox } from "../shorthand";
 import { InspectorContext } from "./context";

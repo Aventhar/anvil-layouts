@@ -108,7 +108,7 @@ describe("guessFromFileName", () => {
 });
 
 const face = (family: string, weight: string, style: "normal" | "italic" = "normal"): FontEntry =>
-	({ family, weight, style, path: `Fonts/${family}-${weight}-${style}.woff2`, embedding: "installable" }) as FontEntry;
+	({ family, weight, style, path: `Fonts/${family}-${weight}-${style}.woff2`, embedding: "installable" });
 
 describe("matchFace", () => {
 	const text = [face("Text", "400"), face("Text", "700"), face("Text", "400", "italic")];

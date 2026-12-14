@@ -29,6 +29,9 @@ jobs:
 
       - run: npm ci
       - run: npm test
+      # Obsidian's own rules, as its plugin review runs them, and a check that nothing
+      # newer than minAppVersion is called.
+      - run: npm run lint
       - run: npm run build
       # The sample layouts the plugin installs from Settings, fetched from this release.
       - run: npm run samples

@@ -863,7 +863,7 @@ export const HELP = {
 			"font variables, which respect whatever fonts the reader has chosen, and every " +
 			"font imported into this vault.",
 		details: [
-			"Import a font under Settings → Forge-Layouts → Custom Fonts. It is saved in the vault, " +
+			"Import a font under Settings → Forge-Layouts → Custom fonts. It is saved in the vault, " +
 				"so it works on every device the vault syncs to, and a layout using it " +
 				"carries the font file when exported.",
 			"A font named but not imported is a gamble on the reader having it installed — " +

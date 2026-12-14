@@ -132,6 +132,40 @@ interface ForgeLayoutsData {
 	palette: PaletteColor[];
 	/** Fold the properties block when a note with a layout opens. */
 	foldLayoutProperties: boolean;
+	/** Which shape this file is in. See migrateData. */
+	dataVersion: number;
+}
+
+/**
+ * The shape of the settings file. Raise it, and add a step to migrateData, whenever a
+ * saved setting changes meaning or moves. Adding a setting with a default needs neither.
+ */
+const DATA_VERSION = 1;
+
+type SavedData = Partial<ForgeLayoutsData> & { editorInWindow?: boolean };
+
+/**
+ * Brings settings saved by an earlier version up to date. Each step runs for a file
+ * older than it; the new number is written with the next save. A file from before
+ * 0.7.0 has no number and counts as 0.
+ *
+ * A file from a newer version keeps its number, so going back to an older version and
+ * forward again does not run steps twice. Settings the older version does not know are
+ * kept, since the saved object is what gets written back.
+ */
+function migrateData(data: ForgeLayoutsData, saved: SavedData | null): void {
+	const from = saved?.dataVersion ?? 0;
+
+	if (from < 1) {
+		// Before there were three choices there was an on/off switch for a window. Off
+		// meant a tab, and stays one; on was simply the default, so it takes the new one.
+		if (saved && saved.editorMode === undefined && saved.editorInWindow === false) {
+			data.editorMode = "tab";
+		}
+		delete (data as { editorInWindow?: boolean }).editorInWindow;
+	}
+
+	data.dataVersion = Math.max(from, DATA_VERSION);
 }
 
 /*
@@ -155,6 +189,7 @@ function defaultData(): ForgeLayoutsData {
 		starterIds: [],
 		palette: [],
 		foldLayoutProperties: false,
+		dataVersion: DATA_VERSION,
 	};
 }
 
@@ -184,16 +219,15 @@ export default class ForgeLayoutsPlugin extends Plugin implements TemplateLookup
 	styleClipboard: CopiedStyle | null = null;
 
 	async onload(): Promise<void> {
-		const saved = (await this.loadData()) as
-			| (Partial<ForgeLayoutsData> & { editorInWindow?: boolean })
-			| null;
+		const saved = (await this.loadData()) as SavedData | null;
 		this.data = Object.assign(defaultData(), saved);
-		// Before there were three choices there was an on/off switch for a window. Off
-		// meant a tab, and stays one; on was simply the default, so it takes the new one.
-		if (saved && saved.editorMode === undefined && saved.editorInWindow === false) {
-			this.data.editorMode = "tab";
+		migrateData(this.data, saved);
+		if (this.data.dataVersion > DATA_VERSION) {
+			new Notice(
+				"Forge-Layouts: these settings were saved by a newer version of the plugin. " +
+					"Update it to be sure everything they hold is understood."
+			);
 		}
-		delete (this.data as { editorInWindow?: boolean }).editorInWindow;
 
 		// Both: opening a note in a new tab while the same note is already active elsewhere
 		// changes the tab but not the active file, so file-open alone would miss it.
@@ -338,7 +372,7 @@ export default class ForgeLayoutsPlugin extends Plugin implements TemplateLookup
 	 */
 	private setUpPalette(): void {
 		const { workspace } = this.app;
-		this.applyPalette(document);
+		this.applyPalette(activeDocument);
 		this.registerEvent(workspace.on("window-open", (_, win) => this.applyPalette(win.document)));
 		workspace.onLayoutReady(() => {
 			workspace.iterateAllLeaves((leaf) => this.applyPalette(leaf.view.containerEl.doc));
@@ -442,7 +476,7 @@ export default class ForgeLayoutsPlugin extends Plugin implements TemplateLookup
 		// Vault events fire for every file while the vault first loads, so they are only
 		// listened to once that is over.
 		workspace.onLayoutReady(async () => {
-			this.fonts.attach(document);
+			this.fonts.attach(activeDocument);
 			workspace.iterateAllLeaves((leaf) => this.fonts.attach(leaf.view.containerEl.doc));
 			await this.fonts.reload();
 
@@ -603,10 +637,21 @@ export default class ForgeLayoutsPlugin extends Plugin implements TemplateLookup
 
 		for (const font of going) {
 			const file = this.app.vault.getAbstractFileByPath(font.path);
-			// The system trash where there is one, so it can still be recovered.
-			if (file instanceof TFile) await this.app.vault.trash(file, true);
+			if (file instanceof TFile) await this.trash(file);
 		}
 		await this.fonts.reload();
+	}
+
+	/**
+	 * Deletes a file the way the user has chosen in Settings → Files and links: the
+	 * system trash, Obsidian's .trash folder, or for good. Obsidian before 1.6.6 has
+	 * no such setting to follow, so there it goes to the system trash, where it can
+	 * still be recovered.
+	 */
+	private async trash(file: TFile): Promise<void> {
+		const { fileManager } = this.app;
+		if (typeof fileManager.trashFile === "function") await fileManager.trashFile(file);
+		else await this.app.vault.trash(file, true);
 	}
 
 	/**
@@ -684,13 +729,13 @@ export default class ForgeLayoutsPlugin extends Plugin implements TemplateLookup
 				)
 			: open[0];
 		if (showing) {
-			this.app.workspace.revealLeaf(showing);
+			void this.app.workspace.revealLeaf(showing);
 			return;
 		}
 
 		const leaf = this.newEditorLeaf();
 		await leaf.setViewState({ type: EDITOR_VIEW_TYPE, active: true });
-		this.app.workspace.revealLeaf(leaf);
+		void this.app.workspace.revealLeaf(leaf);
 
 		// A view with no explicit target aims itself at the active note in onOpen.
 		if (templateId && leaf.view instanceof LayoutEditorView) {
@@ -719,7 +764,7 @@ export default class ForgeLayoutsPlugin extends Plugin implements TemplateLookup
 			// left starting on a blank layout.
 			this.nextEditorStart = "note";
 		}
-		this.app.workspace.revealLeaf(leaf);
+		void this.app.workspace.revealLeaf(leaf);
 	}
 
 	/** Hands an opening editor tab its start, once. See openNewLayout. */
@@ -1170,7 +1215,7 @@ export default class ForgeLayoutsPlugin extends Plugin implements TemplateLookup
 		return this.writeUnique(
 			this.exportFolder(),
 			`${safe}.layout.json`,
-			bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+			bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
 		);
 	}
 
@@ -1545,7 +1590,7 @@ class ForgeLayoutsSettingTab extends PluginSettingTab {
 	 * A family's name is drawn in the family itself, so the list doubles as a preview.
 	 */
 	private renderFonts(containerEl: HTMLElement): void {
-		new Setting(containerEl).setName("Custom Fonts").setHeading();
+		new Setting(containerEl).setName("Custom fonts").setHeading();
 
 		new Setting(containerEl)
 			.setName("Import fonts")
@@ -1588,8 +1633,8 @@ class ForgeLayoutsSettingTab extends PluginSettingTab {
 			const restricted = faces.some((f) => f.embedding === "restricted");
 
 			const setting = new Setting(containerEl).setName(family);
+			setting.nameEl.addClass("lf-font-family-name");
 			setting.nameEl.style.fontFamily = `"${family}"`;
-			setting.nameEl.style.fontSize = "1.2em";
 
 			const desc = faces
 				.slice()

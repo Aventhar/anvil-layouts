@@ -8,11 +8,11 @@ export function layout(id: string, children: Block[], extra: Partial<LayoutTempl
 		schemaVersion: 1,
 		root: { id: "root", type: "container", layout: { mode: "stack" }, children },
 		...extra,
-	} as LayoutTemplate;
+	};
 }
 
 export function text(id: string, more: Partial<Block> = {}): Block {
-	return { id, type: "markdown", content: { source: "literal", value: id }, ...more } as Block;
+	return { id, type: "markdown", content: { source: "literal", value: id }, ...more };
 }
 
 export function nested(id: string, templateId: string): Block {

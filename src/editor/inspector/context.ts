@@ -5,7 +5,6 @@ import { PaletteColor } from "../../palette";
 import { App, TFile } from "obsidian";
 import { CustomPreset } from "../../presets";
 import { Block, LayoutTemplate } from "../../types";
-import { field } from "./fields";
 
 // What every part of the block panel is handed: the app, the layout, and the means to report an edit.
 

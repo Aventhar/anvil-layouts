@@ -197,7 +197,7 @@ export function addPresetIcon(
 
 /** A menu title drawn in the font it names, so the list previews itself. */
 function inFont(label: string, fontFamily: string): DocumentFragment {
-	const fragment = document.createDocumentFragment();
+	const fragment = createFragment();
 	const span = fragment.createSpan({ text: label });
 	span.style.fontFamily = fontFamily;
 	return fragment;

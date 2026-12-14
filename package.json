@@ -8,6 +8,7 @@
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
 		"check": "tsc -noEmit -skipLibCheck",
 		"test": "vitest run",
+		"lint": "eslint .",
 		"samples": "cd examples && rm -f ../forge-layouts-examples.zip && zip -r -X -0 -q ../forge-layouts-examples.zip 'Forge-Layouts Examples' -x '*.DS_Store'",
 		"version": "node version-bump.mjs && git add manifest.json versions.json"
 	},
@@ -16,10 +17,12 @@
 	"license": "MIT",
 	"devDependencies": {
 		"@types/node": "^24.19.5",
-		"builtin-modules": "^3.3.0",
 		"esbuild": "^0.28.2",
+		"eslint": "^9.39.5",
+		"eslint-plugin-obsidianmd": "^0.6.0",
 		"obsidian": "^1.16.0",
 		"typescript": "^5.4.0",
+		"typescript-eslint": "^8.75.0",
 		"vitest": "^5.1.2",
 		"yaml": "^2.9.1"
 	},

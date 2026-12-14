@@ -60,7 +60,9 @@ function sample(value: unknown): string {
 	let text: string;
 	if (Array.isArray(value)) text = value.map(String).join(", ");
 	else if (value !== null && typeof value === "object") text = JSON.stringify(value);
-	else text = String(value ?? "");
+	else if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+		text = String(value);
+	} else text = "";
 	return text.length > 40 ? `${text.slice(0, 39)}…` : text;
 }
 

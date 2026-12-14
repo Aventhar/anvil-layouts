@@ -1585,3 +1585,28 @@ button.lf-palette-swatch:focus-visible {
 		outline: none;
 	}
 }
+
+/* Settings: each imported font's name, drawn in that font and a little larger. */
+.lf-font-family-name {
+	font-size: 1.2em;
+}
+
+/* A block's own arrangement of the blocks inside it: a wrapping row, or a grid. The
+   gap, tracks and alignment come from the layout and are set on the element. */
+.layout-forge .lf-layout-row {
+	display: flex;
+	flex-wrap: wrap;
+}
+
+.layout-forge .lf-layout-grid {
+	display: grid;
+}
+
+/* A recolored picture's place in its block, from Image Align. */
+.layout-forge .lf-image-align-center {
+	margin: 0 auto;
+}
+
+.layout-forge .lf-image-align-right {
+	margin-left: auto;
+}

@@ -451,6 +451,8 @@ export function styleTextField(
  */
 export function inheritedHint(ctx: InspectorContext, key: string): string | undefined {
 	const value = (ctx.inherited as Record<string, unknown> | undefined)?.[key];
-	if (value === undefined || value === null || typeof value === "object") return undefined;
-	return String(value);
+	if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+		return String(value);
+	}
+	return undefined;
 }

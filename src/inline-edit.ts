@@ -80,8 +80,10 @@ function startEditing(block: HTMLElement, target: InlineEditTarget): void {
 	box.value = initial;
 	box.placeholder = block.dataset.lfPlaceholder || "Type here…";
 	const fit = (): void => {
-		box.style.height = "auto";
-		box.style.height = `${box.scrollHeight}px`;
+		// Back to its one-row height first, so the text's own height can be measured and
+		// the box fit to it.
+		box.style.removeProperty("height");
+		box.setCssProps({ height: `${box.scrollHeight}px` });
 	};
 
 	let done = false;

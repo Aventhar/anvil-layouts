@@ -448,7 +448,7 @@ export class LayoutEditor extends Component {
 		el.empty();
 
 		const picker = new Setting(el).setClass("lf-editor-picker").addDropdown((dd) => {
-			dd.addOption("", "(choose a layout)");
+			dd.addOption("", "(Choose a layout)");
 			for (const t of this.plugin.allTemplates()) dd.addOption(t.id, t.name);
 			dd.setValue(this.draft?.id ?? "").onChange((v) => {
 				if (!this.confirmDiscard()) {
@@ -1154,9 +1154,9 @@ export class LayoutEditor extends Component {
 			cls: "lf-advanced-toggle",
 			text: this.plugin.data.showAdvancedFields ? "Fewer settings" : "All settings",
 		});
-		advanced.addEventListener("click", async () => {
+		advanced.addEventListener("click", () => {
 			this.plugin.data.showAdvancedFields = !this.plugin.data.showAdvancedFields;
-			await this.plugin.save();
+			void this.plugin.save();
 			this.renderInspectorPane();
 		});
 

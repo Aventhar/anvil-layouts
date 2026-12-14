@@ -779,8 +779,8 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		);
 		wrapper.style.setProperty("--lf-image-position", style?.imagePosition || "center");
 
-		if (style?.imageAlign === "center") wrapper.style.margin = "0 auto";
-		else if (style?.imageAlign === "right") wrapper.style.marginLeft = "auto";
+		if (style?.imageAlign === "center") wrapper.addClass("lf-image-align-center");
+		else if (style?.imageAlign === "right") wrapper.addClass("lf-image-align-right");
 
 		const img = wrapper.createEl("img", { attr: { src: url, alt: "" } });
 		this.applyImageStyle(img, style);
@@ -944,8 +944,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			// A row makes a slot for each block that exists, rather than declaring tracks
 			// up front — so a layout showing three of six blocks has no empty tracks, and
 			// no gaps where the missing ones would have been.
-			el.style.display = "flex";
-			el.style.flexWrap = "wrap";
+			el.addClass("lf-layout-row");
 			el.style.gap = layout.gap ?? "16px";
 			// Blocks keep their natural width and wrap to a new line when the row fills.
 			// Shrinking is left at the browser's default, which only takes effect when a
@@ -955,7 +954,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			return;
 		}
 
-		el.style.display = "grid";
+		el.addClass("lf-layout-grid");
 		if (layout.columns?.length) {
 			el.style.gridTemplateColumns = layout.columns.join(" ");
 		}
@@ -1155,7 +1154,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 	 */
 	private applyPageAlign(root: HTMLElement, align: BlockStyle["pageAlign"]): void {
 		const block = root.firstElementChild;
-		if (!(block instanceof HTMLElement)) return;
+		if (!block?.instanceOf(HTMLElement)) return;
 
 		block.style.marginInlineStart = align === "left" ? "0" : "auto";
 		block.style.marginInlineEnd = align === "right" ? "0" : "auto";

@@ -95,10 +95,16 @@ export function familiesIn(css: string): string[] {
 			continue;
 		}
 		if (ch === '"' || ch === "'") quote = ch;
-		else if (ch === "(") (depth++, (current += ch));
-		else if (ch === ")") (depth--, (current += ch));
-		else if (ch === "," && depth === 0) (names.push(current), (current = ""));
-		else current += ch;
+		else if (ch === "(") {
+			depth++;
+			current += ch;
+		} else if (ch === ")") {
+			depth--;
+			current += ch;
+		} else if (ch === "," && depth === 0) {
+			names.push(current);
+			current = "";
+		} else current += ch;
 	}
 	names.push(current);
 
@@ -689,7 +695,7 @@ export class FontLibrary {
 
 	private register(doc: Document): void {
 		this.unregister(doc);
-		const Face = (doc.defaultView as (Window & typeof globalThis) | null)?.FontFace ?? FontFace;
+		const Face = doc.defaultView?.FontFace ?? FontFace;
 		const added: FontFace[] = [];
 
 		for (const entry of this.entries()) {
