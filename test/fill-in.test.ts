@@ -5,7 +5,7 @@ import { Block } from "../src/types";
 import { layout, nested, text } from "./support/layouts";
 
 const fenced = (body: string, indent = ""): string =>
-	["# Note", "", `${indent}\`\`\`forge-layouts`, ...body.split("\n").map((l) => (l ? indent + l : l)), `${indent}\`\`\``, "", "After."].join("\n");
+	["# Note", "", `${indent}\`\`\`anvil-layouts`, ...body.split("\n").map((l) => (l ? indent + l : l)), `${indent}\`\`\``, "", "After."].join("\n");
 
 /** The note's typed text, read back the way the renderer reads it. */
 const typed = (note: string, layoutId = "card"): Record<string, unknown> => {
@@ -122,9 +122,9 @@ describe("setBlockTexts", () => {
 
 	it("writes into the block on the given line when a note has two", () => {
 		const note = [
-			"```forge-layouts", "layout: card", "blocks:", "  intro: First", "```",
+			"```anvil-layouts", "layout: card", "blocks:", "  intro: First", "```",
 			"",
-			"```forge-layouts", "layout: card", "blocks:", "  intro: Second", "```",
+			"```anvil-layouts", "layout: card", "blocks:", "  intro: Second", "```",
 		].join("\n");
 		const { text } = setBlockTexts(note, "card", { intro: "Changed" }, order, 6);
 		expect(text).toContain("intro: First");

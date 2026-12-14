@@ -3,7 +3,7 @@
  */
 
 import { App, Modal, Notice, Setting } from "obsidian";
-import type ForgeLayoutsPlugin from "../main";
+import type AnvilLayoutsPlugin from "../main";
 import {
 	FONT_EXTENSIONS,
 	FontEntry,
@@ -44,7 +44,7 @@ interface Candidate {
 /** Picks font files, reads what they say about themselves, and asks to confirm. */
 export async function importFontFiles(
 	app: App,
-	plugin: ForgeLayoutsPlugin,
+	plugin: AnvilLayoutsPlugin,
 	doc: Document,
 	onDone: () => void
 ): Promise<void> {
@@ -89,7 +89,7 @@ function renderFaceFields(
 			family.setDesc("The file is missing, so there is no sample to show.");
 			return () => undefined;
 		}
-		const previewName = `forge-layouts-preview-${previews.length}`;
+		const previewName = `anvil-layouts-preview-${previews.length}`;
 		const fonts = container.doc.fonts as unknown as Set<FontFace>;
 		const Face = (container.win as Window & typeof globalThis).FontFace ?? FontFace;
 		const face = new Face(previewName, bytes.slice(0), {
@@ -165,7 +165,7 @@ export class FontImportModal extends Modal {
 
 	constructor(
 		app: App,
-		private plugin: ForgeLayoutsPlugin,
+		private plugin: AnvilLayoutsPlugin,
 		private candidates: Candidate[],
 		private onDone: () => void
 	) {
@@ -259,7 +259,7 @@ export class FontEditModal extends Modal {
 
 	constructor(
 		app: App,
-		private plugin: ForgeLayoutsPlugin,
+		private plugin: AnvilLayoutsPlugin,
 		faces: FontEntry[],
 		private onDone: () => void
 	) {

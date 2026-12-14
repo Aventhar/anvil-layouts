@@ -21,7 +21,7 @@ const BLOCKS_LINE = /^(\s*)blocks\s*:\s*$/;
 const ENTRY_KEY = /^(\s*)("[^"]+"|'[^']+'|[^\s:#][^:]*?)\s*:(?=\s|$)/;
 
 /**
- * Renames keys in every `forge-layouts` fence in `content` that is bound to
+ * Renames keys in every `anvil-layouts` fence in `content` that is bound to
  * `layoutId`. Returns the new text and how many keys changed.
  */
 export function rewriteBlockKeys(

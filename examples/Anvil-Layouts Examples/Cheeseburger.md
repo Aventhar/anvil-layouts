@@ -15,7 +15,7 @@ ingredients:
 source: "[[Kitchen Notes]] · Photo: Renee Comet, public domain"
 ---
 
-```forge-layouts
+```anvil-layouts
 layout: recipe-card
 blocks:
   title: # Property > title

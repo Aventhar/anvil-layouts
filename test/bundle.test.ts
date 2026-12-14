@@ -163,16 +163,16 @@ describe("pictures in an export", () => {
 			templates,
 			copies,
 			new Map([
-				["![[cover.png|300]]", "Forge-Layouts/Images/cover.png"],
-				["Art/paper.jpg", "Forge-Layouts/Images/paper.jpg"],
+				["![[cover.png|300]]", "Anvil-Layouts/Images/cover.png"],
+				["Art/paper.jpg", "Anvil-Layouts/Images/paper.jpg"],
 			])
 		);
 		const [lit, web, , , , t, again] = templates[0].root.children ?? [];
-		expect(lit.content?.value).toBe("Forge-Layouts/Images/cover.png");
-		expect(again.content?.value).toBe("Forge-Layouts/Images/cover.png");
+		expect(lit.content?.value).toBe("Anvil-Layouts/Images/cover.png");
+		expect(again.content?.value).toBe("Anvil-Layouts/Images/cover.png");
 		expect(web.content?.value).toBe("https://example.com/x.png");
-		expect(t.style?.backgroundImage).toBe("Forge-Layouts/Images/paper.jpg");
+		expect(t.style?.backgroundImage).toBe("Anvil-Layouts/Images/paper.jpg");
 		expect(t.style?.borderImage).toBe("frame.png");
-		expect(copies[0].style.backgroundImage).toBe("Forge-Layouts/Images/paper.jpg");
+		expect(copies[0].style.backgroundImage).toBe("Anvil-Layouts/Images/paper.jpg");
 	});
 });

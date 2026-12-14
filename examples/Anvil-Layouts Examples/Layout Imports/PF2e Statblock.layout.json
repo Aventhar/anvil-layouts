@@ -20,7 +20,7 @@
         "style": {
           "pageAlign": "center",
           "maxWidth": "640px",
-          "backgroundImage": "Forge-Layouts Examples/Attachments/parchment.svg",
+          "backgroundImage": "Anvil-Layouts Examples/Attachments/parchment.svg",
           "backgroundSize": "200px",
           "backgroundRepeat": "repeat",
           "border": "1px solid #b9a68a",
@@ -57,7 +57,7 @@
                   "source": "property",
                   "property": "sigil",
                   "fallback": "literal",
-                  "value": "Forge-Layouts Examples/Attachments/icons/icon-spider.svg",
+                  "value": "Anvil-Layouts Examples/Attachments/icons/icon-spider.svg",
                   "alt": "Creature"
                 }
               },
@@ -634,14 +634,14 @@
     {
       "file": "parchment.svg",
       "refs": [
-        "Forge-Layouts Examples/Attachments/parchment.svg"
+        "Anvil-Layouts Examples/Attachments/parchment.svg"
       ],
       "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCI+CiAgPGRlZnM+CiAgICA8ZmlsdGVyIGlkPSJncmFpbiI+CiAgICAgIDxmZVR1cmJ1bGVuY2UgdHlwZT0iZnJhY3RhbE5vaXNlIiBiYXNlRnJlcXVlbmN5PSIwLjgiIG51bU9jdGF2ZXM9IjMiIHNlZWQ9IjciLz4KICAgICAgPGZlQ29sb3JNYXRyaXggdHlwZT0ic2F0dXJhdGUiIHZhbHVlcz0iMCIvPgogICAgICA8ZmVDb21wb25lbnRUcmFuc2Zlcj48ZmVGdW5jQSB0eXBlPSJsaW5lYXIiIHNsb3BlPSIwLjA5Ii8+PC9mZUNvbXBvbmVudFRyYW5zZmVyPgogICAgPC9maWx0ZXI+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiBmaWxsPSIjZjNlN2QwIi8+CiAgPHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIGZpbHRlcj0idXJsKCNncmFpbikiIG9wYWNpdHk9IjAuNzUiLz4KPC9zdmc+Cg=="
     },
     {
       "file": "icon-spider.svg",
       "refs": [
-        "Forge-Layouts Examples/Attachments/icons/icon-spider.svg"
+        "Anvil-Layouts Examples/Attachments/icons/icon-spider.svg"
       ],
       "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0Ij4KICA8ZWxsaXBzZSBjeD0iMTIiIGN5PSIxNC4yIiByeD0iNC4xIiByeT0iNSIgZmlsbD0iIzhjOGM4YyIvPgogIDxjaXJjbGUgY3g9IjEyIiBjeT0iOC40IiByPSIyLjYiIGZpbGw9IiM4YzhjOGMiLz4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiM4YzhjOGMiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPHBhdGggZD0iTTguMyAxMS4yIDQuMiA4LjQgMi40IDEwLjJNOCAxMy44IDMuMiAxMy4xIDEuNiAxNS4xTTguMyAxNi40IDQgMTguMyAzLjIgMjAuNk05LjQgMTguNiA2LjkgMjEuMiA3LjIgMjMiLz4KICAgIDxwYXRoIGQ9Ik0xNS43IDExLjIgMTkuOCA4LjQgMjEuNiAxMC4yTTE2IDEzLjggMjAuOCAxMy4xIDIyLjQgMTUuMU0xNS43IDE2LjQgMjAgMTguMyAyMC44IDIwLjZNMTQuNiAxOC42IDE3LjEgMjEuMiAxNi44IDIzIi8+CiAgPC9nPgo8L3N2Zz4K"
     }

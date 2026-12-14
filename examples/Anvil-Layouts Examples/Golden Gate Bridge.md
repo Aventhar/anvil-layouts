@@ -1,7 +1,7 @@
 ---
 title: Golden Gate Bridge
 description: Suspension bridge in San Francisco, California
-image: Forge-Layouts Examples/Attachments/golden-gate.svg
+image: Anvil-Layouts Examples/Attachments/golden-gate.svg
 image_caption: The bridge seen from the west, with Marin County on the left and San Francisco on the right
 carries: 6 lanes of US 101 / SR 1, pedestrians and bicycles
 crosses: Golden Gate
@@ -33,7 +33,7 @@ categories:
   - Art Deco architecture in California
 ---
 
-```forge-layouts
+```anvil-layouts
 layout: encyclopedia-article
 blocks:
   hatnote: |

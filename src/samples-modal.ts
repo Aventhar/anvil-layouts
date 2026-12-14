@@ -69,7 +69,7 @@ export class SamplesModal extends Modal {
 		});
 		this.contentEl.createEl("p", {
 			text:
-				`They are downloaded from the Forge-Layouts ${this.plugin.manifest.version} ` +
+				`They are downloaded from the Anvil-Layouts ${this.plugin.manifest.version} ` +
 				"release on GitHub, about 1 MB. The notes and pictures go in the folder you " +
 				"choose; a file already there by the same name is kept, not replaced.",
 		});

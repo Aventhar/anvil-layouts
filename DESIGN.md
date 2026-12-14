@@ -1,4 +1,4 @@
-# Forge-Layouts — Design v0.1
+# Anvil-Layouts — Design v0.1
 
 ## Positioning
 
@@ -70,11 +70,11 @@ deletion need not reach into rules.
 Two storage strategies, chosen per block by content weight. The GUI lets you type
 directly into any block either way — it just routes to the right store.
 
-**Short content → instance YAML**, inside the note's `forge-layouts` block. YAML block
+**Short content → instance YAML**, inside the note's `anvil-layouts` block. YAML block
 scalars (`|`) hold multiline markdown without escaping:
 
 ````````
-```````forge-layouts
+```````anvil-layouts
 layout: recipe-card
 blocks:
   title: Roast Chicken
@@ -268,7 +268,7 @@ layout), so exports have to make up for it.
 
 `MarkdownRenderer.render(app, markdown, el, sourcePath, component)` invokes all other
 registered markdown post-processors and code-block processors — Dataview, Charts,
-Tasks, etc. render normally inside a Forge-Layouts block.
+Tasks, etc. render normally inside a Anvil-Layouts block.
 
 Requirements:
 - Pass a real `Component` per rendered region, and unload it on re-render — otherwise
@@ -301,7 +301,7 @@ Steps 1–4 are a genuinely useful plugin. If step 6 stalls, nothing before it i
 **Works.** Layouts render in place in Live Preview, not just Reading mode.
 
 One inherent caveat: Obsidian shows the raw source of whichever block contains the
-cursor, so a `forge-layouts` fence on **line 1** of a note appears as a raw code block
+cursor, so a `anvil-layouts` fence on **line 1** of a note appears as a raw code block
 the moment the note opens (the cursor lands at position 0, inside it). No API can
 override this — it is CodeMirror's editing model.
 

@@ -123,7 +123,7 @@ describe("the published samples", () => {
 	it("open each layout block on a line of its own", () => {
 		for (const note of notes) {
 			for (const line of text(note).split("\n").filter((l) => l.startsWith("```"))) {
-				expect(line, note.path).toMatch(/^```(forge-layouts)?$/);
+				expect(line, note.path).toMatch(/^```(anvil-layouts)?$/);
 			}
 		}
 	});
@@ -140,7 +140,7 @@ describe("the published samples", () => {
 	it("are layouts the plugin can import, used by the notes", () => {
 		const ids = layouts.flatMap((l) => Object.keys(parseBundle(text(l)).templates));
 		const used = notes.flatMap((n) =>
-			Array.from(text(n).matchAll(/^```forge-layouts\nlayout: (\S+)/gm), (m) => m[1])
+			Array.from(text(n).matchAll(/^```anvil-layouts\nlayout: (\S+)/gm), (m) => m[1])
 		);
 		expect(ids.length).toBe(4);
 		expect(new Set(used)).toEqual(new Set(ids));

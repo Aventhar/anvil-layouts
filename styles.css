@@ -1,5 +1,6 @@
 /*
- * Layout Forge — structural CSS only.
+ * Anvil-Layouts — structural CSS only. The .layout-forge and lf- class names are
+ * kept from the first name, so themes and snippets written for them keep working.
  *
  * Per-layout appearance is set inline from the template JSON so that exported
  * layouts stay portable. Do NOT add per-layout styling here: it would not travel

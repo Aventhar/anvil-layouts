@@ -28,7 +28,7 @@
               "mode": "stack"
             },
             "style": {
-              "backgroundImage": "Forge-Layouts Examples/Attachments/photos/moon.jpg",
+              "backgroundImage": "Anvil-Layouts Examples/Attachments/photos/moon.jpg",
               "backgroundSize": "cover",
               "backgroundPosition": "center 22%",
               "backgroundDim": 22,
@@ -156,7 +156,7 @@
                 },
                 "content": {
                   "source": "literal",
-                  "value": "Forge-Layouts Examples/Attachments/phases/new.svg",
+                  "value": "Anvil-Layouts Examples/Attachments/phases/new.svg",
                   "label": "New",
                   "alt": "New moon"
                 }
@@ -174,7 +174,7 @@
                 },
                 "content": {
                   "source": "literal",
-                  "value": "Forge-Layouts Examples/Attachments/phases/waxing-crescent.svg",
+                  "value": "Anvil-Layouts Examples/Attachments/phases/waxing-crescent.svg",
                   "label": "Waxing crescent",
                   "alt": "Waxing crescent moon"
                 }
@@ -192,7 +192,7 @@
                 },
                 "content": {
                   "source": "literal",
-                  "value": "Forge-Layouts Examples/Attachments/phases/first-quarter.svg",
+                  "value": "Anvil-Layouts Examples/Attachments/phases/first-quarter.svg",
                   "label": "First quarter",
                   "alt": "First quarter moon"
                 }
@@ -210,7 +210,7 @@
                 },
                 "content": {
                   "source": "literal",
-                  "value": "Forge-Layouts Examples/Attachments/phases/waxing-gibbous.svg",
+                  "value": "Anvil-Layouts Examples/Attachments/phases/waxing-gibbous.svg",
                   "label": "Waxing gibbous",
                   "alt": "Waxing gibbous moon"
                 }
@@ -228,7 +228,7 @@
                 },
                 "content": {
                   "source": "literal",
-                  "value": "Forge-Layouts Examples/Attachments/phases/full.svg",
+                  "value": "Anvil-Layouts Examples/Attachments/phases/full.svg",
                   "label": "Full",
                   "alt": "Full moon"
                 }
@@ -246,7 +246,7 @@
                 },
                 "content": {
                   "source": "literal",
-                  "value": "Forge-Layouts Examples/Attachments/phases/waning-gibbous.svg",
+                  "value": "Anvil-Layouts Examples/Attachments/phases/waning-gibbous.svg",
                   "label": "Waning gibbous",
                   "alt": "Waning gibbous moon"
                 }
@@ -264,7 +264,7 @@
                 },
                 "content": {
                   "source": "literal",
-                  "value": "Forge-Layouts Examples/Attachments/phases/last-quarter.svg",
+                  "value": "Anvil-Layouts Examples/Attachments/phases/last-quarter.svg",
                   "label": "Last quarter",
                   "alt": "Last quarter moon"
                 }
@@ -282,7 +282,7 @@
                 },
                 "content": {
                   "source": "literal",
-                  "value": "Forge-Layouts Examples/Attachments/phases/waning-crescent.svg",
+                  "value": "Anvil-Layouts Examples/Attachments/phases/waning-crescent.svg",
                   "label": "Waning crescent",
                   "alt": "Waning crescent moon"
                 }
@@ -309,7 +309,7 @@
                 },
                 "content": {
                   "source": "literal",
-                  "value": "Forge-Layouts Examples/Attachments/moon-orbit.svg",
+                  "value": "Anvil-Layouts Examples/Attachments/moon-orbit.svg",
                   "alt": "The Moon's orbit around Earth, lit from one side throughout"
                 }
               },

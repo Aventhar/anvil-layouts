@@ -12,7 +12,7 @@ facts:
 credit: "Cover photograph: [Gregory H. Revera, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:FullMoon2010.jpg), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), resized · Diagrams drawn to scale in angle, not distance."
 ---
 
-```forge-layouts
+```anvil-layouts
 layout: magazine-feature
 blocks:
   kicker: # Property > kicker

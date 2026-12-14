@@ -7,10 +7,10 @@
  */
 
 /** The one folder the zip holds, and the folder every path inside it names. */
-export const SAMPLES_ROOT = "Forge-Layouts Examples";
+export const SAMPLES_ROOT = "Anvil-Layouts Examples";
 
 /** The release asset's name. */
-export const SAMPLES_ASSET = "forge-layouts-examples.zip";
+export const SAMPLES_ASSET = "anvil-layouts-examples.zip";
 
 /** Where the layouts to import sit, inside the samples folder. */
 const LAYOUT_IMPORTS = "Layout Imports/";
@@ -20,7 +20,7 @@ const LAYOUT_IMPORTS = "Layout Imports/";
  * reading them.
  */
 export function samplesUrl(version: string): string {
-	return `https://github.com/Aventhar/forge-layouts/releases/download/${version}/${SAMPLES_ASSET}`;
+	return `https://github.com/Aventhar/anvil-layouts/releases/download/${version}/${SAMPLES_ASSET}`;
 }
 
 export interface ZipEntry {
@@ -119,7 +119,7 @@ export function cleanFolder(folder: string): string {
 
 /**
  * Where each sample goes in the vault. Every path the notes and layouts write as
- * "Forge-Layouts Examples/…" is rewritten to the chosen folder, so the samples work
+ * "Anvil-Layouts Examples/…" is rewritten to the chosen folder, so the samples work
  * wherever they are put.
  */
 export function planSamples(entries: ZipEntry[], folder: string): SamplePlan {

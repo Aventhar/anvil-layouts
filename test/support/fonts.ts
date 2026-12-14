@@ -1,6 +1,6 @@
 import { brotliCompressSync, deflateSync } from "zlib";
 
-// Tiny fonts, built in memory: only the tables Forge-Layouts reads (name, OS/2 and
+// Tiny fonts, built in memory: only the tables Anvil-Layouts reads (name, OS/2 and
 // fvar), wrapped as TrueType, WOFF or WOFF2. Enough to test the reader without
 // shipping anyone's font files in the repository.
 

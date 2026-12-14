@@ -172,7 +172,7 @@ export class ColorPickerModal extends Modal {
 		// changing the colour in settings changes this too.
 		const yours = new Setting(this.contentEl).setName("Your colors");
 		if (this.palette.length === 0) {
-			yours.setDesc("Name colors under Settings → Forge-Layouts → Colors to reuse them everywhere.");
+			yours.setDesc("Name colors under Settings → Anvil-Layouts → Colors to reuse them everywhere.");
 		} else {
 			yours.setDesc("Linked: change one in settings and this follows.");
 			const row = yours.controlEl.createDiv({ cls: "lf-palette-swatches" });

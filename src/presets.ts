@@ -282,7 +282,7 @@ export function parseConfig(json: string): ConfigBundle {
 	const parsed = JSON.parse(json) as ConfigBundle;
 
 	if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.presets)) {
-		throw new Error("That does not look like a Forge-Layouts config.");
+		throw new Error("That does not look like a Anvil-Layouts config.");
 	}
 	if (parsed.formatVersion !== CONFIG_FORMAT) {
 		throw new Error(

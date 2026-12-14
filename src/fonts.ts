@@ -546,7 +546,7 @@ function readWeightAxis(view: DataView): string | null {
 /** Whether the browser can actually use these bytes as a font. */
 export async function isUsableFont(bytes: ArrayBuffer): Promise<boolean> {
 	try {
-		await new FontFace("forge-layouts-probe", bytes.slice(0)).load();
+		await new FontFace("anvil-layouts-probe", bytes.slice(0)).load();
 		return true;
 	} catch {
 		return false;
@@ -710,10 +710,10 @@ export class FontLibrary {
 				fontSet(doc).add(face);
 				added.push(face);
 				face.load().catch(() => {
-					console.warn(`Forge-Layouts: could not load the font file ${entry.path}`);
+					console.warn(`Anvil-Layouts: could not load the font file ${entry.path}`);
 				});
 			} catch {
-				console.warn(`Forge-Layouts: could not register the font file ${entry.path}`);
+				console.warn(`Anvil-Layouts: could not register the font file ${entry.path}`);
 			}
 		}
 

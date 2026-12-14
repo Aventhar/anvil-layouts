@@ -1,4 +1,4 @@
-/** Forge-Layouts schema. See "Forge-Layouts Design.md" in the vault root. */
+/** Anvil-Layouts schema. See "Anvil-Layouts Design.md" in the vault root. */
 
 export type ContentSource = "literal" | "property" | "section" | "template" | "embed";
 
@@ -330,7 +330,7 @@ export interface LayoutTemplate {
 	root: Block;
 }
 
-/** The YAML inside a ```forge-layouts fence in a note. */
+/** The YAML inside a ```anvil-layouts fence in a note. */
 export interface InstanceSpec {
 	layout: string;
 	/** blockId -> free-typed markdown for this note. */

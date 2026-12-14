@@ -1,6 +1,6 @@
 # Third-party notices
 
-Forge-Layouts is MIT-licensed (see `LICENSE`). The released `main.js` also contains
+Anvil-Layouts is MIT-licensed (see `LICENSE`). The released `main.js` also contains
 the code below, which is under its own licence.
 
 ## brotli.js

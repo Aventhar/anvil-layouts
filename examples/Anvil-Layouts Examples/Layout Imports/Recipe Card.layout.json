@@ -49,7 +49,7 @@
                 },
                 "content": {
                   "source": "literal",
-                  "value": "Forge-Layouts Examples/Attachments/photos/burger.jpg",
+                  "value": "Anvil-Layouts Examples/Attachments/photos/burger.jpg",
                   "alt": "A cheeseburger, cheese folded over the patty"
                 }
               },
@@ -111,7 +111,7 @@
                 "type": "markdown",
                 "hideWhenEmpty": true,
                 "style": {
-                  "backgroundImage": "Forge-Layouts Examples/Attachments/icons/icon-clock.svg",
+                  "backgroundImage": "Anvil-Layouts Examples/Attachments/icons/icon-clock.svg",
                   "backgroundSize": "18px",
                   "backgroundPosition": "13px center",
                   "backgroundRepeat": "no-repeat",
@@ -130,7 +130,7 @@
                 "type": "markdown",
                 "hideWhenEmpty": true,
                 "style": {
-                  "backgroundImage": "Forge-Layouts Examples/Attachments/icons/icon-servings.svg",
+                  "backgroundImage": "Anvil-Layouts Examples/Attachments/icons/icon-servings.svg",
                   "backgroundSize": "18px",
                   "backgroundPosition": "13px center",
                   "backgroundRepeat": "no-repeat",
@@ -149,7 +149,7 @@
                 "type": "markdown",
                 "hideWhenEmpty": true,
                 "style": {
-                  "backgroundImage": "Forge-Layouts Examples/Attachments/icons/icon-flame.svg",
+                  "backgroundImage": "Anvil-Layouts Examples/Attachments/icons/icon-flame.svg",
                   "backgroundSize": "18px",
                   "backgroundPosition": "13px center",
                   "backgroundRepeat": "no-repeat",
@@ -168,7 +168,7 @@
                 "type": "markdown",
                 "hideWhenEmpty": true,
                 "style": {
-                  "backgroundImage": "Forge-Layouts Examples/Attachments/icons/icon-knife-fork.svg",
+                  "backgroundImage": "Anvil-Layouts Examples/Attachments/icons/icon-knife-fork.svg",
                   "backgroundSize": "18px",
                   "backgroundPosition": "13px center",
                   "backgroundRepeat": "no-repeat",
@@ -187,7 +187,7 @@
                 "type": "markdown",
                 "hideWhenEmpty": true,
                 "style": {
-                  "backgroundImage": "Forge-Layouts Examples/Attachments/icons/icon-leaf.svg",
+                  "backgroundImage": "Anvil-Layouts Examples/Attachments/icons/icon-leaf.svg",
                   "backgroundSize": "18px",
                   "backgroundPosition": "13px center",
                   "backgroundRepeat": "no-repeat",
@@ -240,7 +240,7 @@
                     },
                     "content": {
                       "source": "literal",
-                      "value": "Forge-Layouts Examples/Attachments/icons/icon-leaf.svg",
+                      "value": "Anvil-Layouts Examples/Attachments/icons/icon-leaf.svg",
                       "alt": "Ingredients"
                     }
                   },

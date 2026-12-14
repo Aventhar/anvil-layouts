@@ -7,7 +7,7 @@ size: Huge
 traits:
   - Beast
   - Fire
-sigil: Forge-Layouts Examples/Attachments/icons/icon-spider.svg
+sigil: Anvil-Layouts Examples/Attachments/icons/icon-spider.svg
 perception: "+23; darkvision, heat sight 120 feet, tremorsense (imprecise) 60 feet"
 languages: none, but understands the drumming of her brood
 skills: Acrobatics +22, Athletics +24, Stealth +24, Survival +21
@@ -45,7 +45,7 @@ actions:
 source: "Creature: original, made for these examples · Sigil: drawn for these examples"
 ---
 
-```forge-layouts
+```anvil-layouts
 layout: pf2e-statblock
 blocks:
   gm_notes: |

@@ -100,11 +100,12 @@ import { Block, BlockStyle, InstanceSpec, LayoutTemplate } from "./src/types";
 
 // Deliberately not shortened to "lf": a two-letter language is far more likely to
 // collide with another plugin's code block, and the loser of that race renders nothing.
-const BLOCK_LANGUAGE = "forge-layouts";
-// The name before 0.5.0, still drawn so older notes keep working.
-const OLD_BLOCK_LANGUAGE = "layout-forge";
+const BLOCK_LANGUAGE = "anvil-layouts";
+// Earlier names, still drawn so older notes keep working: "forge-layouts" from 0.5.0
+// to 1.0.0, and "layout-forge" before that.
+const OLD_BLOCK_LANGUAGES = ["forge-layouts", "layout-forge"];
 
-interface ForgeLayoutsData {
+interface AnvilLayoutsData {
 	templates: LayoutTemplate[];
 	/** Editor-only: outline every block in the preview. Persisted so it survives reopening. */
 	showGridInPreview: boolean;
@@ -142,7 +143,7 @@ interface ForgeLayoutsData {
  */
 const DATA_VERSION = 1;
 
-type SavedData = Partial<ForgeLayoutsData> & { editorInWindow?: boolean };
+type SavedData = Partial<AnvilLayoutsData> & { editorInWindow?: boolean };
 
 /**
  * Brings settings saved by an earlier version up to date. Each step runs for a file
@@ -153,7 +154,7 @@ type SavedData = Partial<ForgeLayoutsData> & { editorInWindow?: boolean };
  * forward again does not run steps twice. Settings the older version does not know are
  * kept, since the saved object is what gets written back.
  */
-function migrateData(data: ForgeLayoutsData, saved: SavedData | null): void {
+function migrateData(data: AnvilLayoutsData, saved: SavedData | null): void {
 	const from = saved?.dataVersion ?? 0;
 
 	if (from < 1) {
@@ -173,7 +174,7 @@ function migrateData(data: ForgeLayoutsData, saved: SavedData | null): void {
  * would leave this object's own array in its place — and the first save would then
  * push into the defaults themselves. Fresh arrays every time makes that impossible.
  */
-function defaultData(): ForgeLayoutsData {
+function defaultData(): AnvilLayoutsData {
 	return {
 		templates: [],
 		showGridInPreview: true,
@@ -184,7 +185,7 @@ function defaultData(): ForgeLayoutsData {
 		savedStyles: [],
 		presets: [],
 		fonts: [],
-		folder: "Forge-Layouts",
+		folder: "Anvil-Layouts",
 		previewNotes: {},
 		starterIds: [],
 		palette: [],
@@ -199,8 +200,8 @@ function defaultData(): ForgeLayoutsData {
  */
 const EDITOR_WINDOW_SIZE = { width: 1280, height: 860 };
 
-export default class ForgeLayoutsPlugin extends Plugin implements TemplateLookup {
-	data: ForgeLayoutsData = defaultData();
+export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup {
+	data: AnvilLayoutsData = defaultData();
 
 	/** Fires "changed" with a template id. Render children listen and redraw. */
 	readonly templateEvents = new Events();
@@ -224,7 +225,7 @@ export default class ForgeLayoutsPlugin extends Plugin implements TemplateLookup
 		migrateData(this.data, saved);
 		if (this.data.dataVersion > DATA_VERSION) {
 			new Notice(
-				"Forge-Layouts: these settings were saved by a newer version of the plugin. " +
+				"Anvil-Layouts: these settings were saved by a newer version of the plugin. " +
 					"Update it to be sure everything they hold is understood."
 			);
 		}
@@ -272,7 +273,9 @@ export default class ForgeLayoutsPlugin extends Plugin implements TemplateLookup
 			this.addInlineEditing(drawn, el, spec.layout, ctx);
 		};
 		this.registerMarkdownCodeBlockProcessor(BLOCK_LANGUAGE, drawBlock);
-		this.registerMarkdownCodeBlockProcessor(OLD_BLOCK_LANGUAGE, drawBlock);
+		for (const language of OLD_BLOCK_LANGUAGES) {
+			this.registerMarkdownCodeBlockProcessor(language, drawBlock);
+		}
 
 		this.addCommand({
 			id: "fill-in-layout",
@@ -351,7 +354,7 @@ export default class ForgeLayoutsPlugin extends Plugin implements TemplateLookup
 
 		this.addRibbonIcon("layout-grid", "Open layout editor", () => void this.openEditor());
 
-		this.addSettingTab(new ForgeLayoutsSettingTab(this.app, this));
+		this.addSettingTab(new AnvilLayoutsSettingTab(this.app, this));
 
 		this.setUpFonts();
 		this.setUpPalette();
@@ -1411,8 +1414,8 @@ export default class ForgeLayoutsPlugin extends Plugin implements TemplateLookup
 	}
 }
 
-class ForgeLayoutsSettingTab extends PluginSettingTab {
-	constructor(app: App, private plugin: ForgeLayoutsPlugin) {
+class AnvilLayoutsSettingTab extends PluginSettingTab {
+	constructor(app: App, private plugin: AnvilLayoutsPlugin) {
 		super(app, plugin);
 	}
 
@@ -1602,17 +1605,17 @@ class ForgeLayoutsSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
-			.setName("Forge-Layouts folder")
+			.setName("Anvil-Layouts folder")
 			.setDesc(
 				"Where imported fonts are saved (in Fonts) and exports are written (in " +
 					"Exports). Fonts already imported stay where they are."
 			)
 			.addText((text) =>
 				text
-					.setPlaceholder("Forge-Layouts")
+					.setPlaceholder("Anvil-Layouts")
 					.setValue(this.plugin.data.folder)
 					.onChange(async (value) => {
-						this.plugin.data.folder = normalizePath(value.trim() || "Forge-Layouts");
+						this.plugin.data.folder = normalizePath(value.trim() || "Anvil-Layouts");
 						await this.plugin.save();
 					})
 			);
@@ -1907,7 +1910,7 @@ function presetGroups(presets: CustomPreset[]): Map<string, CustomPreset[]> {
 class FoldReportModal extends Modal {
 	constructor(
 		app: App,
-		private plugin: ForgeLayoutsPlugin,
+		private plugin: AnvilLayoutsPlugin,
 		private editor: Editor,
 		private result: { folded: FoldOutcome[]; skipped: FoldOutcome[] }
 	) {
@@ -2009,7 +2012,7 @@ class ImportConfigModal extends Modal {
 
 	constructor(
 		app: App,
-		private plugin: ForgeLayoutsPlugin,
+		private plugin: AnvilLayoutsPlugin,
 		private onDone: () => void
 	) {
 		super(app);
@@ -2019,7 +2022,7 @@ class ImportConfigModal extends Modal {
 		this.titleEl.setText("Import config");
 		this.contentEl.createEl("p", {
 			text:
-				"Paste a Forge-Layouts config. Presets merge into yours, and a preset of the " +
+				"Paste a Anvil-Layouts config. Presets merge into yours, and a preset of the " +
 				"same name on the same field is updated rather than duplicated.",
 		});
 
@@ -2065,7 +2068,7 @@ class ImportConfigModal extends Modal {
 class ExportModal extends Modal {
 	private chosen = new Set<string>();
 
-	constructor(app: App, private plugin: ForgeLayoutsPlugin) {
+	constructor(app: App, private plugin: AnvilLayoutsPlugin) {
 		super(app);
 	}
 
@@ -2202,7 +2205,7 @@ class ImportModal extends Modal {
 
 	constructor(
 		app: App,
-		private plugin: ForgeLayoutsPlugin,
+		private plugin: AnvilLayoutsPlugin,
 		private onDone: () => void
 	) {
 		super(app);

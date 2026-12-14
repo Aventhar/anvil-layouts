@@ -54,4 +54,4 @@ jobs:
             --draft \
             --title "$GITHUB_REF_NAME" \
             --notes-file notes.md \
-            main.js manifest.json styles.css forge-layouts-examples.zip
+            main.js manifest.json styles.css anvil-layouts-examples.zip

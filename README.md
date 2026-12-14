@@ -1,4 +1,4 @@
-# Forge-Layouts
+# Anvil-Layouts
 
 Compose reusable, data-bound page layouts for [Obsidian](https://obsidian.md).
 
@@ -8,7 +8,7 @@ free-typed. Recipe cards, character sheets, project dashboards, magazine spreads
 > **Status: v0.1, early.** The renderer, the layout library and a form-based editor
 > all work. Drag-and-drop editing is not built yet.
 
-![The layout editor: blocks, settings and a live preview](docs/forge-layouts-editor.jpg)
+![The layout editor: blocks, settings and a live preview](docs/anvil-layouts-editor.jpg)
 
 *The editor. Blocks on the right, every setting for the selected one on the left, and
 a preview filled with the current note's data.*
@@ -57,15 +57,15 @@ from the note's own section.</td>
 
 Requires Obsidian 1.13.0 or newer.
 
-> **Mobile support is still in the works.** Forge-Layouts can be installed on phones
+> **Mobile support is still in the works.** Anvil-Layouts can be installed on phones
 > and tablets, but so far it has been tested on desktop only. Drawing layouts, the
 > editor, font import and installing the samples may not work well on mobile yet.
 > Please report anything that goes wrong there.
 
 ### Community plugins
 
-**Forge-Layouts is not in the community plugin list yet.** Once it is, the route will
-be Settings → Community plugins → Browse → search "Forge-Layouts" → Install → Enable.
+**Anvil-Layouts is not in the community plugin list yet.** Once it is, the route will
+be Settings → Community plugins → Browse → search "Anvil-Layouts" → Install → Enable.
 
 Until then, use BRAT or install manually.
 
@@ -77,16 +77,16 @@ while this is still changing.
 
 1. Install **Obsidian42 - BRAT** from Community plugins, and enable it.
 2. Open the command palette and run **BRAT: Add a beta plugin for testing**.
-3. Paste `Aventhar/forge-layouts` and confirm.
-4. Enable **Forge-Layouts** under Settings → Community plugins.
+3. Paste `Aventhar/anvil-layouts` and confirm.
+4. Enable **Anvil-Layouts** under Settings → Community plugins.
 
 To update later, run **BRAT: Check for updates to all beta plugins**.
 
 ### Manually
 
 1. Download `main.js`, `manifest.json` and `styles.css` from the
-   [latest release](https://github.com/Aventhar/forge-layouts/releases).
-2. Put all three in `<your vault>/.obsidian/plugins/forge-layouts/`.
+   [latest release](https://github.com/Aventhar/anvil-layouts/releases).
+2. Put all three in `<your vault>/.obsidian/plugins/anvil-layouts/`.
 3. Reload Obsidian, then enable the plugin under Settings → Community plugins.
 
 Those three files are the whole plugin. Nothing else needs to be copied.
@@ -97,21 +97,21 @@ Those three files are the whole plugin. Nothing else needs to be copied.
 
 A fresh install has no layouts. **New** offers starters to adapt — Card, Article,
 Profile, Stat Block, Gallery and Pull Quote, each drawn live in the picker — or a blank
-layout. For finished worked examples, go to Settings → Forge-Layouts → **Sample
+layout. For finished worked examples, go to Settings → Anvil-Layouts → **Sample
 layouts** → **Install…**: four layouts and a note using each, put in a folder you
 choose. [examples/](examples/) says what each one shows.
 
 To make your first layout by hand:
 
-1. Click the **grid icon** in the ribbon, or run **Forge-Layouts: Open layout editor**,
-   and press **New** — or go straight to Settings → Forge-Layouts → **New layout**.
+1. Click the **grid icon** in the ribbon, or run **Anvil-Layouts: Open layout editor**,
+   and press **New** — or go straight to Settings → Anvil-Layouts → **New layout**.
    Choose **Blank**. (Choosing a starter instead skips the next three steps.)
 2. Give the layout a name.
 3. In the **Blocks** pane, press **+ Heading**, then **+ Markdown**.
 4. Select a block and set what it shows under **Comes From** in the Selected Block
    panel — free text, or a note property.
 5. Press **Save**.
-6. In any note, run **Forge-Layouts: Insert layout block**. It inserts a fence
+6. In any note, run **Anvil-Layouts: Insert layout block**. It inserts a fence
    naming your first layout, with any property-filled blocks already listed —
    change the `layout:` line if you meant a different one.
 
@@ -125,7 +125,7 @@ live — no need to reopen anything.
 A note uses a layout by way of a fenced code block:
 
 ````markdown
-```forge-layouts
+```anvil-layouts
 layout: recipe-card
 blocks:
   intro: |
@@ -133,6 +133,9 @@ blocks:
   method: Step one, step two.
 ```
 ````
+
+Blocks written under the plugin's earlier names, `forge-layouts` and `layout-forge`,
+still draw, fill in and edit in place, so older notes need no changes.
 
 **`layout:`** names the layout. It is the layout's **id** — shown under its name in
 the editor — not its display title.
@@ -530,14 +533,14 @@ in every layout.
 - **Unlink** keeps the block's look but copies it into the block, so later changes to
   the style leave it alone.
 
-Styles are listed under Settings → Forge-Layouts → Saved styles, where they can be
+Styles are listed under Settings → Anvil-Layouts → Saved styles, where they can be
 renamed. Deleting a style that blocks use copies its settings into each of them
 first, so nothing changes how it looks. Copying a block's style (see
 [Copying a style](#copying-a-style)) carries the link along with it.
 
 ### Colors
 
-Name the colors you use — "Accent", "Ink", "Paper" — under Settings → Forge-Layouts →
+Name the colors you use — "Accent", "Ink", "Paper" — under Settings → Anvil-Layouts →
 Colors, and every color field offers them as **Your colors**, at the top of its
 picker. Picking one links the setting to it: change the color in settings and every
 layout using it changes too, in every note.
@@ -583,7 +586,7 @@ every device the vault syncs to, and inside an export.
 
 ### Importing a font
 
-Settings → Forge-Layouts → Custom fonts → **Choose files…**, and pick one or more font files:
+Settings → Anvil-Layouts → Custom fonts → **Choose files…**, and pick one or more font files:
 WOFF2, WOFF, TTF or OTF.
 
 Each file is read for what it calls itself — family, weight, italic — and shown with a
@@ -599,7 +602,7 @@ names stripped out entirely; for those the name is guessed from the file name �
 `Inter-SemiBoldItalic.woff2` and `InterSemiBoldItalic.woff2` both become Inter,
 Semibold, Italic. Worth a check.
 
-The files are saved in `Forge-Layouts/Fonts/` (the folder can be changed in settings)
+The files are saved in `Anvil-Layouts/Fonts/` (the folder can be changed in settings)
 and listed under Fonts, each family drawn in itself.
 
 - **Edit…** corrects a family's files after the fact: family, weight and style, with
@@ -715,7 +718,7 @@ sorting and searches, and the layout simply does not show it.
 
 ## Saving, and what it does to your notes
 
-Saving a layout can change what its notes should say. Forge-Layouts scans the vault
+Saving a layout can change what its notes should say. Anvil-Layouts scans the vault
 for notes using the layout and offers, in one dialog, to:
 
 - **Update renamed blocks** — a renamed block changes the key notes must use.
@@ -734,14 +737,14 @@ block and then discarding the edit must not have rewritten your notes in between
 
 ## Sharing layouts
 
-Layouts are portable text. Under Settings → Forge-Layouts → Layouts:
+Layouts are portable text. Under Settings → Anvil-Layouts → Layouts:
 
 - **Export** on any layout copies it to the clipboard, **with any layouts it nests,
   the saved styles its blocks use, any imported fonts it uses and the pictures it
   names**, so it never arrives broken. A nested layout can also be exported on its
   own — the parent is not dragged along.
 - **Export selected layouts** picks several at once, and can **Copy** them or **Save
-  to vault** as a `.layout.json` file in `Forge-Layouts/Exports/`. A layout carrying
+  to vault** as a `.layout.json` file in `Anvil-Layouts/Exports/`. A layout carrying
   fonts or pictures can run to a few hundred kilobytes or more — the dialog says how
   much the pictures add — which is easier to send as a file than to paste.
 - **Import layouts** takes a single layout or a whole package, pasted or from
@@ -756,7 +759,7 @@ Layouts are portable text. Under Settings → Forge-Layouts → Layouts:
 - Fonts in an import are added to your Custom fonts. A font you already have is
   never replaced: if the import carries a different file under the same name and
   style, yours is kept and the notice says so.
-- Pictures in an import go into `Forge-Layouts/Images/`, and the imported layouts are
+- Pictures in an import go into `Anvil-Layouts/Images/`, and the imported layouts are
   pointed at them. A picture your vault already has at the place the layout names is
   used where it is, so re-importing your own backup writes nothing. A different
   picture with the same file name is never replaced: the new one is saved under a
@@ -767,7 +770,7 @@ image block, and any block's or saved style's background or frame picture. A pic
 each note fills in, from a property or typed into the note, belongs to the note and
 stays behind. Web addresses travel as they are.
 
-An export without fonts, saved styles or pictures can be imported by Forge-Layouts
+An export without fonts, saved styles or pictures can be imported by Anvil-Layouts
 0.1.0. One with any of them needs a version that knows them; an older one refuses it
 with a message rather than importing half.
 
@@ -814,7 +817,7 @@ place, and **Delete**.
 **Colors** — **Add color**, and a row per color: its name, the color (a picker, or
 any CSS color typed in), where it is used, and **Delete**.
 
-**Custom fonts** — import font files, the folder Forge-Layouts writes into, and a row
+**Custom fonts** — import font files, the folder Anvil-Layouts writes into, and a row
 per font family with **Delete**.
 
 **Configuration** — export and import presets and preferences.
@@ -838,8 +841,8 @@ it. The common causes:
 
 ## What it touches
 
-Forge-Layouts makes one network request, and only when you ask for it: **Install…**
-under *Sample layouts* downloads `forge-layouts-examples.zip` from this repository's
+Anvil-Layouts makes one network request, and only when you ask for it: **Install…**
+under *Sample layouts* downloads `anvil-layouts-examples.zip` from this repository's
 GitHub release for the version you have (about 1 MB). It sends nothing about you or
 your vault, and what arrives is notes, pictures and layouts — data, not code. Nothing
 else goes over the network, and it writes nothing outside your vault. The only other
@@ -850,7 +853,7 @@ It writes to notes in exactly one situation: when you save a layout and accept t
 offered note updates. Those writes go through Obsidian's own locked read-modify-write,
 so an edit you make while the dialog is open is not overwritten.
 
-It creates files in one folder, `Forge-Layouts/` unless you change it: imported fonts
+It creates files in one folder, `Anvil-Layouts/` unless you change it: imported fonts
 in `Fonts/`, pictures that arrive with an import in `Images/`, and exports you save to
 the vault in `Exports/`. Installing the samples also writes them into the folder you
 choose for them.
@@ -872,7 +875,7 @@ npm run build   # typecheck + production bundle
 npm run check   # typecheck only
 npm test        # run the tests
 npm run lint    # Obsidian's own lint rules, as its plugin review runs them
-npm run samples # zip examples/ into forge-layouts-examples.zip
+npm run samples # zip examples/ into anvil-layouts-examples.zip
 ```
 
 The tests in `test/` cover what runs without Obsidian: reading fonts (with tiny
@@ -888,7 +891,7 @@ version promised there is checked, not just hoped for. The warnings left all con
 the settings tab, which is still drawn by hand with `display()`; moving it to Obsidian's
 declarative settings, which also makes it searchable, is planned for a later version.
 
-Clone into `<vault>/.obsidian/plugins/forge-layouts/`. A fresh clone has no `main.js`
+Clone into `<vault>/.obsidian/plugins/anvil-layouts/`. A fresh clone has no `main.js`
 until you build. Pair with [Hot Reload](https://github.com/pjeby/hot-reload) and add
 a `.hotreload` file here to reload automatically on rebuild.
 
@@ -896,7 +899,7 @@ Release with `npm version patch|minor|major`, which carries the new number into
 `manifest.json` and `versions.json` and tags the bare version — `0.2.0`, not
 `v0.2.0`, which Obsidian will not match. Pushing the tag (`git push origin 0.2.0`)
 runs the tests, builds, and leaves a draft GitHub release with `main.js`,
-`manifest.json`, `styles.css` and `forge-layouts-examples.zip` attached and the tag's message as its notes;
+`manifest.json`, `styles.css` and `anvil-layouts-examples.zip` attached and the tag's message as its notes;
 publish it from GitHub once it reads right.
 
 ## Design
@@ -908,7 +911,7 @@ must never live in `styles.css`.
 
 ## Prior art
 
-Built after surveying the community plugin registry. Forge-Layouts deliberately does
+Built after surveying the community plugin registry. Anvil-Layouts deliberately does
 not compete on callout styling ([Callout Manager](https://github.com/eth-p/obsidian-callout-manager))
 or columns ([Multi-Column Markdown](https://github.com/ckRobinson/multi-column-markdown)).
 [Fantasy Statblocks](https://github.com/Obsidian-TTRPG-Community/fantasy-statblocks)
