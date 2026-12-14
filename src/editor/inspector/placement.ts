@@ -34,11 +34,13 @@ export function renderPlacementSection(
 				["left", "Left"],
 				["right", "Right"],
 			],
-			() => style.pageAlign ?? "center",
+			() => style.pageAlign,
 			(v) => {
 				// Centered is the default, so it is stored as nothing at all.
 				style.pageAlign = v === "center" ? undefined : (v as BlockStyle["pageAlign"]);
-			}
+			},
+			undefined,
+			"center"
 		);
 		return;
 	}

@@ -385,8 +385,23 @@
 }
 
 .al-tree-row:hover .al-tree-actions,
-.al-tree-row.is-selected .al-tree-actions {
+.al-tree-row.is-selected .al-tree-actions,
+.al-tree-row:focus-within .al-tree-actions {
 	opacity: 1;
+}
+
+/* A touch screen has no hover to reveal them, and a transparent button still takes
+   a tap: an unselected row's buttons are taken away entirely, so a tap selects the
+   row instead of running something unseen. Selecting it brings them back. */
+@media (hover: none) {
+	.al-tree-row:not(.is-selected) .al-tree-actions {
+		visibility: hidden;
+	}
+}
+
+.al-tree-row:focus-visible {
+	outline: 2px solid var(--background-modifier-border-focus);
+	outline-offset: -2px;
 }
 
 .al-tree-actions .al-tree-action {

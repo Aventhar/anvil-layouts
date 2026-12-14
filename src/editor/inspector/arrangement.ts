@@ -27,6 +27,10 @@ export function renderColumnBuilder(
 ): void {
 	const tracks = parseTracks(layout.columns);
 	const simple = isSimple(tracks);
+	// The panel isn't redrawn while a width is typed, so every control reads the
+	// columns as they are now: one drawn-time copy per box let typing in one undo
+	// what had just been typed in another.
+	const current = (): Track[] => parseTracks(layout.columns);
 
 	const write = (next: Track[]): void => {
 		layout.columns = formatTracks(next);
@@ -55,7 +59,7 @@ export function renderColumnBuilder(
 			const most = Math.max(COLUMN_CHOICES, tracks.length);
 			for (let i = 1; i <= most; i++) dd.addOption(String(i), String(i));
 			dd.setValue(String(tracks.length)).onChange((v) => {
-				write(resizeTracks(tracks, Number(v)));
+				write(resizeTracks(current(), Number(v)));
 			});
 		});
 
@@ -101,7 +105,7 @@ export function renderColumnBuilder(
 					  })();
 
 			const commit = (mode: TrackMode, value: string): void => {
-				const next = [...tracks];
+				const next = current();
 				next[index] = { mode, value };
 				write(next);
 			};
@@ -111,13 +115,13 @@ export function renderColumnBuilder(
 				// has to say so, and switching to "fits its content" removes it altogether.
 				commit(
 					select.value as TrackMode,
-					track.mode === select.value ? input?.value ?? "" : ""
+					current()[index]?.mode === select.value ? input?.value ?? "" : ""
 				)
 			);
 			input?.addEventListener("input", () => {
-				const next = [...tracks];
+				const next = current();
 				// Spread, so a shrink guard or a non-default share survives retyping the number.
-				next[index] = { ...track, value: input.value };
+				next[index] = { ...(next[index] ?? track), value: input.value };
 				layout.columns = formatTracks(next);
 				ctx.onChange({ tree: true });
 			});

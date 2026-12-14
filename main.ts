@@ -764,14 +764,16 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 			return;
 		}
 
+		// A layout asked for by name goes to the tab as its start, so the tab never
+		// aims at the active note first and asks which of its layouts to edit.
+		if (templateId) this.nextEditorStart = { layout: templateId };
 		const leaf = this.newEditorLeaf();
-		await leaf.setViewState({ type: EDITOR_VIEW_TYPE, active: true });
-		void this.app.workspace.revealLeaf(leaf);
-
-		// A view with no explicit target aims itself at the active note in onOpen.
-		if (templateId && leaf.view instanceof LayoutEditorView) {
-			leaf.view.loadTemplate(templateId);
+		try {
+			await leaf.setViewState({ type: EDITOR_VIEW_TYPE, active: true });
+		} finally {
+			this.nextEditorStart = "note";
 		}
+		void this.app.workspace.revealLeaf(leaf);
 	}
 
 	/**

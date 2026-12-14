@@ -197,10 +197,12 @@ export function renderBackgroundImageFields(
 		],
 		// CSS defaults to repeat, which is almost never wanted for a photo — but an
 		// unset value has to keep meaning what CSS means by it.
-		() => style.backgroundRepeat ?? "repeat",
+		() => style.backgroundRepeat,
 		(v) => {
 			style.backgroundRepeat = v;
-		}
+		},
+		undefined,
+		"repeat"
 	);
 
 	const dimSetting = field(
@@ -238,10 +240,12 @@ export function renderBackgroundImageFields(
 			["dark", "Dark"],
 			["light", "Light"],
 		],
-		() => style.backgroundDimTone ?? "dark",
+		() => style.backgroundDimTone,
 		(v) => {
 			style.backgroundDimTone = v === "light" ? "light" : undefined;
-		}
+		},
+		undefined,
+		"dark"
 	);
 
 	choiceField(

@@ -158,8 +158,8 @@ export function setBlockTexts(
 	}
 
 	const rebuilt = items.flatMap((item) => item.lines);
-	const original = lines.slice(found.at, found.end);
+	const original = lines.slice(found.itemsAt, found.end);
 	if (rebuilt.join("\n") === original.join("\n")) return { text: content, changed: false };
-	lines.splice(found.at, found.end - found.at, ...rebuilt);
+	lines.splice(found.itemsAt, found.end - found.itemsAt, ...rebuilt);
 	return { text: lines.join("\n"), changed: true };
 }

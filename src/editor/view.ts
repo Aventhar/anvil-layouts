@@ -15,7 +15,7 @@ import {
 } from "obsidian";
 import type AnvilLayoutsPlugin from "../../main";
 import { LayoutRenderChild } from "../renderer";
-import { rewriteBlockKeys } from "../rename";
+import { renameTargets, rewriteBlockKeysFor } from "../rename";
 import { rewritePropertyComment } from "../bindings";
 import {
 	NoteUpdateModal,
@@ -56,7 +56,11 @@ import {
 export const EDITOR_VIEW_TYPE = "anvil-layouts-editor";
 
 /** What a newly opened editor shows first: the current note's layout, or a new one. */
-export type EditorStart = "note" | "new";
+/**
+ * Where an editor starts: the current note's layout, a new layout, or one layout
+ * asked for by name, which wins over anything the current note uses.
+ */
+export type EditorStart = "note" | "new" | { layout: string };
 
 /** Edits closer together than this merge into one undo step. */
 const COALESCE_MS = 600;
@@ -91,6 +95,8 @@ export class LayoutEditor extends Component {
 	private draft: LayoutTemplate | null = null;
 	private selectedId: string | null = null;
 	private dirty = false;
+	/** The preview note chosen for a layout not yet saved, stored when it is. */
+	private unsavedPreview: { id: string; file: TFile } | null = null;
 	/**
 	 * Block renames made since the last save, as originally-referenced name -> current.
 	 * Held rather than applied immediately because the draft is a copy: propagating on
@@ -129,6 +135,8 @@ export class LayoutEditor extends Component {
 	private previewEl!: HTMLElement;
 	private headerEl!: HTMLElement;
 	private undoButton: ButtonComponent | null = null;
+	private saveButton: ButtonComponent | null = null;
+	private revertButton: ButtonComponent | null = null;
 	private redoButton: ButtonComponent | null = null;
 	private previewChild: LayoutRenderChild | null = null;
 	/** Counts preview redraws, so one that finishes reading late does not win. */
@@ -151,6 +159,9 @@ export class LayoutEditor extends Component {
 	) {
 		super();
 	}
+
+	/** Told when the title may have changed, so a tab can show the new one. */
+	onTitleChange: (() => void) | null = null;
 
 	get title(): string {
 		return this.draft ? `Layout: ${this.draft.name}` : "Anvil-Layouts";
@@ -212,7 +223,7 @@ export class LayoutEditor extends Component {
 		);
 		this.registerEvent(
 			this.app.workspace.on("file-open", (file) => {
-				if (!this.draft || this.plugin.previewNote(this.draft.id)) return;
+				if (!this.draft || this.chosenPreviewNote(this.draft.id)) return;
 				if (file && file.path !== this.previewPath) void this.renderPreview();
 			})
 		);
@@ -280,7 +291,9 @@ export class LayoutEditor extends Component {
 			keyDoc.removeEventListener("keydown", onKey);
 		});
 
-		if (start === "new") {
+		if (typeof start === "object") {
+			this.loadTemplate(start.layout);
+		} else if (start === "new") {
 			// Empty behind the gallery, so closing it without a choice leaves nothing
 			// half-made — just the editor, ready to pick a layout.
 			this.loadTemplate(null);
@@ -400,6 +413,13 @@ export class LayoutEditor extends Component {
 			);
 		}
 
+		// From the keyboard the click has no position, so the menu goes under the button.
+		const button = (evt.target as HTMLElement | null)?.closest("button");
+		if (evt.detail === 0 && button) {
+			const box = button.getBoundingClientRect();
+			menu.showAtPosition({ x: box.left, y: box.bottom }, button.doc);
+			return;
+		}
 		menu.showAtMouseEvent(evt);
 	}
 
@@ -472,8 +492,11 @@ export class LayoutEditor extends Component {
 	}
 
 	private renderHeader(): void {
+		this.onTitleChange?.();
 		const el = this.headerEl;
 		el.empty();
+		this.saveButton = null;
+		this.revertButton = null;
 
 		const picker = new Setting(el).setClass("al-editor-picker").addDropdown((dd) => {
 			dd.addOption("", "(Choose a layout)");
@@ -500,10 +523,12 @@ export class LayoutEditor extends Component {
 					.setButtonText("Duplicate")
 					.onClick(() => {
 						if (!this.draft) return;
-						const chosen = this.plugin.previewNote(this.draft.id);
+						const chosen = this.chosenPreviewNote(this.draft.id);
 						this.draft = JSON.parse(JSON.stringify(this.draft)) as LayoutTemplate;
 						this.draft.id = newBlockId("layout");
-						if (chosen) void this.plugin.setPreviewNote(this.draft.id, chosen);
+						// Held with the copy until it is saved, so a copy thrown away leaves
+						// nothing behind in the settings.
+						this.unsavedPreview = chosen ? { id: this.draft.id, file: chosen } : null;
 						this.draft.name = `${this.draft.name} copy`;
 						this.dirty = true;
 						this.resetHistory();
@@ -533,25 +558,22 @@ export class LayoutEditor extends Component {
 			// A layout that has never been saved has nothing to revert to — discarding it
 			// is what the layout picker does, and closing a tab keeps it to restore later.
 			const saved = this.plugin.get(this.draft.id) !== undefined;
-			picker.addButton((b) =>
-				b
+			picker.addButton((b) => {
+				this.revertButton = b
 					.setButtonText("Revert")
 					.setTooltip(
 						saved
 							? "Discard changes made since the last save"
 							: "This layout has never been saved"
 					)
-					.setDisabled(!this.dirty || !saved)
-					.onClick(() => this.revert())
-			);
+					.onClick(() => this.revert());
+			});
 
 			// Save stays last so the primary action sits at the end of the row.
-			picker.addButton((b) =>
-				b
-					.setButtonText(this.dirty ? "Save •" : "Save")
-					.setCta()
-					.onClick(() => void this.save())
-			);
+			picker.addButton((b) => {
+				this.saveButton = b.setCta().onClick(() => void this.save());
+			});
+			this.syncDirtyMarks();
 		}
 
 		if (!this.draft) {
@@ -565,9 +587,10 @@ export class LayoutEditor extends Component {
 		new Setting(el).setName("Name").addText((t) =>
 			t.setValue(this.draft?.name ?? "").onChange((v) => {
 				if (!this.draft) return;
-				this.recordChange();
 				this.draft.name = v;
+				this.recordChange();
 				this.markDirty();
+				this.onTitleChange?.();
 			})
 		);
 
@@ -576,8 +599,8 @@ export class LayoutEditor extends Component {
 			.addText((t) =>
 				t.setValue(this.draft?.description ?? "").onChange((v) => {
 					if (!this.draft) return;
-					this.recordChange();
 					this.draft.description = v || undefined;
+					this.recordChange();
 					this.markDirty();
 				})
 			);
@@ -746,10 +769,21 @@ export class LayoutEditor extends Component {
 		return this.contentEl.win.confirm(message);
 	}
 
+	/**
+	 * Marks the layout changed. The header's buttons are updated in place: redrawing
+	 * the header would take the Name box out from under the cursor mid-word.
+	 */
 	private markDirty(): void {
 		if (this.dirty) return;
 		this.dirty = true;
-		this.renderHeader();
+		this.syncDirtyMarks();
+	}
+
+	/** Save's dot and Revert's state, to match whether there are unsaved changes. */
+	private syncDirtyMarks(): void {
+		const saved = this.draft ? this.plugin.get(this.draft.id) !== undefined : false;
+		this.saveButton?.setButtonText(this.dirty ? "Save •" : "Save");
+		this.revertButton?.setDisabled(!this.dirty || !saved);
 	}
 
 	private renderTree(): void {
@@ -758,6 +792,8 @@ export class LayoutEditor extends Component {
 		if (!this.draft) return;
 
 		el.createDiv({ cls: "al-editor-pane-title", text: "Blocks" });
+		el.setAttr("role", "tree");
+		el.setAttr("aria-label", "Blocks");
 		this.renderTreeNode(this.draft.root, el);
 		this.showContrastIssues();
 	}
@@ -788,6 +824,30 @@ export class LayoutEditor extends Component {
 		row.addEventListener("click", (evt) => {
 			if ((evt.target as HTMLElement).closest(".al-tree-actions")) return;
 			this.selectBlock(block.id);
+		});
+		// Reachable from the keyboard: Tab to the list, arrows to move along it, Enter or
+		// Space to select. The inspector only ever shows the selected block, so without
+		// this a keyboard could never get back to one.
+		row.tabIndex = selected || (!this.selectedId && block.id === this.draft?.root.id) ? 0 : -1;
+		row.setAttr("role", "treeitem");
+		row.setAttr("aria-selected", selected ? "true" : "false");
+		row.setAttr("aria-label", block.id === this.draft?.root.id ? blockLabel(block) : `${block.id}, ${blockLabel(block)}`);
+		row.addEventListener("keydown", (evt) => {
+			if (evt.target !== row) return;
+			if (evt.key === "Enter" || evt.key === " ") {
+				evt.preventDefault();
+				this.selectBlock(block.id);
+				this.focusTreeRow(block.id);
+			} else if (evt.key === "ArrowDown" || evt.key === "ArrowUp") {
+				evt.preventDefault();
+				const rows = Array.from(this.treeEl.querySelectorAll<HTMLElement>(".al-tree-row"));
+				const next = rows[rows.indexOf(row) + (evt.key === "ArrowDown" ? 1 : -1)];
+				if (next) {
+					row.tabIndex = -1;
+					next.tabIndex = 0;
+					next.focus();
+				}
+			}
 		});
 		row.addEventListener("contextmenu", (evt) => {
 			evt.preventDefault();
@@ -824,7 +884,10 @@ export class LayoutEditor extends Component {
 		this.actionButton(actions, "trash-2", "Delete", () => {
 			if (!this.draft) return;
 			if (removeBlock(this.draft.root, block.id)) {
-				if (this.selectedId === block.id) this.selectedId = this.draft.root.id;
+				// The selection may have been inside the container that went with it.
+				if (this.selectedId && !findBlock(this.draft.root, this.selectedId)) {
+					this.selectedId = this.draft.root.id;
+				}
 				this.structuralChange();
 			}
 		}, isRoot);
@@ -977,6 +1040,14 @@ export class LayoutEditor extends Component {
 		if (hidden) return;
 		const btn = new ButtonComponent(parent);
 		btn.setIcon(icon).setTooltip(tooltip).setClass("al-tree-action").onClick(onClick);
+	}
+
+	/** Puts keyboard focus back on a block's row, which a redraw of the tree replaces. */
+	private focusTreeRow(id: string): void {
+		const row = Array.from(this.treeEl.querySelectorAll<HTMLElement>(".al-tree-row")).find(
+			(el) => el.dataset.alTreeId === id
+		);
+		row?.focus();
 	}
 
 	/**
@@ -1251,6 +1322,7 @@ export class LayoutEditor extends Component {
 				if (redraw?.fields) this.renderInspectorPane();
 				void this.renderPreview();
 			},
+			redraw: () => this.renderInspectorPane(),
 			onRename: (oldId, newId) => {
 				if (this.selectedId === oldId) this.selectedId = newId;
 				this.recordRename(oldId, newId);
@@ -1347,7 +1419,7 @@ export class LayoutEditor extends Component {
 	private async renderPreview(): Promise<void> {
 		const run = ++this.previewRun;
 		const draft = this.draft;
-		const chosen = draft ? this.plugin.previewNote(draft.id) : null;
+		const chosen = draft ? this.chosenPreviewNote(draft.id) : null;
 		const file = chosen ?? this.previewFile();
 		// Read before anything is taken down, so the old preview stays up meanwhile.
 		const typed = draft && file ? await this.typedTextIn(file, draft.id) : null;
@@ -1376,7 +1448,7 @@ export class LayoutEditor extends Component {
 		const layoutId = draft.id;
 		choose.addEventListener("click", () => {
 			void PreviewNoteModal.open(this.app, layoutId, file, (picked) => {
-				void this.plugin.setPreviewNote(layoutId, picked).then(() => this.renderPreview());
+				void this.choosePreviewNote(layoutId, picked).then(() => this.renderPreview());
 			});
 		});
 
@@ -1549,6 +1621,19 @@ export class LayoutEditor extends Component {
 		}
 	}
 
+	/** The note chosen to preview a layout with, saved or still held for a new one. */
+	private chosenPreviewNote(id: string): TFile | null {
+		const saved = this.plugin.previewNote(id);
+		if (saved) return saved;
+		return this.unsavedPreview?.id === id ? this.unsavedPreview.file : null;
+	}
+
+	/** Chooses the preview note: stored for a saved layout, held for an unsaved one. */
+	private async choosePreviewNote(id: string, file: TFile | null): Promise<void> {
+		if (this.plugin.get(id)) await this.plugin.setPreviewNote(id, file);
+		else this.unsavedPreview = file ? { id, file } : null;
+	}
+
 	private async save(): Promise<void> {
 		if (!this.draft) return;
 		if (!this.draft.name.trim()) {
@@ -1562,6 +1647,10 @@ export class LayoutEditor extends Component {
 		else this.plugin.data.templates[index] = copy;
 
 		await this.plugin.save();
+		if (this.unsavedPreview?.id === copy.id) {
+			await this.plugin.setPreviewNote(copy.id, this.unsavedPreview.file);
+			this.unsavedPreview = null;
+		}
 		this.dirty = false;
 		this.renderHeader();
 		new Notice(`Saved "${copy.name}".`);
@@ -1599,12 +1688,15 @@ export class LayoutEditor extends Component {
 	private async syncNotes(template: LayoutTemplate): Promise<void> {
 		const renames = new Map(this.pendingRenames);
 		this.pendingRenames.clear();
+		const targets = renameTargets(template, renames, this.plugin.allTemplates());
 
 		const plan = blockListPlan(template);
 		const counts = { renames: 0, comment: 0, list: 0 };
+		let conflicts = 0;
 
 		const rewrite: Rewrite = (content: string) => {
-			const keys = rewriteBlockKeys(content, template.id, renames);
+			const keys = rewriteBlockKeysFor(content, targets);
+			conflicts += keys.conflicts;
 			// The old header comment is superseded by the per-block lines, so it goes.
 			const noted = rewritePropertyComment(keys.text, template.id, []);
 			const listed = syncBlockList(noted.text, template.id, plan);
@@ -1632,9 +1724,19 @@ export class LayoutEditor extends Component {
 		}
 		if (counts.comment > 0) summary.push("The old property comment, now replaced");
 
+		let applied = false;
 		const apply = async (): Promise<void> => {
+			applied = true;
+			conflicts = 0;
 			const updated = await applyNoteUpdates(this.app, hits, rewrite);
 			new Notice(`Updated ${updated} note${updated === 1 ? "" : "s"}.`);
+			if (conflicts > 0) {
+				new Notice(
+					`${conflicts} block name${conflicts === 1 ? "" : "s"} left as ${
+						conflicts === 1 ? "it was" : "they were"
+					}: the note already had an entry under the new name. Merge the two by hand.`
+				);
+			}
 		};
 
 		if (this.plugin.data.autoUpdateNotes) {
@@ -1667,6 +1769,17 @@ export class LayoutEditor extends Component {
 				done
 			).open();
 		});
+
+		// Left alone, the notes still use the old names, so the renames stay pending
+		// and the next save offers them again rather than forgetting them.
+		if (!applied) this.restoreRenames(renames);
+	}
+
+	/** Puts declined renames back ahead of any made since, so the chains still join. */
+	private restoreRenames(renames: Map<string, string>): void {
+		const later = new Map(this.pendingRenames);
+		this.pendingRenames = new Map(renames);
+		for (const [from, to] of later) this.recordRename(from, to);
 	}
 }
 
@@ -1707,9 +1820,17 @@ export class LayoutEditorView extends ItemView {
 			this.app,
 			this.plugin,
 			this.contentEl,
-			() => this.app.workspace.getActiveViewOfType(LayoutEditorView) === this
+			// The active view, and no dialog open over it: Cmd+Z typed in a dialog
+			// belongs to the dialog, not to the layout behind it.
+			() =>
+				this.app.workspace.getActiveViewOfType(LayoutEditorView) === this &&
+				this.contentEl.doc.querySelector(".modal-container") === null
 		);
 		this.editor = editor;
+		// Obsidian redraws a tab's title only when asked, and asking isn't in its public
+		// API: where the method is missing, the title waits for the next redraw.
+		editor.onTitleChange = () =>
+			(this.leaf as unknown as { updateHeader?: () => void }).updateHeader?.();
 		this.addChild(editor);
 		// A tab is opened by name, so it cannot be handed arguments; the plugin holds
 		// the request until the tab that was opened for it asks.
@@ -1752,10 +1873,9 @@ export class LayoutEditorModal extends Modal {
 		);
 		this.editor = editor;
 		editor.load();
-		await editor.open(this.start);
-
-		// With no explicit target the editor has already aimed itself at the active note.
-		if (this.templateId) editor.loadTemplate(this.templateId);
+		// A layout asked for by name is opened directly: aiming at the active note first
+		// would ask which of its layouts to edit, and that answer would win.
+		await editor.open(this.templateId ? { layout: this.templateId } : this.start);
 	}
 
 	close(): void {

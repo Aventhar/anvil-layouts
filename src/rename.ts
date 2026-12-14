@@ -8,7 +8,9 @@
  */
 
 import { App, TFile } from "obsidian";
-import { FENCE_HINT, Fence, findFences, indentOf, layoutIdOf, unquote } from "./fences";
+import { FENCE_HINT, Fence, findFences, layoutIdOf } from "./fences";
+import { readItems } from "./reorder";
+import { Block, LayoutTemplate } from "./types";
 
 export interface RenameHit {
 	file: TFile;
@@ -16,9 +18,19 @@ export interface RenameHit {
 	count: number;
 }
 
-const BLOCKS_LINE = /^(\s*)blocks\s*:\s*$/;
 /** An entry key: bare, "double quoted", or 'single quoted'. */
 const ENTRY_KEY = /^(\s*)("[^"]+"|'[^']+'|[^\s:#][^:]*?)\s*:(?=\s|$)/;
+
+export interface RenameResult {
+	text: string;
+	/** Keys renamed. */
+	count: number;
+	/**
+	 * Renames not made because the note already had an entry under the new name:
+	 * making them would leave the same key twice, which YAML refuses to read.
+	 */
+	conflicts: number;
+}
 
 /**
  * Renames keys in every `anvil-layouts` fence in `content` that is bound to
@@ -28,65 +40,81 @@ export function rewriteBlockKeys(
 	content: string,
 	layoutId: string,
 	renames: Map<string, string>
-): { text: string; count: number } {
-	if (renames.size === 0) return { text: content, count: 0 };
+): RenameResult {
+	return rewriteBlockKeysFor(content, new Map([[layoutId, renames]]));
+}
 
+/**
+ * Renames keys in fences of several layouts, each with its own renames. A block
+ * renamed in a nested layout is read by name from the notes of every layout that
+ * nests it, so those notes need the rename too.
+ */
+export function rewriteBlockKeysFor(
+	content: string,
+	targets: Map<string, Map<string, string>>
+): RenameResult {
 	const lines = content.split("\n");
 	let count = 0;
+	let conflicts = 0;
 
-	for (const fence of findFences(lines)) {
-		if (layoutIdOf(lines, fence) !== layoutId) continue;
-		count += rewriteFence(lines, fence, renames);
+	// Back to front: a one-line list put on lines of its own adds lines.
+	for (const fence of findFences(lines).reverse()) {
+		const id = layoutIdOf(lines, fence);
+		const renames = id ? targets.get(id) : undefined;
+		if (!renames || renames.size === 0) continue;
+		const result = rewriteFence(lines, fence, renames);
+		count += result.count;
+		conflicts += result.conflicts;
 	}
 
-	return { text: lines.join("\n"), count };
+	return { text: lines.join("\n"), count, conflicts };
+}
+
+/** Renames the key on one entry line, keeping everything after it byte for byte. */
+function renamedLine(line: string, to: string): string {
+	const entry = ENTRY_KEY.exec(line);
+	if (!entry) return line;
+	const key = /^[A-Za-z0-9_][\w-]*$/.test(to) ? to : JSON.stringify(to);
+	return entry[1] + key + line.slice(entry[1].length + entry[2].length);
 }
 
 /** Rewrites the `blocks:` keys of one fence, in place. */
-function rewriteFence(lines: string[], fence: Fence, renames: Map<string, string>): number {
-	let blocksAt = -1;
+function rewriteFence(
+	lines: string[],
+	fence: Fence,
+	renames: Map<string, string>
+): { count: number; conflicts: number } {
+	const found = readItems(lines, fence);
+	// No list, or one written in a form this can't edit by line: nothing to rename.
+	if (!found || found.unreadable) return { count: 0, conflicts: 0 };
 
-	// Top-level keys sit at the fence's own indent — a fence nested in a list item
-	// carries that indentation through into the file, though not into the renderer.
-	for (let i = fence.start; i < fence.end; i++) {
-		if (indentOf(lines[i]) !== fence.indent) continue;
-		if (BLOCKS_LINE.test(lines[i])) {
-			blocksAt = i;
-			break;
-		}
-	}
-
-	// `blocks: {}` and other inline mappings never match BLOCKS_LINE — they carry
-	// no free-typed content worth preserving, so skipping them costs nothing.
-	if (blocksAt === -1) return 0;
-
-	const parentIndent = indentOf(lines[blocksAt]);
-	let entryIndent = -1;
+	const keys = new Set(found.items.map((item) => item.key));
 	let count = 0;
+	let conflicts = 0;
 
-	for (let i = blocksAt + 1; i < fence.end; i++) {
-		const line = lines[i];
-		if (line.trim().length === 0) continue;
-
-		const indent = indentOf(line);
-		if (indent <= parentIndent) break; // back out to a sibling of blocks:
-		if (entryIndent === -1) entryIndent = indent;
-
-		// Only the mapping's own keys. Block scalars and plain multi-line values are
-		// always indented deeper than their key, so this cannot reach inside them.
-		if (indent !== entryIndent) continue;
-
-		const entry = ENTRY_KEY.exec(line);
-		if (!entry) continue;
-
-		const next = renames.get(unquote(entry[2]));
-		if (next === undefined) continue;
-
-		lines[i] = entry[1] + next + line.slice(entry[1].length + entry[2].length);
+	const renamed = found.items.map((item) => {
+		const to = renames.get(item.key);
+		if (to === undefined) return item.lines;
+		// Taken, and not by a key that is itself moving away (a swap is fine).
+		if (keys.has(to) && !renames.has(to)) {
+			conflicts++;
+			return item.lines;
+		}
 		count++;
-	}
+		return [renamedLine(item.lines[0], to), ...item.lines.slice(1)];
+	});
 
-	return count;
+	if (count === 0) return { count, conflicts };
+
+	const inline = found.header !== lines[found.at - 1];
+	if (inline) {
+		// Written on the blocks: line itself: now one entry a line, renamed.
+		lines[found.at - 1] = found.header;
+		lines.splice(found.at, 0, ...renamed.flat());
+	} else {
+		lines.splice(found.itemsAt, found.end - found.itemsAt, ...renamed.flat());
+	}
+	return { count, conflicts };
 }
 
 /** Every note whose fences would change. Reads from cache — nothing is written. */
@@ -135,4 +163,51 @@ export async function applyRenames(
 	}
 
 	return { notes, keys };
+}
+
+/**
+ * Which notes a save's block renames reach: the layout's own, and those of every
+ * layout nesting it, at any depth, since a nested block reads the outer note's
+ * blocks: list by name. A layout with a block of its own under either name keeps
+ * that name: renaming it there would take the text from its own block.
+ */
+export function renameTargets(
+	template: LayoutTemplate,
+	renames: Map<string, string>,
+	all: LayoutTemplate[]
+): Map<string, Map<string, string>> {
+	const targets = new Map([[template.id, renames]]);
+	if (renames.size === 0) return targets;
+
+	const walk = (block: Block, visit: (block: Block) => void): void => {
+		visit(block);
+		for (const child of block.children ?? []) walk(child, visit);
+	};
+	const nests = (outer: LayoutTemplate, ids: Set<string>): boolean => {
+		let found = false;
+		walk(outer.root, (block) => {
+			const ref = block.content?.templateId;
+			if (block.type === "templateRef" && ref && ids.has(ref)) found = true;
+		});
+		return found;
+	};
+
+	const reached = new Set([template.id]);
+	let grew = true;
+	while (grew) {
+		grew = false;
+		for (const outer of all) {
+			if (reached.has(outer.id) || !nests(outer, reached)) continue;
+			reached.add(outer.id);
+			grew = true;
+
+			const own = new Set<string>();
+			walk(outer.root, (block) => own.add(block.id));
+			const fit = new Map(
+				Array.from(renames).filter(([from, to]) => !own.has(from) && !own.has(to))
+			);
+			if (fit.size > 0) targets.set(outer.id, fit);
+		}
+	}
+	return targets;
 }

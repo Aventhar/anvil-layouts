@@ -30,6 +30,11 @@ export interface InspectorContext {
 	 * never for edits that merely change a value the tree happens to display.
 	 */
 	onChange(redraw?: { tree?: boolean; fields?: boolean }): void;
+	/**
+	 * Redraws the panel when something it shows changed outside the layout, such as
+	 * the presets. Records no edit: the layout itself is as it was.
+	 */
+	redraw?(): void;
 	/** The block's name (and so its id) changed. Selection tracking has to follow it. */
 	onRename(oldId: string, newId: string): void;
 	/**

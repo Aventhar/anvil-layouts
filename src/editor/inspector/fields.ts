@@ -40,6 +40,7 @@ export function field(
 				app: ctx.app,
 				...ctx.presets,
 				refresh: () => ctx.onChange({ tree: true, fields: true }),
+				redraw: () => (ctx.redraw ? ctx.redraw() : ctx.onChange({ fields: true })),
 			},
 			setting.nameEl,
 			key,
@@ -203,7 +204,12 @@ export function choiceField(
 	options: Array<[string, string]>,
 	read: () => string | undefined,
 	write: (value: string | undefined) => void,
-	desc?: string
+	desc?: string,
+	/**
+	 * The option an unset value behaves as, shown when nothing is set. Kept apart from
+	 * `read` so a field left at its default doesn't count as changed, and Reset works.
+	 */
+	shownWhenUnset?: string
 ): void {
 	// No presets: the options ARE the list, so a saved one would only repeat it.
 	const setting = field(el, ctx, key, name, desc, {
@@ -220,7 +226,7 @@ export function choiceField(
 		for (const [value, label] of options) {
 			dd.addOption(value, value === "" && fromStyle ? `From style: ${fromStyle}` : label);
 		}
-		dd.setValue(read() ?? "").onChange((v) => {
+		dd.setValue(read() ?? shownWhenUnset ?? "").onChange((v) => {
 			write(v || undefined);
 			syncField(setting);
 			ctx.onChange();

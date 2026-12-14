@@ -198,7 +198,7 @@ class NameStyleModal extends Modal {
 				t.inputEl.addEventListener("keydown", (evt) => {
 					if (evt.key === "Enter") submit();
 				});
-				window.setTimeout(() => t.inputEl.focus(), 0);
+				t.inputEl.win.setTimeout(() => t.inputEl.focus(), 0);
 			});
 		new Setting(this.contentEl)
 			.addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))

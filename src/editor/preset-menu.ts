@@ -26,8 +26,10 @@ export interface PresetContext {
 	 * for Font. Listed in their own group, between the builtins and the user's presets.
 	 */
 	extras?: (field: string) => Array<[string, string]>;
-	/** Redraw after a preset is applied or saved. */
+	/** Redraw after a preset is applied: the field's value changed. */
 	refresh: () => void;
+	/** Redraw after a preset is saved or forgotten, which changes no layout. */
+	redraw: () => void;
 }
 
 /** Asks for the name to save a value under. */
@@ -161,7 +163,7 @@ export function addPresetIcon(
 				.onClick(() => {
 					new NamePresetModal(ctx.app, fieldName, value, value, (label) => {
 						ctx.save({ field, label, value });
-						ctx.refresh();
+						ctx.redraw();
 					}).open();
 				})
 		);
@@ -175,23 +177,28 @@ export function addPresetIcon(
 					.setIcon("trash-2")
 					.onClick(() => {
 						ctx.remove(field, match.label);
-						ctx.refresh();
+						ctx.redraw();
 					})
 			);
 		}
 
-		if (evt instanceof MouseEvent) {
-			menu.showAtMouseEvent(evt);
+		// Told apart by type, not instanceof: before Obsidian 1.16 a click in a pop-out
+		// window is that window's MouseEvent. One made with the keyboard has no position.
+		if (evt.type === "click" && (evt as MouseEvent).detail > 0) {
+			menu.showAtMouseEvent(evt as MouseEvent);
 			return;
 		}
 		// Keyboard: anchor under the icon itself.
 		const box = button.getBoundingClientRect();
-		menu.showAtPosition({ x: box.left, y: box.bottom });
+		menu.showAtPosition({ x: box.left, y: box.bottom }, button.doc);
 	};
 
 	button.addEventListener("click", open);
 	button.addEventListener("keydown", (evt) => {
-		if (evt.key === "Enter" || evt.key === " ") open(evt);
+		if (evt.key !== "Enter" && evt.key !== " ") return;
+		// Or the button's own click would follow and open the menu a second time.
+		evt.preventDefault();
+		open(evt);
 	});
 }
 

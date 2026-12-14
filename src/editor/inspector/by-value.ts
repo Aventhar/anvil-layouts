@@ -58,7 +58,7 @@ function renderRule(
 				});
 			// The first box is where typing starts, so a new rule can be filled in at once.
 			if (index === (block.byValue?.length ?? 0) - 1 && rule.is === "") {
-				window.setTimeout(() => t.inputEl.focus(), 0);
+				t.inputEl.win.setTimeout(() => t.inputEl.focus(), 0);
 			}
 		})
 		.addExtraButton((b) => b.setIcon("trash-2").setTooltip("Remove this rule").onClick(remove));

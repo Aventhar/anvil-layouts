@@ -86,6 +86,11 @@ export interface ItemList {
 	/** First line after `blocks:`, and one past the list's last line. */
 	at: number;
 	end: number;
+	/**
+	 * Where the entries start. Lines between `blocks:` and the first entry, such as a
+	 * comment, belong to no entry; rewriting from here leaves them where they are.
+	 */
+	itemsAt: number;
 	/** The indent entries are written at. */
 	indent: string;
 	items: Item[];
@@ -138,20 +143,21 @@ export function readItems(lines: string[], fence: Fence): ItemList | null {
 		}
 		const at = blocksAt + 1;
 		if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-			return { at, end: at, indent, items: [], header: lines[blocksAt], unreadable: true };
+			return { at, end: at, itemsAt: at, indent, items: [], header: lines[blocksAt], unreadable: true };
 		}
 		const items = Object.entries(noteBlocks(parsed) ?? {}).map(([key, text]) => ({
 			key,
 			annotation: false,
 			lines: entryLines(key, text, indent),
 		}));
-		return { at, end: at, indent, items, header };
+		return { at, end: at, itemsAt: at, indent, items, header };
 	}
 
 	const parentIndent = indentOf(lines[blocksAt]);
 	const items: Item[] = [];
 	let entryIndent = -1;
 	let end = fence.end;
+	let itemsAt = -1;
 
 	for (let i = blocksAt + 1; i < fence.end; i++) {
 		const line = lines[i];
@@ -173,11 +179,13 @@ export function readItems(lines: string[], fence: Fence): ItemList | null {
 			// and only the empty value plus the comment tells them apart.
 			const annotated = ANNOTATION.exec(line.trim());
 			if (annotated) {
+				if (itemsAt === -1) itemsAt = i;
 				items.push({ key: unquote(annotated[1].trim()), annotation: true, lines: [line] });
 				continue;
 			}
 			const entry = ENTRY_KEY.exec(line);
 			if (entry) {
+				if (itemsAt === -1) itemsAt = i;
 				items.push({ key: unquote(entry[2]), annotation: false, lines: [line] });
 				continue;
 			}
@@ -187,7 +195,14 @@ export function readItems(lines: string[], fence: Fence): ItemList | null {
 	}
 
 	const indent = " ".repeat(entryIndent === -1 ? parentIndent + 2 : entryIndent);
-	return { at: blocksAt + 1, end, indent, items, header: lines[blocksAt] };
+	return {
+		at: blocksAt + 1,
+		end,
+		itemsAt: itemsAt === -1 ? end : itemsAt,
+		indent,
+		items,
+		header: lines[blocksAt],
+	};
 }
 
 /** Trailing blanks would drift into the middle once items move. */
@@ -291,7 +306,7 @@ export function syncBlockList(
 		);
 		// A mapping written on the blocks: line itself gives way to one entry a line.
 		lines[found.at - 1] = found.header;
-		lines.splice(found.at, found.end - found.at, ...flat);
+		lines.splice(found.itemsAt, found.end - found.itemsAt, ...flat);
 		count++;
 	}
 
