@@ -55,7 +55,12 @@ from the note's own section.</td>
 
 ## Installing
 
-Requires Obsidian 1.5.0 or newer. Works on desktop and mobile.
+Requires Obsidian 1.5.0 or newer.
+
+> **Mobile support is still in the works.** Forge-Layouts installs on phones and
+> tablets, and layouts draw there, but it has been tested on desktop only so far.
+> The editor, font import and installing the samples may not work well on a small
+> screen yet. Please report anything that goes wrong on mobile.
 
 ### Community plugins
 
