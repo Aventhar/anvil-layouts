@@ -1,0 +1,581 @@
+{
+  "formatVersion": 1,
+  "primary": "encyclopedia-article",
+  "templates": {
+    "encyclopedia-article": {
+      "id": "encyclopedia-article",
+      "name": "Encyclopedia Article",
+      "schemaVersion": 1,
+      "description": "An encyclopedia page: the article on the left, a fact box on the right, categories along the bottom.",
+      "styles": {
+        "link-color": "#3366cc",
+        "link-color-hover": "#447ff5",
+        "link-external-color": "#3366cc",
+        "link-external-color-hover": "#447ff5",
+        "link-unresolved-color": "#d73333",
+        "link-unresolved-opacity": "1",
+        "link-unresolved-decoration-color": "transparent",
+        "h2-font": "'Linux Libertine', 'Georgia', 'Times', serif",
+        "h2-weight": "400",
+        "h2-size": "1.6em",
+        "h2-color": "#000000",
+        "h3-size": "1.15em",
+        "h3-weight": "700",
+        "h3-color": "#000000",
+        "bold-color": "#202122",
+        "italic-color": "#202122",
+        "list-marker-color": "#54595d",
+        "link-decoration": "none",
+        "link-decoration-hover": "underline",
+        "link-external-decoration": "none",
+        "link-external-decoration-hover": "underline"
+      },
+      "root": {
+        "id": "root",
+        "type": "container",
+        "layout": {
+          "mode": "grid",
+          "columns": [
+            "minmax(0, 1fr)",
+            "280px"
+          ],
+          "rows": [
+            "auto",
+            "auto",
+            "auto",
+            "1fr",
+            "auto"
+          ],
+          "gap": "0 28px",
+          "align": "start"
+        },
+        "style": {
+          "pageAlign": "center",
+          "maxWidth": "960px",
+          "background": "#ffffff",
+          "color": "#202122",
+          "fontFamily": "-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif",
+          "fontSize": "15px",
+          "lineHeight": "1.6",
+          "padding": "18px 24px 20px 24px",
+          "border": "1px solid #a7d7f9"
+        },
+        "children": [
+          {
+            "id": "title_bar",
+            "type": "container",
+            "layout": {
+              "mode": "stack"
+            },
+            "placement": {
+              "col": "1 / -1",
+              "row": "1"
+            },
+            "style": {
+              "padding": "0 0 10px 0"
+            },
+            "children": [
+              {
+                "id": "title",
+                "type": "heading",
+                "level": 1,
+                "content": {
+                  "source": "property",
+                  "property": "title",
+                  "fallback": "literal",
+                  "value": "Untitled article"
+                },
+                "style": {
+                  "fontFamily": "'Linux Libertine', 'Georgia', 'Times', serif",
+                  "fontSize": "30px",
+                  "fontWeight": "400",
+                  "color": "#000000",
+                  "lineHeight": "1.3",
+                  "border": "1px solid #a2a9b1",
+                  "borderSides": "bottom",
+                  "padding": "0 0 2px 0"
+                }
+              },
+              {
+                "id": "description",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "description"
+                },
+                "style": {
+                  "fontSize": "13px",
+                  "color": "#54595d",
+                  "padding": "4px 0 0 0"
+                }
+              }
+            ]
+          },
+          {
+            "id": "hatnote",
+            "type": "markdown",
+            "hideWhenEmpty": true,
+            "placement": {
+              "col": "1 / -1",
+              "row": "2"
+            },
+            "content": {
+              "source": "literal",
+              "placeholder": "This article is about… For other uses, see…"
+            },
+            "style": {
+              "fontStyle": "italic",
+              "fontSize": "14px",
+              "padding": "0 0 8px 1.6em"
+            }
+          },
+          {
+            "id": "lead",
+            "type": "markdown",
+            "placement": {
+              "col": "1",
+              "row": "3"
+            },
+            "content": {
+              "source": "literal",
+              "placeholder": "The opening paragraphs: what the subject is, in brief."
+            }
+          },
+          {
+            "id": "infobox",
+            "type": "container",
+            "layout": {
+              "mode": "stack"
+            },
+            "placement": {
+              "col": "2",
+              "row": "3 / 5"
+            },
+            "style": {
+              "background": "#f8f9fa",
+              "border": "1px solid #a2a9b1",
+              "padding": "4px",
+              "fontSize": "13px",
+              "lineHeight": "1.5",
+              "margin": "4px 0 16px 0",
+              "printBreak": "keep"
+            },
+            "children": [
+              {
+                "id": "infobox_title",
+                "type": "markdown",
+                "content": {
+                  "source": "property",
+                  "property": "title",
+                  "fallback": "literal",
+                  "value": "Untitled"
+                },
+                "style": {
+                  "fontSize": "17px",
+                  "fontWeight": "700",
+                  "textAlign": "center",
+                  "padding": "4px",
+                  "lineHeight": "1.3"
+                }
+              },
+              {
+                "id": "image",
+                "type": "image",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "image",
+                  "alt": "Picture of the subject"
+                },
+                "style": {
+                  "imageWidth": "100%",
+                  "padding": "4px 4px 0 4px"
+                }
+              },
+              {
+                "id": "image_caption",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "image_caption"
+                },
+                "style": {
+                  "fontSize": "12px",
+                  "color": "#54595d",
+                  "textAlign": "center",
+                  "padding": "2px 4px 4px 4px"
+                }
+              },
+              {
+                "id": "carries",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "carries",
+                  "label": "**Carries**"
+                },
+                "style": {
+                  "labelPosition": "beside",
+                  "padding": "2px 4px"
+                }
+              },
+              {
+                "id": "crosses",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "crosses",
+                  "label": "**Crosses**"
+                },
+                "style": {
+                  "labelPosition": "beside",
+                  "padding": "2px 4px"
+                }
+              },
+              {
+                "id": "locale",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "locale",
+                  "label": "**Locale**"
+                },
+                "style": {
+                  "labelPosition": "beside",
+                  "padding": "2px 4px"
+                }
+              },
+              {
+                "id": "maintained_by",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "maintained_by",
+                  "label": "**Maintained by**"
+                },
+                "style": {
+                  "labelPosition": "beside",
+                  "padding": "2px 4px"
+                }
+              },
+              {
+                "id": "band_characteristics",
+                "type": "markdown",
+                "content": {
+                  "source": "literal",
+                  "value": "**Characteristics**"
+                },
+                "style": {
+                  "background": "#eaecf0",
+                  "textAlign": "center",
+                  "padding": "2px 4px",
+                  "margin": "6px 0 2px 0"
+                }
+              },
+              {
+                "id": "design",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "design",
+                  "label": "**Design**"
+                },
+                "style": {
+                  "labelPosition": "beside",
+                  "padding": "2px 4px"
+                }
+              },
+              {
+                "id": "total_length",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "total_length",
+                  "label": "**Total length**"
+                },
+                "style": {
+                  "labelPosition": "beside",
+                  "padding": "2px 4px"
+                }
+              },
+              {
+                "id": "width",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "width",
+                  "label": "**Width**"
+                },
+                "style": {
+                  "labelPosition": "beside",
+                  "padding": "2px 4px"
+                }
+              },
+              {
+                "id": "height",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "height",
+                  "label": "**Height**"
+                },
+                "style": {
+                  "labelPosition": "beside",
+                  "padding": "2px 4px"
+                }
+              },
+              {
+                "id": "longest_span",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "longest_span",
+                  "label": "**Longest span**"
+                },
+                "style": {
+                  "labelPosition": "beside",
+                  "padding": "2px 4px"
+                }
+              },
+              {
+                "id": "clearance",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "clearance",
+                  "label": "**Clearance below**"
+                },
+                "style": {
+                  "labelPosition": "beside",
+                  "padding": "2px 4px"
+                }
+              },
+              {
+                "id": "band_history",
+                "type": "markdown",
+                "content": {
+                  "source": "literal",
+                  "value": "**History**"
+                },
+                "style": {
+                  "background": "#eaecf0",
+                  "textAlign": "center",
+                  "padding": "2px 4px",
+                  "margin": "6px 0 2px 0"
+                }
+              },
+              {
+                "id": "engineering",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "engineering",
+                  "label": "**Engineering design by**"
+                },
+                "style": {
+                  "labelPosition": "beside",
+                  "padding": "2px 4px"
+                }
+              },
+              {
+                "id": "architect",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "architect",
+                  "label": "**Architect**"
+                },
+                "style": {
+                  "labelPosition": "beside",
+                  "padding": "2px 4px"
+                }
+              },
+              {
+                "id": "construction_start",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "construction_start",
+                  "label": "**Construction start**"
+                },
+                "style": {
+                  "labelPosition": "beside",
+                  "padding": "2px 4px"
+                }
+              },
+              {
+                "id": "opened",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "opened",
+                  "label": "**Opened**"
+                },
+                "style": {
+                  "labelPosition": "beside",
+                  "padding": "2px 4px"
+                }
+              },
+              {
+                "id": "band_statistics",
+                "type": "markdown",
+                "content": {
+                  "source": "literal",
+                  "value": "**Statistics**"
+                },
+                "style": {
+                  "background": "#eaecf0",
+                  "textAlign": "center",
+                  "padding": "2px 4px",
+                  "margin": "6px 0 2px 0"
+                }
+              },
+              {
+                "id": "daily_traffic",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "daily_traffic",
+                  "label": "**Daily traffic**"
+                },
+                "style": {
+                  "labelPosition": "beside",
+                  "padding": "2px 4px"
+                }
+              },
+              {
+                "id": "toll",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "toll",
+                  "label": "**Toll**"
+                },
+                "style": {
+                  "labelPosition": "beside",
+                  "padding": "2px 4px"
+                }
+              }
+            ]
+          },
+          {
+            "id": "article",
+            "type": "container",
+            "layout": {
+              "mode": "stack"
+            },
+            "placement": {
+              "col": "1",
+              "row": "4"
+            },
+            "style": {
+              "printBreak": "split"
+            },
+            "children": [
+              {
+                "id": "body",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "literal",
+                  "placeholder": "The rest of the article, with ## headings for its sections."
+                }
+              },
+              {
+                "id": "see_also",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "see_also",
+                  "label": "## See also"
+                }
+              },
+              {
+                "id": "references",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "references",
+                  "label": "## References"
+                },
+                "style": {
+                  "fontSize": "13px"
+                }
+              }
+            ]
+          },
+          {
+            "id": "categories",
+            "type": "container",
+            "layout": {
+              "mode": "row",
+              "gap": "0",
+              "align": "baseline"
+            },
+            "hideWhenEmpty": true,
+            "placement": {
+              "col": "1 / -1",
+              "row": "5"
+            },
+            "style": {
+              "background": "#f8f9fa",
+              "border": "1px solid #a2a9b1",
+              "padding": "4px 8px",
+              "margin": "20px 0 0 0",
+              "fontSize": "13px"
+            },
+            "children": [
+              {
+                "id": "categories_label",
+                "type": "markdown",
+                "content": {
+                  "source": "literal",
+                  "value": "Categories:"
+                },
+                "style": {
+                  "padding": "0 8px 0 0"
+                }
+              },
+              {
+                "id": "category",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "content": {
+                  "source": "property",
+                  "property": "categories",
+                  "eachItem": true
+                },
+                "style": {
+                  "color": "#3366cc",
+                  "padding": "0 8px",
+                  "border": "1px solid #a2a9b1",
+                  "borderSides": "left"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -30,6 +30,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # The sample layouts the plugin installs from Settings, fetched from this release.
+      - run: npm run samples
 
       - name: Check the tag matches the manifest
         run: |
@@ -49,4 +51,4 @@ jobs:
             --draft \
             --title "$GITHUB_REF_NAME" \
             --notes-file notes.md \
-            main.js manifest.json styles.css
+            main.js manifest.json styles.css forge-layouts-examples.zip

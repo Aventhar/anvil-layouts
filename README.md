@@ -92,8 +92,9 @@ Those three files are the whole plugin. Nothing else needs to be copied.
 
 A fresh install has no layouts. **New** offers starters to adapt — Card, Article,
 Profile, Stat Block, Gallery and Pull Quote, each drawn live in the picker — or a blank
-layout. For finished worked examples, see [examples/](examples/) — three layouts and
-the notes that use them, as a folder to drop into your vault.
+layout. For finished worked examples, go to Settings → Forge-Layouts → **Sample
+layouts** → **Install…**: four layouts and a note using each, put in a folder you
+choose. [examples/](examples/) says what each one shows.
 
 To make your first layout by hand:
 
@@ -797,6 +798,10 @@ separately, so "my setup" and "this design" travel independently.
   that way until you open it again. Other notes are left as they are.
 - **New layout**, export selected layouts, import layouts, and a row per layout with
   **Edit**, **Export** and **Delete**.
+- *Sample layouts* — **Install…** downloads the worked examples from GitHub and puts
+  them in a folder you choose: four layouts, a note using each, and their pictures.
+  A file already in that folder by the same name is kept, and a layout you have
+  changed is kept beside the sample rather than replaced.
 
 **Saved styles** — a row per saved style, with how many blocks use it, rename in
 place, and **Delete**.
@@ -828,9 +833,13 @@ it. The common causes:
 
 ## What it touches
 
-Forge-Layouts makes no network requests of any kind, and writes nothing outside your
-vault. The only thing it reads from outside is a file you pick yourself, with
-**Choose files…** or **Choose file…**. It has no telemetry and no remote code.
+Forge-Layouts makes one network request, and only when you ask for it: **Install…**
+under *Sample layouts* downloads `forge-layouts-examples.zip` from this repository's
+GitHub release for the version you have (about 1 MB). It sends nothing about you or
+your vault, and what arrives is notes, pictures and layouts — data, not code. Nothing
+else goes over the network, and it writes nothing outside your vault. The only other
+thing it reads from outside is a file you pick yourself, with **Choose files…** or
+**Choose file…**. It has no telemetry and no remote code.
 
 It writes to notes in exactly one situation: when you save a layout and accept the
 offered note updates. Those writes go through Obsidian's own locked read-modify-write,
@@ -838,7 +847,8 @@ so an edit you make while the dialog is open is not overwritten.
 
 It creates files in one folder, `Forge-Layouts/` unless you change it: imported fonts
 in `Fonts/`, pictures that arrive with an import in `Images/`, and exports you save to
-the vault in `Exports/`.
+the vault in `Exports/`. Installing the samples also writes them into the folder you
+choose for them.
 
 An imported layout is **data, not code** — it cannot run anything. It does carry
 markdown that gets rendered and styling applied to its own blocks, so treat a layout
@@ -856,6 +866,7 @@ npm run dev     # watch and rebuild on save
 npm run build   # typecheck + production bundle
 npm run check   # typecheck only
 npm test        # run the tests
+npm run samples # zip examples/ into forge-layouts-examples.zip
 ```
 
 The tests in `test/` cover what runs without Obsidian: reading fonts (with tiny
@@ -871,7 +882,7 @@ Release with `npm version patch|minor|major`, which carries the new number into
 `manifest.json` and `versions.json` and tags the bare version — `0.2.0`, not
 `v0.2.0`, which Obsidian will not match. Pushing the tag (`git push origin 0.2.0`)
 runs the tests, builds, and leaves a draft GitHub release with `main.js`,
-`manifest.json` and `styles.css` attached and the tag's message as its notes;
+`manifest.json`, `styles.css` and `forge-layouts-examples.zip` attached and the tag's message as its notes;
 publish it from GitHub once it reads right.
 
 ## Design

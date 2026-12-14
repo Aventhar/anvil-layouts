@@ -18,6 +18,7 @@ import {
 	debounce,
 	normalizePath,
 	parseYaml,
+	requestUrl,
 	setIcon,
 } from "obsidian";
 import {
@@ -27,6 +28,8 @@ import {
 	LayoutEditorView,
 } from "./src/editor/view";
 import { HELP, HelpKey } from "./src/editor/help";
+import { planSamples, readZip, samplesUrl } from "./src/samples";
+import { SampleReport, SamplesModal } from "./src/samples-modal";
 import {
 	BUNDLE_FORMAT_WITH_FONTS,
 	BUNDLE_FORMAT_WITH_IMAGES,
@@ -1229,6 +1232,63 @@ export default class ForgeLayoutsPlugin extends Plugin implements TemplateLookup
 	}
 
 	/**
+	 * Downloads the sample layouts published with this version and installs them:
+	 * pictures into the chosen folder, then the layouts, then the notes that use
+	 * them. A file already at a path is kept, and the layouts go through the ordinary
+	 * import, so a layout you changed is never overwritten.
+	 */
+	async installSamples(folder: string): Promise<SampleReport> {
+		const url = samplesUrl(this.manifest.version);
+		const response = await requestUrl({ url, throw: false });
+		if (response.status === 404) {
+			throw new Error(`no samples are published for version ${this.manifest.version}.`);
+		}
+		if (response.status >= 400) {
+			throw new Error(`GitHub answered with status ${response.status}.`);
+		}
+		const plan = planSamples(await readZip(response.arrayBuffer), folder);
+
+		const report: SampleReport = {
+			written: 0,
+			kept: [],
+			layoutsAdded: [],
+			layoutsSkipped: [],
+			layoutsRenamed: [],
+			stylesAdded: [],
+			colorsAdded: [],
+		};
+
+		const write = async (entry: { path: string; data: Uint8Array }): Promise<void> => {
+			const path = normalizePath(entry.path);
+			if (this.app.vault.getAbstractFileByPath(path)) {
+				report.kept.push(path);
+				return;
+			}
+			await this.ensureFolder(path.slice(0, path.lastIndexOf("/")));
+			const { data } = entry;
+			await this.app.vault.createBinary(
+				path,
+				data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
+			);
+			report.written++;
+		};
+
+		// Pictures first: a layout carrying a picture that is already at the path it
+		// names keeps pointing there rather than copying it to the Images folder.
+		for (const file of plan.files) await write(file);
+		for (const json of plan.layouts) {
+			const result = await this.importBundle(json);
+			report.layoutsAdded.push(...result.added);
+			report.layoutsSkipped.push(...result.skipped);
+			report.layoutsRenamed.push(...result.renamed);
+			report.stylesAdded.push(...result.stylesAdded);
+			report.colorsAdded.push(...result.colorsAdded);
+		}
+		for (const note of plan.notes) await write(note);
+		return report;
+	}
+
+	/**
 	 * Stores the pictures an export carried, and points the arriving layouts and
 	 * styles at them. Returns how many files were written.
 	 *
@@ -1662,6 +1722,19 @@ class ForgeLayoutsSettingTab extends PluginSettingTab {
 			.addButton((btn) =>
 				btn.setButtonText("Import…").onClick(() => {
 					new ImportModal(this.app, this.plugin, () => this.display()).open();
+				})
+			);
+
+		new Setting(containerEl)
+			.setName("Sample layouts")
+			.setDesc(
+				"Four finished layouts with a note using each: a recipe card, a Pathfinder " +
+					"statblock, a magazine feature and an encyclopedia article. Downloaded " +
+					"from GitHub into a folder you choose."
+			)
+			.addButton((btn) =>
+				btn.setButtonText("Install…").onClick(() => {
+					new SamplesModal(this.app, this.plugin, () => this.display()).open();
 				})
 			);
 

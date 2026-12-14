@@ -1,0 +1,317 @@
+{
+  "formatVersion": 1,
+  "primary": "recipe-card",
+  "templates": {
+    "recipe-card": {
+      "id": "recipe-card",
+      "name": "Recipe Card",
+      "schemaVersion": 1,
+      "description": "A recipe: hero, meta marks, ingredients beside the method.",
+      "root": {
+        "id": "root",
+        "type": "container",
+        "style": {
+          "pageAlign": "center"
+        },
+        "layout": {
+          "mode": "grid",
+          "columns": [
+            "1fr"
+          ],
+          "gap": "18px"
+        },
+        "children": [
+          {
+            "id": "hero",
+            "type": "container",
+            "layout": {
+              "mode": "grid",
+              "columns": [
+                "minmax(0, 1fr)",
+                "minmax(0, 1fr)"
+              ],
+              "gap": "22px",
+              "align": "center"
+            },
+            "style": {
+              "padding": "6px 0 2px 0"
+            },
+            "children": [
+              {
+                "id": "photo",
+                "type": "image",
+                "style": {
+                  "imageWidth": "100%",
+                  "imageHeight": "260px",
+                  "imageFit": "cover",
+                  "imagePosition": "center",
+                  "borderRadius": "12px"
+                },
+                "content": {
+                  "source": "literal",
+                  "value": "Forge-Layouts Examples/Attachments/photos/burger.jpg",
+                  "alt": "A cheeseburger, cheese folded over the patty"
+                }
+              },
+              {
+                "id": "headline_stack",
+                "type": "container",
+                "layout": {
+                  "mode": "stack"
+                },
+                "children": [
+                  {
+                    "id": "title",
+                    "type": "heading",
+                    "level": 1,
+                    "style": {
+                      "fontSize": "44px",
+                      "color": "var(--text-normal)",
+                      "textAlign": "left"
+                    },
+                    "content": {
+                      "source": "property",
+                      "property": "title",
+                      "fallback": "literal",
+                      "value": "Untitled Recipe"
+                    }
+                  },
+                  {
+                    "id": "tagline",
+                    "type": "markdown",
+                    "hideWhenEmpty": true,
+                    "style": {
+                      "textAlign": "left",
+                      "fontSize": "18px",
+                      "color": "var(--text-muted)",
+                      "padding": "10px 0 0 0"
+                    },
+                    "content": {
+                      "source": "property",
+                      "property": "tagline"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "marks",
+            "type": "container",
+            "hideWhenEmpty": true,
+            "layout": {
+              "mode": "row",
+              "gap": "8px",
+              "align": "center",
+              "justify": "center"
+            },
+            "children": [
+              {
+                "id": "mark_time",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "style": {
+                  "backgroundImage": "Forge-Layouts Examples/Attachments/icons/icon-clock.svg",
+                  "backgroundSize": "18px",
+                  "backgroundPosition": "13px center",
+                  "backgroundRepeat": "no-repeat",
+                  "padding": "7px 15px 7px 39px",
+                  "border": "1px solid var(--background-modifier-border)",
+                  "borderRadius": "999px",
+                  "fontSize": "14px"
+                },
+                "content": {
+                  "source": "property",
+                  "property": "time"
+                }
+              },
+              {
+                "id": "mark_serves",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "style": {
+                  "backgroundImage": "Forge-Layouts Examples/Attachments/icons/icon-servings.svg",
+                  "backgroundSize": "18px",
+                  "backgroundPosition": "13px center",
+                  "backgroundRepeat": "no-repeat",
+                  "padding": "7px 15px 7px 39px",
+                  "border": "1px solid var(--background-modifier-border)",
+                  "borderRadius": "999px",
+                  "fontSize": "14px"
+                },
+                "content": {
+                  "source": "property",
+                  "property": "serves"
+                }
+              },
+              {
+                "id": "mark_heat",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "style": {
+                  "backgroundImage": "Forge-Layouts Examples/Attachments/icons/icon-flame.svg",
+                  "backgroundSize": "18px",
+                  "backgroundPosition": "13px center",
+                  "backgroundRepeat": "no-repeat",
+                  "padding": "7px 15px 7px 39px",
+                  "border": "1px solid var(--background-modifier-border)",
+                  "borderRadius": "999px",
+                  "fontSize": "14px"
+                },
+                "content": {
+                  "source": "property",
+                  "property": "heat"
+                }
+              },
+              {
+                "id": "mark_course",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "style": {
+                  "backgroundImage": "Forge-Layouts Examples/Attachments/icons/icon-knife-fork.svg",
+                  "backgroundSize": "18px",
+                  "backgroundPosition": "13px center",
+                  "backgroundRepeat": "no-repeat",
+                  "padding": "7px 15px 7px 39px",
+                  "border": "1px solid var(--background-modifier-border)",
+                  "borderRadius": "999px",
+                  "fontSize": "14px"
+                },
+                "content": {
+                  "source": "property",
+                  "property": "course"
+                }
+              },
+              {
+                "id": "mark_diet",
+                "type": "markdown",
+                "hideWhenEmpty": true,
+                "style": {
+                  "backgroundImage": "Forge-Layouts Examples/Attachments/icons/icon-leaf.svg",
+                  "backgroundSize": "18px",
+                  "backgroundPosition": "13px center",
+                  "backgroundRepeat": "no-repeat",
+                  "padding": "7px 15px 7px 39px",
+                  "border": "1px solid var(--background-modifier-border)",
+                  "borderRadius": "999px",
+                  "fontSize": "14px"
+                },
+                "content": {
+                  "source": "property",
+                  "property": "diet"
+                }
+              }
+            ]
+          },
+          {
+            "id": "body",
+            "type": "container",
+            "layout": {
+              "mode": "grid",
+              "columns": [
+                "minmax(230px, 1fr)",
+                "minmax(0, 2fr)"
+              ],
+              "gap": "20px",
+              "align": "start"
+            },
+            "children": [
+              {
+                "id": "shopping",
+                "type": "container",
+                "layout": {
+                  "mode": "stack"
+                },
+                "style": {
+                  "padding": "16px 18px 18px 18px",
+                  "borderRadius": "12px",
+                  "background": "var(--background-secondary)",
+                  "border": "1px solid var(--background-modifier-border)"
+                },
+                "children": [
+                  {
+                    "id": "ing_icon",
+                    "type": "image",
+                    "style": {
+                      "imageWidth": "22px",
+                      "imageAlign": "left",
+                      "imageRecolor": "var(--text-accent)",
+                      "padding": "0 0 6px 0"
+                    },
+                    "content": {
+                      "source": "literal",
+                      "value": "Forge-Layouts Examples/Attachments/icons/icon-leaf.svg",
+                      "alt": "Ingredients"
+                    }
+                  },
+                  {
+                    "id": "ingredients",
+                    "type": "markdown",
+                    "style": {
+                      "fontSize": "15px"
+                    },
+                    "content": {
+                      "source": "property",
+                      "property": "ingredients",
+                      "label": "**Ingredients**",
+                      "fallback": "literal",
+                      "value": "_Add an `ingredients` list to this note._"
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "method",
+                "type": "markdown",
+                "style": {
+                  "padding": "2px",
+                  "fontSize": "16px"
+                },
+                "content": {
+                  "source": "literal",
+                  "label": "**Method**",
+                  "placeholder": "Write the method under method: in the note."
+                }
+              }
+            ]
+          },
+          {
+            "id": "tip",
+            "type": "markdown",
+            "hideWhenEmpty": true,
+            "style": {
+              "padding": "14px 16px",
+              "borderRadius": "12px",
+              "border": "1px solid var(--text-accent)",
+              "fontSize": "15px",
+              "labelColor": "var(--text-accent)"
+            },
+            "content": {
+              "source": "literal",
+              "label": "**Tip** "
+            }
+          },
+          {
+            "id": "rule",
+            "type": "divider"
+          },
+          {
+            "id": "source",
+            "type": "markdown",
+            "hideWhenEmpty": true,
+            "style": {
+              "fontSize": "13px",
+              "color": "var(--text-faint)",
+              "textAlign": "right"
+            },
+            "content": {
+              "source": "property",
+              "property": "source",
+              "label": "Source: "
+            }
+          }
+        ]
+      }
+    }
+  }
+}

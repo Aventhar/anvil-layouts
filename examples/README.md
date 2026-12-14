@@ -1,19 +1,22 @@
 # Examples
 
-`forge-layouts-examples.zip` contains a folder of worked examples — four layouts,
-five notes, and the images they use.
+`Forge-Layouts Examples/` holds the worked examples — four layouts, five notes, and the
+images they use.
 
 ## Installing them
 
-1. Extract the zip at the **root of your vault**. It creates one folder,
-   `Forge-Layouts Examples/`, and touches nothing else.
-2. In Obsidian: Settings → Forge-Layouts → Layouts → **Import…**
-3. Paste the contents of each file in `Forge-Layouts Examples/Layout Imports/`.
-4. Open any of the notes. The PF2e layout also brings two saved styles and three
-   colors with it, added under Settings → Forge-Layouts.
+In Obsidian: Settings → Forge-Layouts → Sample layouts → **Install…**, and choose a
+folder. The plugin downloads these files from the GitHub release for your version,
+points every picture path at the folder you chose, imports the four layouts and adds
+the notes. Files already in that folder by the same name are kept.
 
-Extract at the vault root, not inside another folder: the layouts refer to their
-images by vault path, so moving the folder means editing those references.
+To install by hand instead, download `forge-layouts-examples.zip` from the release,
+extract it at the **root of your vault** — the layouts refer to their images by vault
+path, so another place means editing those references — then import each file in
+`Forge-Layouts Examples/Layout Imports/` with Settings → Forge-Layouts → **Import…**.
+
+The PF2e layout also brings two saved styles and three colors with it, added under
+Settings → Forge-Layouts.
 
 ## What is in it
 
@@ -24,8 +27,8 @@ images by vault path, so moving the folder means editing those references.
 | Moon Phases | Magazine Feature | Two-column text flow, figures with captions, a block bound to a note section |
 | Golden Gate Bridge | Encyclopedia Article | An encyclopedia page: the article typed in the note and editable in place, a fact box from properties with labels beside their values (rows a note lacks disappear), red links to notes that don't exist yet, categories from a list, one column on a phone |
 
-`Kitchen Notes` is an ordinary note with no layout, linked from the recipe — Layout
-Forge notes and normal notes sit side by side.
+`Kitchen Notes` is an ordinary note with no layout, linked from the recipe — Forge-Layouts
+notes and normal notes sit side by side.
 
 ## Credits
 

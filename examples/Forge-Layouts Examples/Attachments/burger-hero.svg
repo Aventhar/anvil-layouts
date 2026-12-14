@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6c76a"/>
+      <stop offset="1" stop-color="#e9954a"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="300" fill="url(#sky)"/>
+  <ellipse cx="240" cy="252" rx="150" ry="16" fill="#00000018"/>
+
+  <!-- bottom bun -->
+  <path d="M120 214h240a0 0 0 0 1 0 0v6c0 16-14 26-34 26H154c-20 0-34-10-34-26v-6z" fill="#c9812f"/>
+  <rect x="120" y="204" width="240" height="14" rx="7" fill="#e0a253"/>
+
+  <!-- patty -->
+  <path d="M116 178h248c6 0 10 5 10 11s-4 12-10 12H116c-6 0-10-6-10-12s4-11 10-11z" fill="#6b3d22"/>
+  <path d="M150 184c8-3 14 3 22 0M232 186c9-4 15 2 24-1M300 183c7-2 12 3 19 1"
+        stroke="#4d2a16" stroke-width="4" stroke-linecap="round" fill="none"/>
+
+  <!-- cheese, with drips -->
+  <path d="M112 166h256l-14 16H126z" fill="#f2b33d"/>
+  <path d="M150 180c0 12-3 18-9 18s-9-6-9-16zM250 180c0 14-3 20-9 20s-9-7-9-17zM334 179c0 11-3 17-9 17s-9-6-9-15z"
+        fill="#f2b33d"/>
+
+  <!-- tomato -->
+  <circle cx="150" cy="160" r="20" fill="#d8452f"/>
+  <circle cx="240" cy="160" r="20" fill="#d8452f"/>
+  <circle cx="330" cy="160" r="20" fill="#d8452f"/>
+  <circle cx="150" cy="160" r="11" fill="#e8654c"/>
+  <circle cx="240" cy="160" r="11" fill="#e8654c"/>
+  <circle cx="330" cy="160" r="11" fill="#e8654c"/>
+
+  <!-- lettuce -->
+  <path d="M108 148c14-14 26 4 40-6s24 8 38-4 26 10 40-2 26 8 40-4 26 10 40-2 24 8 38-4
+           c10 8 14 16 12 22H110c-6-2-8-8-2-16z" fill="#5fa03c"/>
+
+  <!-- top bun -->
+  <path d="M118 146c0-46 36-74 122-74s122 28 122 74z" fill="#e6a84f"/>
+  <path d="M118 146c0-46 36-74 122-74s122 28 122 74z" fill="#00000010"/>
+  <path d="M124 142c2-42 36-66 116-66s114 24 116 66z" fill="#eeb75f"/>
+  <g fill="#fdf0d0">
+    <ellipse cx="186" cy="104" rx="7" ry="4" transform="rotate(-18 186 104)"/>
+    <ellipse cx="240" cy="94" rx="7" ry="4"/>
+    <ellipse cx="294" cy="104" rx="7" ry="4" transform="rotate(18 294 104)"/>
+    <ellipse cx="160" cy="126" rx="7" ry="4" transform="rotate(-28 160 126)"/>
+    <ellipse cx="320" cy="126" rx="7" ry="4" transform="rotate(28 320 126)"/>
+    <ellipse cx="213" cy="122" rx="7" ry="4" transform="rotate(-8 213 122)"/>
+    <ellipse cx="267" cy="122" rx="7" ry="4" transform="rotate(8 267 122)"/>
+  </g>
+</svg>
