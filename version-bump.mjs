@@ -8,7 +8,7 @@
  *
  * minAppVersion is deliberately NOT touched here. It is a promise that the plugin
  * works on that version, which only testing can establish; edit it by hand when that
- * changes, and this will record it against the release that first required it.
+ * changes. Each release is recorded in versions.json with the minimum it needs.
  */
 
 import { readFileSync, writeFileSync } from "fs";
@@ -28,16 +28,15 @@ const { minAppVersion } = manifest;
 manifest.version = version;
 writeFileSync("manifest.json", JSON.stringify(manifest, null, "\t") + "\n");
 
-// Only the releases where the floor moved are worth a row: Obsidian reads this to
-// find the newest release a given client can run, and a run of releases sharing a
-// floor answers that question identically.
+// Every release gets a row. When someone's Obsidian is older than the current
+// minAppVersion, Obsidian offers them the newest version listed here that their app
+// can run, so a release left out is a release they can never be offered.
 const versions = JSON.parse(readFileSync("versions.json", "utf8"));
 const previous = Object.values(versions).pop();
-
-if (previous !== minAppVersion) {
-	versions[version] = minAppVersion;
-	writeFileSync("versions.json", JSON.stringify(versions, null, "\t") + "\n");
-	console.log(`version-bump: ${version} — minimum Obsidian is now ${minAppVersion}`);
-} else {
-	console.log(`version-bump: ${version} — minimum Obsidian unchanged (${minAppVersion})`);
-}
+versions[version] = minAppVersion;
+writeFileSync("versions.json", JSON.stringify(versions, null, "\t") + "\n");
+console.log(
+	previous === minAppVersion
+		? `version-bump: ${version} — minimum Obsidian unchanged (${minAppVersion})`
+		: `version-bump: ${version} — minimum Obsidian is now ${minAppVersion}`
+);
