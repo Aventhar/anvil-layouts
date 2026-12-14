@@ -892,8 +892,9 @@ the rules Obsidian's community plugin review applies. Its `no-unsupported-api` r
 also fails on any Obsidian API newer than `minAppVersion` in `manifest.json`, so the
 version promised there is checked, not just hoped for. It then runs `npm run lint:css`,
 the review's check of `styles.css` for browser features Obsidian only partly supports.
-A flagged feature that does work in Obsidian is allowed by a comment on the line above,
-which says why; see `stylelint.config.mjs`. Both should report nothing.
+Like the review, it ignores stylelint-disable comments, so a flagged feature is written
+another way. The one exception, drop caps' `initial-letter`, is listed in
+`stylelint.config.mjs`, and the review still reports it. Both should report nothing.
 
 Clone into `<vault>/.obsidian/plugins/anvil-layouts/`. A fresh clone has no `main.js`
 until you build. Pair with [Hot Reload](https://github.com/pjeby/hot-reload) and add

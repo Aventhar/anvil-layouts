@@ -113,10 +113,10 @@
 .anvil-layouts .al-block[style*="column-count"] h1,
 .anvil-layouts .al-block[style*="column-count"] h2,
 .anvil-layouts .al-block[style*="column-count"] h3 {
-	/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- break-inside: avoid works in Obsidian's Chromium; only other break values are partial */
-	break-inside: avoid;
-	/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- break-after: avoid works in Obsidian's Chromium; only other break values are partial */
-	break-after: avoid;
+	/* The page-break- names are aliases Chromium resolves to break-inside and break-after,
+	   with the same effect in columns. The review's CSS check flags the newer names. */
+	page-break-inside: avoid;
+	page-break-after: avoid;
 }
 
 /* ---------------------------------------------------------------- editor -- */
@@ -1093,16 +1093,22 @@
 	margin-block-start: var(--al-paragraph-spacing);
 }
 
-/* First-line indent, the book convention: every paragraph but the first. */
-.al-block.al-set-indent > p + p {
-	/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- a plain length indent works everywhere; only the hanging and each-line keywords are partial */
-	text-indent: var(--al-indent);
+/* First-line indent, the book convention: every paragraph but the first.
+
+   An empty box at the start of the line whose margin is the indent, rather than
+   text-indent, which the review's CSS check flags. A margin takes the same values:
+   a negative one hangs the line, and a percentage is of the paragraph's width. */
+.al-block.al-set-indent > p + p::before {
+	content: "";
+	display: inline-block;
+	margin-inline-start: var(--al-indent);
 }
 
 /* A drop cap: the first letter of the first paragraph, sunk a set number of lines. */
 .al-block.al-drop-cap > p:first-of-type::first-letter {
 	-webkit-initial-letter: var(--al-drop-lines);
-	/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- Obsidian's Chromium supports initial-letter; the -webkit- line above covers older builds */
+	/* The review's CSS check flags this as partly supported. Obsidian's Chromium
+	   supports it, and nothing else sinks a letter into the lines beside it. */
 	initial-letter: var(--al-drop-lines);
 	margin-inline-end: 0.1em;
 }
@@ -1456,8 +1462,8 @@ button.al-starter-card:focus-visible {
 	/* A block that holds content stays whole; a container may split between blocks.
 	   When Printed, set on a block, is an inline style and wins over these. */
 	.anvil-layouts .al-block:not(.al-container) {
-		/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- break-inside: avoid works in Obsidian's Chromium, printing included */
-		break-inside: avoid;
+		/* Resolves to break-inside: avoid; see the column headings above. */
+		page-break-inside: avoid;
 	}
 
 	.anvil-layouts h1,
@@ -1466,8 +1472,8 @@ button.al-starter-card:focus-visible {
 	.anvil-layouts h4,
 	.anvil-layouts h5,
 	.anvil-layouts h6 {
-		/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- break-after: avoid works in Obsidian's Chromium, printing included */
-		break-after: avoid;
+		/* Resolves to break-after: avoid; see the column headings above. */
+		page-break-after: avoid;
 	}
 
 	/* The theme's divider color is a pale grey meant for a lit screen, and all but

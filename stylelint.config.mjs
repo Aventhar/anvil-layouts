@@ -3,14 +3,21 @@
  * `npm run lint` includes it, so the release workflow does too.
  *
  * The review judges features against the Chromium of an older Obsidian (1.11.4
- * when last checked), so this targets a Chromium from around then. A flagged
- * feature that does work in Obsidian can be allowed on the line above it:
+ * when last checked), so this targets a Chromium from around then. The review
+ * ignores stylelint-disable comments, so this does too: a flagged feature has to
+ * be written another way, or listed under `ignore` below.
  *
- *   /* stylelint-disable-next-line plugin/no-unsupported-browser-features -- why *\/
+ * Listed under `ignore`, and so still reported by the review:
+ * - css-initial-letter, for drop caps. Obsidian's Chromium supports it, and there
+ *   is no other way to sink a letter into the lines beside it.
  */
 export default {
+	ignoreDisables: true,
 	plugins: ["stylelint-no-unsupported-browser-features"],
 	rules: {
-		"plugin/no-unsupported-browser-features": [true, { browsers: ["Chrome 130"] }],
+		"plugin/no-unsupported-browser-features": [
+			true,
+			{ browsers: ["Chrome 130"], ignore: ["css-initial-letter"] },
+		],
 	},
 };
