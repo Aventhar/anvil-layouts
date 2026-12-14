@@ -96,10 +96,18 @@ function renderFaceFields(
 		const previewName = `anvil-layouts-preview-${previews.length}`;
 		const fonts = container.doc.fonts;
 		const Face = (container.win as unknown as { FontFace?: typeof FontFace }).FontFace ?? FontFace;
-		const face = new Face(previewName, bytes.slice(0), {
-			weight: info.weight,
-			style: info.style,
-		});
+		let face: FontFace;
+		try {
+			face = new Face(previewName, bytes.slice(0), {
+				weight: info.weight,
+				style: info.style,
+			});
+		} catch {
+			// A weight the browser refuses. The font can still be imported; it just
+			// can't be shown here, and one odd file mustn't close the whole dialog.
+			family.setDesc("This font can't be shown here, but it can still be imported.");
+			return () => undefined;
+		}
 		fonts.add(face);
 		previews.push(face);
 

@@ -1049,7 +1049,7 @@
 }
 
 .al-font-licence.mod-warning,
-.setting-item-description .mod-warning {
+.al-warning {
 	color: var(--text-error);
 }
 

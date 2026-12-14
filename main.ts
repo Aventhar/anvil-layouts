@@ -49,6 +49,7 @@ import {
 	FontEntry,
 	FontInfo,
 	FontLibrary,
+	cleanFamily,
 	describeFace,
 	fromBase64,
 	renameFamilyIn,
@@ -70,6 +71,7 @@ import { FillInModal } from "./src/fill-in-modal";
 import { fillableBlocks } from "./src/fill-in";
 import { attachInlineEditing } from "./src/inline-edit";
 import { PickLayoutModal } from "./src/editor/choose-layout";
+import { isImageFile } from "./src/editor/image-picker";
 import { FontEditModal, chooseFiles, importFontFiles } from "./src/font-import";
 import { blockListPlan } from "./src/reorder";
 import {
@@ -81,7 +83,7 @@ import {
 	paletteDeclarations,
 	refreshFallbacks,
 } from "./src/palette";
-import { FENCE_HINT, layoutIdsIn } from "./src/fences";
+import { FENCE_HINT, layoutIdsIn, relinkLayouts } from "./src/fences";
 import { FoldOutcome, NEEDS_TEXT_FALLBACK, foldSections } from "./src/fold";
 import {
 	CustomPreset,
@@ -106,6 +108,12 @@ import { publishApi } from "./src/kit";
 // Deliberately not shortened to "lf": a two-letter language is far more likely to
 // collide with another plugin's code block, and the loser of that race renders nothing.
 const BLOCK_LANGUAGE = "anvil-layouts";
+
+/**
+ * SHA-256 of the samples zip published with this build, set by esbuild for a
+ * release; empty in a development build, which has no published samples to check.
+ */
+declare const SAMPLES_SHA256: string;
 
 interface AnvilLayoutsData {
 	templates: LayoutTemplate[];
@@ -393,6 +401,8 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	}
 
 	onunload(): void {
+		for (const timer of this.foldTimers) window.clearTimeout(timer);
+		this.foldTimers.clear();
 		this.fonts.clear();
 		for (const doc of this.paletteDocs) this.applyPalette(doc, []);
 	}
@@ -933,8 +943,10 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		this.foldedOpen.set(view.leaf, file.path);
 		if (!FENCE_HINT.test(await this.app.vault.cachedRead(file))) return;
 
-		// The properties are drawn a moment after the note opens.
-		window.setTimeout(() => {
+		// The properties are drawn a moment after the note opens. Cleared on unload, so a
+		// disabled plugin does nothing more.
+		const timer = window.setTimeout(() => {
+			this.foldTimers.delete(timer);
 			if (view.file !== file) return;
 			const reading = view.getMode() === "preview";
 			const shown = view.containerEl.querySelector<HTMLElement>(
@@ -945,7 +957,11 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 			// The header's own click, as a person folds them: the same in either view.
 			shown.querySelector<HTMLElement>(".metadata-properties-heading")?.click();
 		}, 150);
+		this.foldTimers.add(timer);
 	}
+
+	/** Folds waiting for a note's properties to be drawn. */
+	private foldTimers = new Set<number>();
 
 	/** Clicking a block's own text in Live Preview edits it in place. */
 	private addInlineEditing(
@@ -1221,7 +1237,9 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		const file =
 			this.app.metadataCache.getFirstLinkpathDest(value, "") ??
 			this.app.vault.getAbstractFileByPath(normalizePath(value));
-		return file instanceof TFile ? file : null;
+		// Pictures only: a bare name can also find a note, and an export must never
+		// carry a note's text off as though it were a picture.
+		return file instanceof TFile && isImageFile(file) ? file : null;
 	}
 
 	/** The imported fonts that exporting these layouts would carry. */
@@ -1281,8 +1299,21 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		stylesAdded: string[];
 		imagesAdded: number;
 		colorsAdded: string[];
+		/** original id -> the id it was stored under. */
+		renames: Map<string, string>;
+		/** Sites the arriving layouts load pictures from. */
+		remoteHosts: string[];
 	}> {
 		const bundle = parseBundle(json);
+		// Every font and picture is decoded before anything is written, so one that
+		// can't be read stops the import before it has changed anything.
+		for (const item of [...(bundle.fonts ?? []), ...(bundle.images ?? [])]) {
+			try {
+				fromBase64(item.data);
+			} catch {
+				throw new Error("a font or picture in this export is damaged, so nothing was imported.");
+			}
+		}
 		const plan = planImport(this.allTemplates(), bundle);
 		const { added: fontsAdded, kept: fontsKept } = await this.importFonts(bundle.fonts ?? []);
 
@@ -1316,6 +1347,8 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 			added: plan.add.map((t) => t.id),
 			skipped: plan.skipped,
 			renamed: Array.from(plan.renamed.values()),
+			renames: plan.renamed,
+			remoteHosts: remoteHostsIn([...plan.add, ...styles.add]),
 			fontsAdded,
 			fontsKept,
 			stylesAdded: styles.add.map((s) => s.name),
@@ -1338,6 +1371,15 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		}
 		if (response.status >= 400) {
 			throw new Error(`GitHub answered with status ${response.status}.`);
+		}
+		// Checked against the samples this very build was made with, so a file swapped
+		// on the release page after publishing is refused rather than installed.
+		if (SAMPLES_SHA256) {
+			const digest = await crypto.subtle.digest("SHA-256", response.arrayBuffer);
+			const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+			if (hex !== SAMPLES_SHA256) {
+				throw new Error("the samples downloaded don't match the ones published with this version, so nothing was installed.");
+			}
 		}
 		const plan = planSamples(await readZip(response.arrayBuffer), folder);
 
@@ -1369,15 +1411,26 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		// Pictures first: a layout carrying a picture that is already at the path it
 		// names keeps pointing there rather than copying it to the Images folder.
 		for (const file of plan.files) await write(file);
+		// A sample layout kept under a new id, because one of yours had its name, is the
+		// one the sample notes are pointed at: otherwise they would show yours.
+		const renames = new Map<string, string>();
 		for (const json of plan.layouts) {
 			const result = await this.importBundle(json);
+			for (const [from, to] of result.renames) renames.set(from, to);
 			report.layoutsAdded.push(...result.added);
 			report.layoutsSkipped.push(...result.skipped);
 			report.layoutsRenamed.push(...result.renamed);
 			report.stylesAdded.push(...result.stylesAdded);
 			report.colorsAdded.push(...result.colorsAdded);
 		}
-		for (const note of plan.notes) await write(note);
+		const decoder = new TextDecoder("utf-8");
+		const encoder = new TextEncoder();
+		for (const note of plan.notes) {
+			const data = renames.size
+				? encoder.encode(relinkLayouts(decoder.decode(note.data), renames))
+				: note.data;
+			await write({ path: note.path, data });
+		}
 		return report;
 	}
 
@@ -1409,7 +1462,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 				if (here && sameBytes(await this.app.vault.readBinary(here), bytes)) continue;
 				if (stored === null) {
 					const name =
-						(image.file || stripEmbedSyntax(ref).split("/").pop() || "image").replace(/[\\/]/g, "");
+						safeFileName(image.file || stripEmbedSyntax(ref).split("/").pop() || "") || "image";
 					// The same picture already in the folder is reused rather than copied.
 					stored = await this.writeUnique(folder, name, bytes);
 					if (!before.has(stored)) written.add(stored);
@@ -1438,7 +1491,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 			const bytes = fromBase64(font.data);
 			const existing = this.data.fonts.find(
 				(f) =>
-					f.family.toLowerCase() === font.family.toLowerCase() &&
+					f.family.toLowerCase() === (cleanFamily(font.family) || "Imported font").toLowerCase() &&
 					f.weight === font.weight &&
 					f.style === font.style
 			);
@@ -1448,9 +1501,11 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 				continue;
 			}
 
-			const fileName = (font.file || `${font.family}.woff2`).replace(/[\\/]/g, "");
+			// Cleaned as a family typed in here would be: it is written into CSS.
+			const family = cleanFamily(font.family) || "Imported font";
+			const fileName = safeFileName(font.file || `${family}.woff2`) || `${family}.woff2`;
 			await this.addFont(fileName, bytes, {
-				family: font.family,
+				family,
 				weight: font.weight,
 				style: font.style === "italic" ? "italic" : "normal",
 				embedding: font.embedding ?? "unknown",
@@ -1651,8 +1706,9 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 					{
 						name: "Anvil-Layouts folder",
 						desc:
-							"Where imported fonts are saved (in Fonts) and exports are written (in " +
-							"Exports). Fonts already imported stay where they are.",
+							"Where imported fonts are saved (in Fonts), pictures that come with " +
+							"imported layouts (in Images), and exports are written (in Exports). " +
+							"Files already saved stay where they are.",
 						control: { type: "text", key: "folder", placeholder: "Anvil-Layouts" },
 					},
 				],
@@ -1880,13 +1936,13 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 				);
 				if (restricted) {
 					frag.createDiv({
-						cls: "mod-warning",
+						cls: "al-warning",
 						text: "Its licence restricts sharing: you will be asked before exporting it.",
 					});
 				}
 				if (missing.length > 0) {
 					frag.createDiv({
-						cls: "mod-warning",
+						cls: "al-warning",
 						text: `File not found: ${missing.map((f) => f.path).join(", ")}`,
 					});
 				}
@@ -1966,6 +2022,26 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 
 /** "Inter and Lora", for notices. Empty when there are none. */
 /** "1 picture", "3 pictures"; empty for none. */
+/**
+ * A file name safe on every system the vault may sync to: no folders, and none of
+ * the characters Windows refuses.
+ */
+function safeFileName(name: string): string {
+	return name.replace(/[\\/:*?"<>|]/g, "").trim();
+}
+
+/**
+ * The sites these layouts and styles load pictures from. Every note showing one
+ * contacts the site, which learns when it was opened: worth knowing before it lands.
+ */
+function remoteHostsIn(items: Array<LayoutTemplate | SavedStyle>): string[] {
+	const hosts = new Set<string>();
+	for (const match of JSON.stringify(items).matchAll(/https?:\/\/([^/\s"'()\\]+)/gi)) {
+		hosts.add(match[1].toLowerCase());
+	}
+	return Array.from(hosts).sort();
+}
+
 function pictureCount(count: number): string {
 	return count === 0 ? "" : `${count} picture${count === 1 ? "" : "s"}`;
 }
@@ -2295,6 +2371,7 @@ class ExportModal extends Modal {
 
 class ImportModal extends Modal {
 	private value = "";
+	private busy = false;
 
 	constructor(
 		app: App,
@@ -2335,6 +2412,10 @@ class ImportModal extends Modal {
 					.setButtonText("Import")
 					.setCta()
 					.onClick(async () => {
+						// A second click while the first is still writing would import twice.
+						if (this.busy) return;
+						this.busy = true;
+						btn.setDisabled(true);
 						try {
 							const {
 								added,
@@ -2345,6 +2426,7 @@ class ImportModal extends Modal {
 								stylesAdded,
 								imagesAdded,
 								colorsAdded,
+								remoteHosts,
 							} = await this.plugin.importBundle(this.value);
 							const parts = [`Imported ${added.length} layout(s)`];
 							if (skipped.length) parts.push(`${skipped.length} already up to date`);
@@ -2369,12 +2451,22 @@ class ImportModal extends Modal {
 								);
 							}
 							new Notice(`${parts.join(" — ")}.`);
+							if (remoteHosts.length) {
+								new Notice(
+									`These layouts load pictures from the web (${remoteHosts.join(", ")}). ` +
+										"Each note that shows one contacts that site, which can see when it was opened.",
+									15000
+								);
+							}
 							this.close();
 							this.onDone();
 						} catch (err) {
 							new Notice(
 								`Import failed: ${err instanceof Error ? err.message : String(err)}`
 							);
+						} finally {
+							this.busy = false;
+							btn.setDisabled(false);
 						}
 					})
 			);

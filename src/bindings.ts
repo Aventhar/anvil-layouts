@@ -102,8 +102,9 @@ export function rewritePropertyComment(
 				end = i + 1;
 				continue;
 			}
-			// Continuation lines are comments too, and stop at the first line that is not.
-			if (!lines[i].trim().startsWith("#")) break;
+			// The comment wraps after a comma, so it goes on only while the line before
+			// ends in one: a comment of the user's own just below is not part of it.
+			if (!lines[i].trim().startsWith("#") || !lines[i - 1].trimEnd().endsWith(",")) break;
 			end = i + 1;
 		}
 

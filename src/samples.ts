@@ -137,7 +137,8 @@ export function planSamples(entries: ZipEntry[], folder: string): SamplePlan {
 	const plan: SamplePlan = { files: [], layouts: [], notes: [] };
 	for (const entry of entries) {
 		if (!entry.path.startsWith(prefix)) continue;
-		const rel = entry.path.slice(prefix.length);
+		// Backslashes count as separators too: the vault reads "a\\..\\b" as a path.
+		const rel = entry.path.slice(prefix.length).replace(/\\/g, "/");
 		const parts = rel.split("/");
 		// Nothing in the zip may reach outside the chosen folder.
 		if (parts.some((part) => part === "" || part === "." || part === "..")) continue;

@@ -5,6 +5,14 @@
 
 const MAX_DEPTH = 5;
 
+/**
+ * Whether a record has this key of its own. `in` would also find what every object
+ * inherits, so a property named "constructor" or "toString" would read as a function.
+ */
+function has(record: Record<string, unknown>, key: string): boolean {
+	return Object.prototype.hasOwnProperty.call(record, key);
+}
+
 function isGroup(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -19,7 +27,7 @@ export function readPath(frontmatter: Record<string, unknown> | undefined, name:
 	if (!frontmatter) return undefined;
 	const key = name.trim();
 	if (!key) return undefined;
-	if (key in frontmatter) return frontmatter[key];
+	if (has(frontmatter, key)) return frontmatter[key];
 
 	const parts = key.split(".");
 	if (parts.length < 2 || parts.some((p) => p.trim() === "")) return undefined;
@@ -33,7 +41,7 @@ export function readPath(frontmatter: Record<string, unknown> | undefined, name:
 		// Longest first, so "a.b" as one key beats "a" then "b".
 		for (let take = rest.length; take >= 1; take--) {
 			const step = rest.slice(0, take).join(".");
-			if (step in record) {
+			if (has(record, step)) {
 				const found = walk(record[step], rest.slice(take));
 				if (found !== undefined) return found;
 			}

@@ -139,6 +139,25 @@ export function layoutIdOf(lines: string[], fence: Fence): string | null {
 	return null;
 }
 
+/**
+ * Points layout blocks at the ids their layouts were stored under. Only the
+ * `layout:` line of each block changes.
+ */
+export function relinkLayouts(content: string, renames: Map<string, string>): string {
+	const lines = content.split("\n");
+	for (const fence of findFences(lines)) {
+		for (let i = fence.start; i < fence.end; i++) {
+			if (indentOf(lines[i]) !== fence.indent) continue;
+			const match = LAYOUT_LINE.exec(lines[i]);
+			if (!match) continue;
+			const to = renames.get(unquote(match[1]));
+			if (to !== undefined) lines[i] = `${" ".repeat(fence.indent)}layout: ${to}`;
+			break;
+		}
+	}
+	return lines.join("\n");
+}
+
 /** Distinct layouts a note declares, in the order they appear. */
 export function layoutIdsIn(content: string): string[] {
 	const lines = content.split("\n");

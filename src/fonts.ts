@@ -536,8 +536,10 @@ function readWeightAxis(view: DataView): string | null {
 	for (let i = 0; i < count; i++) {
 		const at = axesAt + i * size;
 		if (TAG(view, at) !== "wght") continue;
-		const min = Math.round(view.getInt32(at + 4) / 65536);
-		const max = Math.round(view.getInt32(at + 12) / 65536);
+		// CSS takes weights from 1 to 1000; a font claiming others would be refused.
+		const clamp = (value: number): number => Math.min(1000, Math.max(1, Math.round(value)));
+		const min = clamp(view.getInt32(at + 4) / 65536);
+		const max = clamp(view.getInt32(at + 12) / 65536);
 		return min === max ? String(min) : `${min} ${max}`;
 	}
 	return null;

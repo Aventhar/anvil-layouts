@@ -47,11 +47,14 @@ The release workflow runs the same checks. Some things to keep in mind:
   `minAppVersion` in `manifest.json`. Don't raise it without a good reason.
 - **Popout windows.** Create elements and check types against the window they're
   in (`el.doc`, `el.win`), not the global `document` or `window`.
-- **Notes are the user's.** The plugin writes to notes only when a layout is saved
-  and the user accepts the offered updates. Keep it that way; see
+- **Notes are the user's.** The plugin writes to notes only when the user asks it
+  to (Fill in, editing in place, folding sections, accepting note updates on save,
+  installing samples), and never loses text it can't parse: it leaves the note
+  alone and says so. Keep it that way; see
   [What it touches](README.md#what-it-touches).
 - **No network or remote code.** The one request it makes, downloading the samples,
-  happens only when the user asks for it.
+  happens only when the user asks for it. Pictures a layout names by web address are
+  the user's choice, and imports say when they bring any.
 - **Tests.** Logic that runs without Obsidian (parsing, fonts, export and import,
   styles) belongs in `test/`. Add or update tests with your change.
 - **Docs.** If you change what a user sees or does, update the README.

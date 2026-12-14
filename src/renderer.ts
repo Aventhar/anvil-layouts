@@ -350,6 +350,16 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			})
 		);
 
+		// The note is renamed or moved while open: follow it, or every property and
+		// section would read from a path that no longer exists.
+		this.registerEvent(
+			this.app.vault.on("rename", (file, oldPath) => {
+				if (oldPath !== this.sourcePath) return;
+				this.sourcePath = file.path;
+				void this.render();
+			})
+		);
+
 		// And when the layout itself is edited, so saving in the editor updates every
 		// open note using it without reopening anything.
 		const events = this.templates.templateEvents;
@@ -494,7 +504,9 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		// layouts both calling their root "root" is the normal case, not a rare one —
 		// and a click landing on one would select the wrong block entirely.
 		if (depth === 0) el.dataset.alBlockId = block.id;
-		if (block.className) el.addClass(block.className);
+		// Split on spaces: a name with one in it, from a hand-edited or imported layout,
+		// would otherwise throw and take the whole layout down with it.
+		if (block.className) el.addClasses(block.className.split(/\s+/).filter(Boolean));
 		this.applyPlacement(el, block);
 		this.applyStyle(el, styleWithRule(block.style, rule));
 		if (rule?.borderColor && !rule.hide) el.style.borderColor = rule.borderColor;
@@ -665,7 +677,8 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			this.unwrapSingleParagraph(caption);
 		}
 
-		const reference = stripEmbedSyntax(resolved.markdown);
+		// A list names its pictures one per line; an image block shows the first.
+		const reference = stripEmbedSyntax(resolved.markdown.split("\n")[0].replace(/^- /, ""));
 		const url = this.resolveImageUrl(reference);
 		if (!url) {
 			this.renderError(
@@ -920,9 +933,12 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (raw === undefined || raw === null || raw === "") return null;
 
 		// Lists become markdown lists so they render as lists, not "a,b,c".
+		// Each item as One Block per Item would show it, so a group reads as its values
+		// rather than "[object Object]", and a multi-line item stays inside its bullet.
 		if (Array.isArray(raw)) {
-			if (raw.length === 0) return null;
-			return raw.map((item) => `- ${String(item)}`).join("\n");
+			const items = listItems(raw);
+			if (!items) return null;
+			return items.map((item) => `- ${item.replace(/\n/g, "\n  ")}`).join("\n");
 		}
 		return propertyText(raw);
 	}

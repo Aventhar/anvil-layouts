@@ -112,7 +112,7 @@ export function parseBundle(json: string): TemplateBundle {
 	const parsed = JSON.parse(json) as TemplateBundle;
 
 	if (!parsed || typeof parsed !== "object" || !parsed.templates) {
-		throw new Error("That does not look like a Anvil-Layouts export.");
+		throw new Error("That does not look like an Anvil-Layouts export.");
 	}
 	if (
 		parsed.formatVersion !== BUNDLE_FORMAT &&
@@ -125,10 +125,35 @@ export function parseBundle(json: string): TemplateBundle {
 		);
 	}
 
-	if (parsed.fonts !== undefined && !Array.isArray(parsed.fonts)) {
+	// Everything is checked before anything is stored, so a damaged export fails
+	// whole rather than leaving half of itself behind.
+	const isRecord = (value: unknown): value is Record<string, unknown> =>
+		typeof value === "object" && value !== null && !Array.isArray(value);
+	const isString = (value: unknown): value is string => typeof value === "string";
+	if (
+		!isRecord(parsed.templates) ||
+		!Object.values(parsed.templates as Record<string, unknown>).every(
+			(t) => isRecord(t) && isString(t.id) && isString(t.name) && isRecord(t.root)
+		)
+	) {
+		throw new Error("The layouts in this export are not in a form this version can read.");
+	}
+	if (
+		parsed.fonts !== undefined &&
+		(!Array.isArray(parsed.fonts) ||
+			!parsed.fonts.every(
+				(f: unknown) =>
+					isRecord(f) && isString(f.family) && isString(f.weight) && isString(f.data) &&
+					(f.file === undefined || isString(f.file))
+			))
+	) {
 		throw new Error("The fonts in this export are not in a form this version can read.");
 	}
-	if (parsed.styles !== undefined && !Array.isArray(parsed.styles)) {
+	if (
+		parsed.styles !== undefined &&
+		(!Array.isArray(parsed.styles) ||
+			!parsed.styles.every((s: unknown) => isRecord(s) && isString(s.id) && isString(s.name) && isRecord(s.style)))
+	) {
 		throw new Error("The saved styles in this export are not in a form this version can read.");
 	}
 	if (
@@ -138,6 +163,7 @@ export function parseBundle(json: string): TemplateBundle {
 				(image) =>
 					image &&
 					typeof image.data === "string" &&
+					(image.file === undefined || typeof image.file === "string") &&
 					Array.isArray(image.refs) &&
 					image.refs.every((ref) => typeof ref === "string")
 			))

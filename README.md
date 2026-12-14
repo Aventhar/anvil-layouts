@@ -753,9 +753,10 @@ Layouts are portable text. Under Settings → Anvil-Layouts → Layouts:
   differs is kept under a new id, with every nested reference rewritten to match —
   importing never silently overwrites your work.
 - Saved styles in an import are added to yours. One you already have, unchanged, is
-  skipped; one with the same name but different settings is added as "Name
+  skipped; one with the same id as yours but different settings is added as "Name
   (imported)", and the imported layouts use that one — your own style, which other
-  layouts may use, is left alone.
+  layouts may use, is left alone. A style that only shares a name with yours is added
+  as it is, so you may see two of that name.
 - Fonts in an import are added to your Custom fonts. A font you already have is
   never replaced: if the import carries a different file under the same name and
   style, yours is kept and the notice says so.
@@ -768,11 +769,14 @@ Layouts are portable text. Under Settings → Anvil-Layouts → Layouts:
 Which pictures travel: the ones the layout itself supplies — a picture chosen for an
 image block, and any block's or saved style's background or frame picture. A picture
 each note fills in, from a property or typed into the note, belongs to the note and
-stays behind. Web addresses travel as they are.
+stays behind. Web addresses travel as they are: when an import brings layouts that
+load pictures from the web, a notice names the sites, since each note showing one
+contacts that site.
 
-An export without fonts, saved styles or pictures can be imported by Anvil-Layouts
-0.1.0. One with any of them needs a version that knows them; an older one refuses it
-with a message rather than importing half.
+An export without fonts, saved styles or pictures can be imported by any version of
+Anvil-Layouts. One with any of them needs a version that knows them; an older one
+refuses it with a message rather than importing half. A damaged export is refused
+whole too: everything in it is checked before anything is saved.
 
 **Export config** and **Import config** move your presets and editor preferences
 separately, so "my setup" and "this design" travel independently.
@@ -811,7 +815,9 @@ Every setting below turns up in Obsidian's settings search.
 - *Sample layouts* — **Install…** downloads the worked examples from GitHub and puts
   them in a folder you choose: four layouts, a note using each, and their pictures.
   A file already in that folder by the same name is kept, and a layout you have
-  changed is kept beside the sample rather than replaced.
+  changed is kept beside the sample rather than replaced; the sample notes then use
+  the sample. The download is checked against the samples published with your
+  version, and refused if it differs.
 
 **Saved styles** — a row per saved style, with how many blocks use it, rename in
 place, and **Delete**.
@@ -844,17 +850,27 @@ it. The common causes:
 
 ## What it touches
 
-Anvil-Layouts makes one network request, and only when you ask for it: **Install…**
-under *Sample layouts* downloads `anvil-layouts-examples.zip` from this repository's
-GitHub release for the version you have (about 1 MB). It sends nothing about you or
-your vault, and what arrives is notes, pictures and layouts — data, not code. Nothing
-else goes over the network, and it writes nothing outside your vault. The only other
-thing it reads from outside is a file you pick yourself, with **Choose files…** or
-**Choose file…**. It has no telemetry and no remote code.
+Anvil-Layouts itself makes one network request, and only when you ask for it:
+**Install…** under *Sample layouts* downloads `anvil-layouts-examples.zip` from this
+repository's GitHub release for the version you have (about 1 MB). It sends nothing
+about you or your vault, and what arrives is notes, pictures and layouts — data, not
+code. It has no telemetry and no remote code, and it writes nothing outside your
+vault. The only other thing it reads from outside is a file you pick yourself, with
+**Choose files…** or **Choose file…**.
 
-It writes to notes in exactly one situation: when you save a layout and accept the
-offered note updates. Those writes go through Obsidian's own locked read-modify-write,
-so an edit you make while the dialog is open is not overwritten.
+**Pictures from the web are the exception.** An image block, a background or a frame
+can name a web address, and a layout showing one loads it from that site whenever a
+note using the layout is drawn, as any web picture in a note would. The site sees
+your IP address and when the note was opened. A layout someone sends you can carry
+such addresses, so importing one that does names the sites it loads from. To keep a
+layout offline, use pictures saved in your vault.
+
+It writes to notes only when you ask it to: saving in **Fill in** or editing text in
+place writes that layout block's entries; **Fold section sources into the layout
+block** moves sections into the block; saving a layout and accepting the offered
+note updates rewrites block names and the block list; and installing the samples
+adds new notes. Each write goes through Obsidian's own locked read-modify-write, so
+an edit made meanwhile is not overwritten.
 
 It creates files in one folder, `Anvil-Layouts/` unless you change it: imported fonts
 in `Fonts/`, pictures that arrive with an import in `Images/`, and exports you save to
