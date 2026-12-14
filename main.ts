@@ -644,14 +644,10 @@ export default class ForgeLayoutsPlugin extends Plugin implements TemplateLookup
 
 	/**
 	 * Deletes a file the way the user has chosen in Settings → Files and links: the
-	 * system trash, Obsidian's .trash folder, or for good. Obsidian before 1.6.6 has
-	 * no such setting to follow, so there it goes to the system trash, where it can
-	 * still be recovered.
+	 * system trash, Obsidian's .trash folder, or for good.
 	 */
 	private async trash(file: TFile): Promise<void> {
-		const { fileManager } = this.app;
-		if (typeof fileManager.trashFile === "function") await fileManager.trashFile(file);
-		else await this.app.vault.trash(file, true);
+		await this.app.fileManager.trashFile(file);
 	}
 
 	/**
@@ -1519,7 +1515,7 @@ class ForgeLayoutsSettingTab extends PluginSettingTab {
 			setting.addButton((btn) =>
 				btn
 					.setButtonText("Delete")
-					.setWarning()
+					.setDestructive()
 					.onClick(async () => {
 						if (uses.settings > 0) {
 							const ok = containerEl.win.confirm(
@@ -1569,7 +1565,7 @@ class ForgeLayoutsSettingTab extends PluginSettingTab {
 				.addButton((btn) =>
 					btn
 						.setButtonText("Delete")
-						.setWarning()
+						.setDestructive()
 						.onClick(async () => {
 							if (uses.blocks > 0) {
 								const ok = containerEl.win.confirm(
@@ -1667,7 +1663,7 @@ class ForgeLayoutsSettingTab extends PluginSettingTab {
 			setting.addButton((btn) =>
 				btn
 					.setButtonText("Delete")
-					.setWarning()
+					.setDestructive()
 					.onClick(async () => {
 						const ok = containerEl.win.confirm(
 							`Remove ${family} from the vault? Its ${faces.length} file(s) go to the ` +
@@ -1822,7 +1818,7 @@ class ForgeLayoutsSettingTab extends PluginSettingTab {
 			setting.addButton((btn) =>
 				btn
 					.setButtonText("Delete")
-					.setWarning()
+					.setDestructive()
 					.onClick(async () => {
 						this.plugin.data.templates = this.plugin.data.templates.filter(
 							(t) => t.id !== template.id

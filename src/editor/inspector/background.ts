@@ -221,7 +221,6 @@ export function renderBackgroundImageFields(
 		slider
 			.setLimits(0, 100, 5)
 			.setValue(style.backgroundDim ?? 0)
-			.setDynamicTooltip()
 			.onChange((v) => {
 				style.backgroundDim = v || undefined;
 				syncField(dimSetting);

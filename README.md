@@ -55,7 +55,7 @@ from the note's own section.</td>
 
 ## Installing
 
-Requires Obsidian 1.5.0 or newer.
+Requires Obsidian 1.13.0 or newer.
 
 > **Mobile support is still in the works.** Forge-Layouts can be installed on phones
 > and tablets, but so far it has been tested on desktop only. Drawing layouts, the
@@ -884,9 +884,9 @@ stands in for the `obsidian` module.
 `npm run lint` runs [eslint-plugin-obsidianmd](https://github.com/obsidianmd/eslint-plugin),
 the rules Obsidian's community plugin review applies. Its `no-unsupported-api` rule
 also fails on any Obsidian API newer than `minAppVersion` in `manifest.json`, so the
-version promised there is checked, not just hoped for. The warnings left are calls
-newer Obsidian versions have replaced, kept because the replacements do not exist in
-1.5.0.
+version promised there is checked, not just hoped for. The warnings left all concern
+the settings tab, which is still drawn by hand with `display()`; moving it to Obsidian's
+declarative settings, which also makes it searchable, is planned for a later version.
 
 Clone into `<vault>/.obsidian/plugins/forge-layouts/`. A fresh clone has no `main.js`
 until you build. Pair with [Hot Reload](https://github.com/pjeby/hot-reload) and add

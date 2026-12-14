@@ -231,7 +231,6 @@ export class ColorPickerModal extends Modal {
 				slider
 					.setLimits(0, 100, 1)
 					.setValue(Math.round(this.color.a * 100))
-					.setDynamicTooltip()
 					.onChange((v) => {
 						this.color.a = v / 100;
 						refresh();

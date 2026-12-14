@@ -235,7 +235,7 @@ export function renderInlineButton(el: HTMLElement, block: Block, ctx: Inspector
 		.addButton((btn) =>
 			btn
 				.setButtonText("Replace with a copy")
-				.setWarning()
+				.setDestructive()
 				.onClick(() => {
 					inlineTemplate(block, source, ctx.root);
 					ctx.onChange({ tree: true, fields: true });

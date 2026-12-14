@@ -375,7 +375,6 @@ export function sliderField(
 		slider
 			.setLimits(limits.min, limits.max, limits.step)
 			.setValue(read() ?? limits.neutral)
-			.setDynamicTooltip()
 			.onChange((v) => {
 				write(v === limits.neutral ? undefined : v);
 				syncField(setting);

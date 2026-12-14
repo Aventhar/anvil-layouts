@@ -229,7 +229,7 @@ class ConfirmModal extends Modal {
 			.addButton((b) =>
 				b
 					.setButtonText(this.confirm)
-					.setWarning()
+					.setDestructive()
 					.onClick(() => {
 						this.close();
 						this.onConfirm();

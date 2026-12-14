@@ -556,7 +556,8 @@ export async function isUsableFont(bytes: ArrayBuffer): Promise<boolean> {
 // --------------------------------------------------------------------- base64 --
 
 /**
- * Obsidian has helpers for this, but only from 1.8.7; the plugin supports 1.5.0.
+ * Obsidian has helpers for this; these are kept as plain code so the tests can run
+ * them without Obsidian.
  * Chunked so a large font does not overflow the argument list of fromCharCode.
  */
 export function toBase64(bytes: ArrayBuffer): string {
