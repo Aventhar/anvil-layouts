@@ -1,6 +1,6 @@
 {
 	"name": "forge-layouts",
-	"version": "0.8.0",
+	"version": "1.0.0",
 	"description": "Compose reusable, data-bound page layouts for Obsidian.",
 	"main": "main.js",
 	"scripts": {
