@@ -9,7 +9,7 @@ facts:
   - Distance — 384,400 km, on average
   - Same face always toward us
   - Sunlit fraction at first quarter — 50%
-credit: Cover photograph by Gregory H. Revera, CC BY-SA 3.0 · Diagrams drawn to scale in angle, not distance.
+credit: "Cover photograph: [Gregory H. Revera, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:FullMoon2010.jpg), [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), resized · Diagrams drawn to scale in angle, not distance."
 ---
 
 ```forge-layouts

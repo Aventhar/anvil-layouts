@@ -23,7 +23,7 @@ Settings → Forge-Layouts.
 | Note | Layout | What it demonstrates |
 |---|---|---|
 | Cheeseburger | Recipe Card | Hide When Empty, a wrapping row of meta marks, a recolored SVG, frontmatter lists |
-| Adult Red Dragon | PF2e Statblock | Everything since 0.4: one pill per trait and one line per strike, defense and action, from lists; rarity styled by value, with Common hidden; ability modifiers and saves under dotted names (`abilities.str`, `saves.fort`); saved styles and palette colors; sections kept whole when printed; GM notes typed in the note, editable with Fill in |
+| Ashweaver Matriarch | PF2e Statblock | Everything since 0.4: one pill per trait and one line per strike, defense and action, from lists; rarity styled by value (Uncommon shown in orange, Common hidden); ability modifiers and saves under dotted names (`abilities.str`, `saves.fort`); saved styles and palette colors; sections kept whole when printed; GM notes typed in the note, editable with Fill in |
 | Moon Phases | Magazine Feature | Two-column text flow, figures with captions, a block bound to a note section |
 | Golden Gate Bridge | Encyclopedia Article | An encyclopedia page: the article typed in the note and editable in place, a fact box from properties with labels beside their values (rows a note lacks disappear), red links to notes that don't exist yet, categories from a list, one column on a phone |
 
@@ -35,7 +35,10 @@ notes and normal notes sit side by side.
 The photographs come from Wikimedia Commons:
 
 - Cheeseburger — Renee Comet, public domain
-- Full moon — Gregory H. Revera, CC BY-SA 3.0
+- Full moon — Gregory H. Revera,
+  [File:FullMoon2010.jpg](https://commons.wikimedia.org/wiki/File:FullMoon2010.jpg),
+  [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Resized to 1920 pixels
+  wide; under the same licence.
 
 The one that requires attribution is credited inside the note that uses it, so the
 credit travels with the example rather than living only here.
@@ -47,7 +50,7 @@ carries no restrictions.
 The Golden Gate Bridge article was written for this example; the figures in its
 fact box were checked against the English Wikipedia article on the bridge.
 
-The creature statistics are from Paizo's *Pathfinder Bestiary* (the Adult Red Dragon
-is legacy content; the Remaster replaced it with the Adult Cinder Dragon),
-transcribed via Archives of Nethys. Pathfinder is a trademark of Paizo Inc.; these
-examples are not published or endorsed by Paizo.
+The Ashweaver Matriarch is an original creature, written for this example. The PF2e
+Statblock layout follows the look of a Pathfinder Second Edition statblock; it
+contains no game text. Pathfinder is a trademark of Paizo Inc.; these examples are
+not published or endorsed by Paizo.

@@ -16,7 +16,7 @@ a preview filled with the current note's data.*
 <table>
 <tr>
 <td width="33%"><img src="docs/recipe-example.jpg" alt="A recipe rendered from a layout"></td>
-<td width="33%"><img src="docs/statblock-example.jpg" alt="A Pathfinder 2e statblock for an Adult Red Dragon, rendered from a layout"></td>
+<td width="33%"><img src="docs/statblock-example.jpg" alt="A Pathfinder 2e–style statblock for an original creature, the Ashweaver Matriarch, rendered from a layout"></td>
 <td width="33%"><img src="docs/article-example.jpg" alt="A magazine feature rendered from a layout"></td>
 </tr>
 <tr>
@@ -912,4 +912,6 @@ form-based layout editor — but is TTRPG-specific.
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE). The released `main.js` includes a WOFF2 decoder under
+its own MIT and Apache 2.0 licences; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+The sample layouts' credits are in [examples/README.md](examples/README.md).
