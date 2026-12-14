@@ -1,4 +1,4 @@
-# Layout Forge
+# Forge-Layouts
 
 Compose reusable, data-bound page layouts for [Obsidian](https://obsidian.md).
 
@@ -8,7 +8,7 @@ free-typed. Recipe cards, character sheets, project dashboards, magazine spreads
 > **Status: v0.1, early.** The renderer, the layout library and a form-based editor
 > all work. Drag-and-drop editing is not built yet.
 
-![The layout editor: blocks, settings and a live preview](docs/layout-forge-editor.jpg)
+![The layout editor: blocks, settings and a live preview](docs/forge-layouts-editor.jpg)
 
 *The editor. Blocks on the right, every setting for the selected one on the left, and
 a preview filled with the current note's data.*
@@ -59,8 +59,8 @@ Requires Obsidian 1.5.0 or newer. Works on desktop and mobile.
 
 ### Community plugins
 
-**Layout Forge is not in the community plugin list yet.** Once it is, the route will
-be Settings → Community plugins → Browse → search "Layout Forge" → Install → Enable.
+**Forge-Layouts is not in the community plugin list yet.** Once it is, the route will
+be Settings → Community plugins → Browse → search "Forge-Layouts" → Install → Enable.
 
 Until then, use BRAT or install manually.
 
@@ -72,16 +72,16 @@ while this is still changing.
 
 1. Install **Obsidian42 - BRAT** from Community plugins, and enable it.
 2. Open the command palette and run **BRAT: Add a beta plugin for testing**.
-3. Paste `Aventhar/layout-forge` and confirm.
-4. Enable **Layout Forge** under Settings → Community plugins.
+3. Paste `Aventhar/forge-layouts` and confirm.
+4. Enable **Forge-Layouts** under Settings → Community plugins.
 
 To update later, run **BRAT: Check for updates to all beta plugins**.
 
 ### Manually
 
 1. Download `main.js`, `manifest.json` and `styles.css` from the
-   [latest release](https://github.com/Aventhar/layout-forge/releases).
-2. Put all three in `<your vault>/.obsidian/plugins/layout-forge/`.
+   [latest release](https://github.com/Aventhar/forge-layouts/releases).
+2. Put all three in `<your vault>/.obsidian/plugins/forge-layouts/`.
 3. Reload Obsidian, then enable the plugin under Settings → Community plugins.
 
 Those three files are the whole plugin. Nothing else needs to be copied.
@@ -97,15 +97,15 @@ the notes that use them, as a folder to drop into your vault.
 
 To make your first layout by hand:
 
-1. Click the **grid icon** in the ribbon, or run **Layout Forge: Open layout editor**,
-   and press **New** — or go straight to Settings → Layout Forge → **New layout**.
+1. Click the **grid icon** in the ribbon, or run **Forge-Layouts: Open layout editor**,
+   and press **New** — or go straight to Settings → Forge-Layouts → **New layout**.
    Choose **Blank**. (Choosing a starter instead skips the next three steps.)
 2. Give the layout a name.
 3. In the **Blocks** pane, press **+ Heading**, then **+ Markdown**.
 4. Select a block and set what it shows under **Comes From** in the Selected Block
    panel — free text, or a note property.
 5. Press **Save**.
-6. In any note, run **Layout Forge: Insert layout block**. It inserts a fence
+6. In any note, run **Forge-Layouts: Insert layout block**. It inserts a fence
    naming your first layout, with any property-filled blocks already listed —
    change the `layout:` line if you meant a different one.
 
@@ -119,7 +119,7 @@ live — no need to reopen anything.
 A note uses a layout by way of a fenced code block:
 
 ````markdown
-```layout-forge
+```forge-layouts
 layout: recipe-card
 blocks:
   intro: |
@@ -524,14 +524,14 @@ in every layout.
 - **Unlink** keeps the block's look but copies it into the block, so later changes to
   the style leave it alone.
 
-Styles are listed under Settings → Layout Forge → Saved styles, where they can be
+Styles are listed under Settings → Forge-Layouts → Saved styles, where they can be
 renamed. Deleting a style that blocks use copies its settings into each of them
 first, so nothing changes how it looks. Copying a block's style (see
 [Copying a style](#copying-a-style)) carries the link along with it.
 
 ### Colors
 
-Name the colors you use — "Accent", "Ink", "Paper" — under Settings → Layout Forge →
+Name the colors you use — "Accent", "Ink", "Paper" — under Settings → Forge-Layouts →
 Colors, and every color field offers them as **Your colors**, at the top of its
 picker. Picking one links the setting to it: change the color in settings and every
 layout using it changes too, in every note.
@@ -577,7 +577,7 @@ every device the vault syncs to, and inside an export.
 
 ### Importing a font
 
-Settings → Layout Forge → Custom Fonts → **Choose files…**, and pick one or more font files:
+Settings → Forge-Layouts → Custom Fonts → **Choose files…**, and pick one or more font files:
 WOFF2, WOFF, TTF or OTF.
 
 Each file is read for what it calls itself — family, weight, italic — and shown with a
@@ -593,7 +593,7 @@ names stripped out entirely; for those the name is guessed from the file name �
 `Inter-SemiBoldItalic.woff2` and `InterSemiBoldItalic.woff2` both become Inter,
 Semibold, Italic. Worth a check.
 
-The files are saved in `Layout Forge/Fonts/` (the folder can be changed in settings)
+The files are saved in `Forge-Layouts/Fonts/` (the folder can be changed in settings)
 and listed under Fonts, each family drawn in itself.
 
 - **Edit…** corrects a family's files after the fact: family, weight and style, with
@@ -709,7 +709,7 @@ sorting and searches, and the layout simply does not show it.
 
 ## Saving, and what it does to your notes
 
-Saving a layout can change what its notes should say. Layout Forge scans the vault
+Saving a layout can change what its notes should say. Forge-Layouts scans the vault
 for notes using the layout and offers, in one dialog, to:
 
 - **Update renamed blocks** — a renamed block changes the key notes must use.
@@ -728,14 +728,14 @@ block and then discarding the edit must not have rewritten your notes in between
 
 ## Sharing layouts
 
-Layouts are portable text. Under Settings → Layout Forge → Layouts:
+Layouts are portable text. Under Settings → Forge-Layouts → Layouts:
 
 - **Export** on any layout copies it to the clipboard, **with any layouts it nests,
   the saved styles its blocks use, any imported fonts it uses and the pictures it
   names**, so it never arrives broken. A nested layout can also be exported on its
   own — the parent is not dragged along.
 - **Export selected layouts** picks several at once, and can **Copy** them or **Save
-  to vault** as a `.layout.json` file in `Layout Forge/Exports/`. A layout carrying
+  to vault** as a `.layout.json` file in `Forge-Layouts/Exports/`. A layout carrying
   fonts or pictures can run to a few hundred kilobytes or more — the dialog says how
   much the pictures add — which is easier to send as a file than to paste.
 - **Import layouts** takes a single layout or a whole package, pasted or from
@@ -750,7 +750,7 @@ Layouts are portable text. Under Settings → Layout Forge → Layouts:
 - Fonts in an import are added to your Custom Fonts. A font you already have is
   never replaced: if the import carries a different file under the same name and
   style, yours is kept and the notice says so.
-- Pictures in an import go into `Layout Forge/Images/`, and the imported layouts are
+- Pictures in an import go into `Forge-Layouts/Images/`, and the imported layouts are
   pointed at them. A picture your vault already has at the place the layout names is
   used where it is, so re-importing your own backup writes nothing. A different
   picture with the same file name is never replaced: the new one is saved under a
@@ -761,7 +761,7 @@ image block, and any block's or saved style's background or frame picture. A pic
 each note fills in, from a property or typed into the note, belongs to the note and
 stays behind. Web addresses travel as they are.
 
-An export without fonts, saved styles or pictures can be imported by Layout Forge
+An export without fonts, saved styles or pictures can be imported by Forge-Layouts
 0.1.0. One with any of them needs a version that knows them; an older one refuses it
 with a message rather than importing half.
 
@@ -804,7 +804,7 @@ place, and **Delete**.
 **Colors** — **Add color**, and a row per color: its name, the color (a picker, or
 any CSS color typed in), where it is used, and **Delete**.
 
-**Custom Fonts** — import font files, the folder Layout Forge writes into, and a row
+**Custom Fonts** — import font files, the folder Forge-Layouts writes into, and a row
 per font family with **Delete**.
 
 **Configuration** — export and import presets and preferences.
@@ -828,7 +828,7 @@ it. The common causes:
 
 ## What it touches
 
-Layout Forge makes no network requests of any kind, and writes nothing outside your
+Forge-Layouts makes no network requests of any kind, and writes nothing outside your
 vault. The only thing it reads from outside is a file you pick yourself, with
 **Choose files…** or **Choose file…**. It has no telemetry and no remote code.
 
@@ -836,7 +836,7 @@ It writes to notes in exactly one situation: when you save a layout and accept t
 offered note updates. Those writes go through Obsidian's own locked read-modify-write,
 so an edit you make while the dialog is open is not overwritten.
 
-It creates files in one folder, `Layout Forge/` unless you change it: imported fonts
+It creates files in one folder, `Forge-Layouts/` unless you change it: imported fonts
 in `Fonts/`, pictures that arrive with an import in `Images/`, and exports you save to
 the vault in `Exports/`.
 
@@ -863,7 +863,7 @@ TrueType, WOFF and WOFF2 files built in memory, so no font files are shipped),
 font matching, export and import, saved styles, copying styles, background CSS and
 the starter layouts. `test/support/obsidian.ts` stands in for the `obsidian` module.
 
-Clone into `<vault>/.obsidian/plugins/layout-forge/`. A fresh clone has no `main.js`
+Clone into `<vault>/.obsidian/plugins/forge-layouts/`. A fresh clone has no `main.js`
 until you build. Pair with [Hot Reload](https://github.com/pjeby/hot-reload) and add
 a `.hotreload` file here to reload automatically on rebuild.
 
@@ -883,7 +883,7 @@ must never live in `styles.css`.
 
 ## Prior art
 
-Built after surveying the community plugin registry. Layout Forge deliberately does
+Built after surveying the community plugin registry. Forge-Layouts deliberately does
 not compete on callout styling ([Callout Manager](https://github.com/eth-p/obsidian-callout-manager))
 or columns ([Multi-Column Markdown](https://github.com/ckRobinson/multi-column-markdown)).
 [Fantasy Statblocks](https://github.com/Obsidian-TTRPG-Community/fantasy-statblocks)

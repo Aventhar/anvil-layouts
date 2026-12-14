@@ -33,7 +33,7 @@ export function renderErrorBox(
 	example?: string
 ): HTMLElement {
 	const box = parent.createDiv({ cls: "lf-error" });
-	box.createDiv({ cls: "lf-error-message", text: `Layout Forge: ${message}` });
+	box.createDiv({ cls: "lf-error-message", text: `Forge-Layouts: ${message}` });
 	if (hint) box.createDiv({ cls: "lf-error-hint", text: hint });
 	// Its own element rather than more lines of the hint: an example has to be
 	// monospaced and must not re-wrap, or its indentation stops meaning anything.
@@ -43,7 +43,7 @@ export function renderErrorBox(
 
 /** A short example of a correct block, for errors about the block's own text. */
 export function exampleFence(layout = "your-layout-name"): string {
-	return ["```layout-forge", `layout: ${layout}`, "blocks:", "  title: Some text", "```"].join(
+	return ["```forge-layouts", `layout: ${layout}`, "blocks:", "  title: Some text", "```"].join(
 		"\n"
 	);
 }
@@ -265,7 +265,7 @@ export function withInlineLabel(markdown: string, label: string): string {
 }
 
 /**
- * Renders one `layout-forge` block. Extends MarkdownRenderChild so Obsidian
+ * Renders one `forge-layouts` block. Extends MarkdownRenderChild so Obsidian
  * handles teardown when the note closes or the block is re-rendered.
  */
 export class LayoutRenderChild extends MarkdownRenderChild {
@@ -1191,7 +1191,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (all.length === 0) {
 			return (
 				"This vault has no layouts yet. Open the command palette and run " +
-				"\u201cLayout Forge: Open layout editor\u201d to make one."
+				"\u201cForge-Layouts: Open layout editor\u201d to make one."
 			);
 		}
 		const names = all.map((t) => t.id).sort();

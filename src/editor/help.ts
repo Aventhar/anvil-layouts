@@ -662,7 +662,7 @@ export const HELP = {
 				"Clear own settings drops this block's changes; Unlink keeps the look but stops " +
 				"following the style.",
 			"Updating a style takes effect at once, outside the layout's own Save and Undo. " +
-				"Saved styles are listed, renamed and deleted in Settings → Layout Forge. Deleting " +
+				"Saved styles are listed, renamed and deleted in Settings → Forge-Layouts. Deleting " +
 				"one copies its settings into the blocks that used it, so no note changes.",
 			"An export carries the saved styles its layouts use.",
 		],
@@ -863,7 +863,7 @@ export const HELP = {
 			"font variables, which respect whatever fonts the reader has chosen, and every " +
 			"font imported into this vault.",
 		details: [
-			"Import a font under Settings → Layout Forge → Custom Fonts. It is saved in the vault, " +
+			"Import a font under Settings → Forge-Layouts → Custom Fonts. It is saved in the vault, " +
 				"so it works on every device the vault syncs to, and a layout using it " +
 				"carries the font file when exported.",
 			"A font named but not imported is a gamble on the reader having it installed — " +

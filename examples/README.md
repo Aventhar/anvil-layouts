@@ -1,16 +1,16 @@
 # Examples
 
-`layout-forge-examples.zip` contains a folder of worked examples — four layouts,
+`forge-layouts-examples.zip` contains a folder of worked examples — four layouts,
 five notes, and the images they use.
 
 ## Installing them
 
 1. Extract the zip at the **root of your vault**. It creates one folder,
-   `Layout Forge Examples/`, and touches nothing else.
-2. In Obsidian: Settings → Layout Forge → Layouts → **Import…**
-3. Paste the contents of each file in `Layout Forge Examples/Layout Imports/`.
+   `Forge-Layouts Examples/`, and touches nothing else.
+2. In Obsidian: Settings → Forge-Layouts → Layouts → **Import…**
+3. Paste the contents of each file in `Forge-Layouts Examples/Layout Imports/`.
 4. Open any of the notes. The PF2e layout also brings two saved styles and three
-   colors with it, added under Settings → Layout Forge.
+   colors with it, added under Settings → Forge-Layouts.
 
 Extract at the vault root, not inside another folder: the layouts refer to their
 images by vault path, so moving the folder means editing those references.

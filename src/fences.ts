@@ -1,20 +1,21 @@
 /**
- * Locating `layout-forge` fences in raw note text.
+ * Locating `forge-layouts` fences in raw note text.
  *
  * Shared by the rename rewriter and by "which layout is this note using?", so both
  * agree on what counts as a fence — including the awkward cases (tilde markers,
  * fences indented inside a list item, a fence left unclosed at end of file).
  */
 
-const FENCE_OPEN = /^(\s*)(`{3,}|~{3,})\s*layout-forge\s*$/;
+// "layout-forge" is the name the plugin had before 0.5.0; notes written then still use it.
+const FENCE_OPEN = /^(\s*)(`{3,}|~{3,})\s*(?:forge-layouts|layout-forge)\s*$/;
 const LAYOUT_LINE = /^\s*layout\s*:\s*(.+?)\s*$/;
 
 /**
  * Cheap pre-filter for vault-wide scans, so most notes are rejected without being
  * split into lines. Anchored to the fence marker rather than matching the bare word
- * anywhere, so a note merely discussing Layout Forge is skipped too.
+ * anywhere, so a note merely discussing Forge-Layouts is skipped too.
  */
-export const FENCE_HINT = /(?:`{3,}|~{3,})\s*layout-forge\s*$/m;
+export const FENCE_HINT = /(?:`{3,}|~{3,})\s*(?:forge-layouts|layout-forge)\s*$/m;
 
 export interface Fence {
 	/** First line inside the fence. */

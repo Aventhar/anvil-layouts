@@ -13,7 +13,7 @@ import {
 	parseYaml,
 	setIcon,
 } from "obsidian";
-import type LayoutForgePlugin from "../../main";
+import type ForgeLayoutsPlugin from "../../main";
 import { LayoutRenderChild } from "../renderer";
 import { rewriteBlockKeys } from "../rename";
 import { rewritePropertyComment } from "../bindings";
@@ -53,7 +53,7 @@ import {
 	removeBlock,
 } from "./tree";
 
-export const EDITOR_VIEW_TYPE = "layout-forge-editor";
+export const EDITOR_VIEW_TYPE = "forge-layouts-editor";
 
 /** What a newly opened editor shows first: the current note's layout, or a new one. */
 export type EditorStart = "note" | "new";
@@ -145,7 +145,7 @@ export class LayoutEditor extends Component {
 	 */
 	constructor(
 		readonly app: App,
-		private plugin: LayoutForgePlugin,
+		private plugin: ForgeLayoutsPlugin,
 		readonly contentEl: HTMLElement,
 		private isActive: () => boolean
 	) {
@@ -153,7 +153,7 @@ export class LayoutEditor extends Component {
 	}
 
 	get title(): string {
-		return this.draft ? `Layout: ${this.draft.name}` : "Layout Forge";
+		return this.draft ? `Layout: ${this.draft.name}` : "Forge-Layouts";
 	}
 
 	/** Whether there are edits that closing the editor now would throw away. */
@@ -1649,7 +1649,7 @@ export class LayoutEditor extends Component {
 export class LayoutEditorView extends ItemView {
 	private editor: LayoutEditor | null = null;
 
-	constructor(leaf: WorkspaceLeaf, private plugin: LayoutForgePlugin) {
+	constructor(leaf: WorkspaceLeaf, private plugin: ForgeLayoutsPlugin) {
 		super(leaf);
 	}
 
@@ -1658,7 +1658,7 @@ export class LayoutEditorView extends ItemView {
 	}
 
 	getDisplayText(): string {
-		return this.editor?.title ?? "Layout Forge";
+		return this.editor?.title ?? "Forge-Layouts";
 	}
 
 	getIcon(): string {
@@ -1706,7 +1706,7 @@ export class LayoutEditorModal extends Modal {
 
 	constructor(
 		app: App,
-		private plugin: LayoutForgePlugin,
+		private plugin: ForgeLayoutsPlugin,
 		private templateId?: string,
 		private start: EditorStart = "note"
 	) {

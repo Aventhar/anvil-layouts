@@ -97,9 +97,11 @@ import { Block, BlockStyle, InstanceSpec, LayoutTemplate } from "./src/types";
 
 // Deliberately not shortened to "lf": a two-letter language is far more likely to
 // collide with another plugin's code block, and the loser of that race renders nothing.
-const BLOCK_LANGUAGE = "layout-forge";
+const BLOCK_LANGUAGE = "forge-layouts";
+// The name before 0.5.0, still drawn so older notes keep working.
+const OLD_BLOCK_LANGUAGE = "layout-forge";
 
-interface LayoutForgeData {
+interface ForgeLayoutsData {
 	templates: LayoutTemplate[];
 	/** Editor-only: outline every block in the preview. Persisted so it survives reopening. */
 	showGridInPreview: boolean;
@@ -134,7 +136,7 @@ interface LayoutForgeData {
  * would leave this object's own array in its place — and the first save would then
  * push into the defaults themselves. Fresh arrays every time makes that impossible.
  */
-function defaultData(): LayoutForgeData {
+function defaultData(): ForgeLayoutsData {
 	return {
 		templates: [],
 		showGridInPreview: true,
@@ -145,7 +147,7 @@ function defaultData(): LayoutForgeData {
 		savedStyles: [],
 		presets: [],
 		fonts: [],
-		folder: "Layout Forge",
+		folder: "Forge-Layouts",
 		previewNotes: {},
 		starterIds: [],
 		palette: [],
@@ -159,8 +161,8 @@ function defaultData(): LayoutForgeData {
  */
 const EDITOR_WINDOW_SIZE = { width: 1280, height: 860 };
 
-export default class LayoutForgePlugin extends Plugin implements TemplateLookup {
-	data: LayoutForgeData = defaultData();
+export default class ForgeLayoutsPlugin extends Plugin implements TemplateLookup {
+	data: ForgeLayoutsData = defaultData();
 
 	/** Fires "changed" with a template id. Render children listen and redraw. */
 	readonly templateEvents = new Events();
@@ -180,7 +182,7 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 
 	async onload(): Promise<void> {
 		const saved = (await this.loadData()) as
-			| (Partial<LayoutForgeData> & { editorInWindow?: boolean })
+			| (Partial<ForgeLayoutsData> & { editorInWindow?: boolean })
 			| null;
 		this.data = Object.assign(defaultData(), saved);
 		// Before there were three choices there was an on/off switch for a window. Off
@@ -195,7 +197,7 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 		this.registerEvent(this.app.workspace.on("file-open", () => void this.foldPropertiesOnOpen()));
 		this.registerEvent(this.app.workspace.on("active-leaf-change", () => void this.foldPropertiesOnOpen()));
 
-		this.registerMarkdownCodeBlockProcessor(BLOCK_LANGUAGE, (source, el, ctx) => {
+		const drawBlock = (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
 			let spec: InstanceSpec | null = null;
 			try {
 				spec = (parseYaml(source) ?? null) as InstanceSpec | null;
@@ -231,7 +233,9 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 			ctx.addChild(new LayoutRenderChild(drawn, this.app, this, spec, ctx.sourcePath));
 			this.addFillInButton(el, spec.layout, ctx);
 			this.addInlineEditing(drawn, el, spec.layout, ctx);
-		});
+		};
+		this.registerMarkdownCodeBlockProcessor(BLOCK_LANGUAGE, drawBlock);
+		this.registerMarkdownCodeBlockProcessor(OLD_BLOCK_LANGUAGE, drawBlock);
 
 		this.addCommand({
 			id: "fill-in-layout",
@@ -310,7 +314,7 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 
 		this.addRibbonIcon("layout-grid", "Open layout editor", () => void this.openEditor());
 
-		this.addSettingTab(new LayoutForgeSettingTab(this.app, this));
+		this.addSettingTab(new ForgeLayoutsSettingTab(this.app, this));
 
 		this.setUpFonts();
 		this.setUpPalette();
@@ -1306,8 +1310,8 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 	}
 }
 
-class LayoutForgeSettingTab extends PluginSettingTab {
-	constructor(app: App, private plugin: LayoutForgePlugin) {
+class ForgeLayoutsSettingTab extends PluginSettingTab {
+	constructor(app: App, private plugin: ForgeLayoutsPlugin) {
 		super(app, plugin);
 	}
 
@@ -1497,17 +1501,17 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl)
-			.setName("Layout Forge folder")
+			.setName("Forge-Layouts folder")
 			.setDesc(
 				"Where imported fonts are saved (in Fonts) and exports are written (in " +
 					"Exports). Fonts already imported stay where they are."
 			)
 			.addText((text) =>
 				text
-					.setPlaceholder("Layout Forge")
+					.setPlaceholder("Forge-Layouts")
 					.setValue(this.plugin.data.folder)
 					.onChange(async (value) => {
-						this.plugin.data.folder = normalizePath(value.trim() || "Layout Forge");
+						this.plugin.data.folder = normalizePath(value.trim() || "Forge-Layouts");
 						await this.plugin.save();
 					})
 			);
@@ -1789,7 +1793,7 @@ function presetGroups(presets: CustomPreset[]): Map<string, CustomPreset[]> {
 class FoldReportModal extends Modal {
 	constructor(
 		app: App,
-		private plugin: LayoutForgePlugin,
+		private plugin: ForgeLayoutsPlugin,
 		private editor: Editor,
 		private result: { folded: FoldOutcome[]; skipped: FoldOutcome[] }
 	) {
@@ -1891,7 +1895,7 @@ class ImportConfigModal extends Modal {
 
 	constructor(
 		app: App,
-		private plugin: LayoutForgePlugin,
+		private plugin: ForgeLayoutsPlugin,
 		private onDone: () => void
 	) {
 		super(app);
@@ -1901,7 +1905,7 @@ class ImportConfigModal extends Modal {
 		this.titleEl.setText("Import config");
 		this.contentEl.createEl("p", {
 			text:
-				"Paste a Layout Forge config. Presets merge into yours, and a preset of the " +
+				"Paste a Forge-Layouts config. Presets merge into yours, and a preset of the " +
 				"same name on the same field is updated rather than duplicated.",
 		});
 
@@ -1947,7 +1951,7 @@ class ImportConfigModal extends Modal {
 class ExportModal extends Modal {
 	private chosen = new Set<string>();
 
-	constructor(app: App, private plugin: LayoutForgePlugin) {
+	constructor(app: App, private plugin: ForgeLayoutsPlugin) {
 		super(app);
 	}
 
@@ -2084,7 +2088,7 @@ class ImportModal extends Modal {
 
 	constructor(
 		app: App,
-		private plugin: LayoutForgePlugin,
+		private plugin: ForgeLayoutsPlugin,
 		private onDone: () => void
 	) {
 		super(app);

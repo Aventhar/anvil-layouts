@@ -112,7 +112,7 @@ export function parseBundle(json: string): TemplateBundle {
 	const parsed = JSON.parse(json) as TemplateBundle;
 
 	if (!parsed || typeof parsed !== "object" || !parsed.templates) {
-		throw new Error("That does not look like a Layout Forge export.");
+		throw new Error("That does not look like a Forge-Layouts export.");
 	}
 	if (
 		parsed.formatVersion !== BUNDLE_FORMAT &&
