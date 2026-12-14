@@ -11,7 +11,10 @@
  */
 
 import { Fence, findFences, indentOf, layoutIdOf, unquote } from "./fences";
+import { parseYaml } from "obsidian";
+import { noteBlocks } from "./renderer";
 import { Block, LayoutTemplate } from "./types";
+import { entryLines } from "./yaml-text";
 
 const ENTRY_KEY = /^(\s*)("[^"]+"|'[^']+'|[^\s:#][^:]*?)\s*:(?=\s|$)/;
 export const BLOCKS_LINE = /^(\s*)blocks\s*:\s*(\S.*)?$/;
@@ -79,11 +82,40 @@ export interface Item {
 	lines: string[];
 }
 
+export interface ItemList {
+	/** First line after `blocks:`, and one past the list's last line. */
+	at: number;
+	end: number;
+	/** The indent entries are written at. */
+	indent: string;
+	items: Item[];
+	/**
+	 * What the `blocks:` line itself should say once the list is written back. A
+	 * mapping written on that line (`blocks: {title: X}`) is read into items, so the
+	 * line becomes plain `blocks:` with the entries below it.
+	 */
+	header: string;
+	/**
+	 * Set when the line holds something that can't be read as entries: a list, a
+	 * broken mapping. Nothing should be written then, or the note's text would go.
+	 */
+	unreadable?: boolean;
+}
+
+/**
+ * What follows `blocks:` on its own line: a comment to keep, and the YAML before it.
+ * A `#` counts as a comment only after a space and outside quotes and braces' text,
+ * which is near enough: anything this misjudges fails to parse and is left alone.
+ */
+function splitInline(rest: string): { value: string; comment: string } {
+	if (rest.startsWith("#")) return { value: "", comment: rest };
+	const match = /^(\{\s*\})\s+(#.*)$/.exec(rest);
+	if (match) return { value: match[1], comment: match[2] };
+	return { value: rest, comment: "" };
+}
+
 /** Splits a `blocks:` mapping into whole items, keeping each one's text intact. */
-export function readItems(
-	lines: string[],
-	fence: Fence
-): { at: number; end: number; indent: string; items: Item[] } | null {
+export function readItems(lines: string[], fence: Fence): ItemList | null {
 	let blocksAt = -1;
 	for (let i = fence.start; i < fence.end; i++) {
 		if (indentOf(lines[i]) === fence.indent && BLOCKS_LINE.test(lines[i])) {
@@ -92,6 +124,29 @@ export function readItems(
 		}
 	}
 	if (blocksAt === -1) return null;
+
+	const pad = " ".repeat(fence.indent);
+	const { value, comment } = splitInline(BLOCKS_LINE.exec(lines[blocksAt])?.[2] ?? "");
+	if (value !== "") {
+		const header = comment ? `${pad}blocks: ${comment}` : `${pad}blocks:`;
+		const indent = `${pad}  `;
+		let parsed: unknown;
+		try {
+			parsed = (parseYaml(`blocks: ${value}`) as { blocks?: unknown } | null)?.blocks;
+		} catch {
+			parsed = undefined;
+		}
+		const at = blocksAt + 1;
+		if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+			return { at, end: at, indent, items: [], header: lines[blocksAt], unreadable: true };
+		}
+		const items = Object.entries(noteBlocks(parsed) ?? {}).map(([key, text]) => ({
+			key,
+			annotation: false,
+			lines: entryLines(key, text, indent),
+		}));
+		return { at, end: at, indent, items, header };
+	}
 
 	const parentIndent = indentOf(lines[blocksAt]);
 	const items: Item[] = [];
@@ -132,7 +187,7 @@ export function readItems(
 	}
 
 	const indent = " ".repeat(entryIndent === -1 ? parentIndent + 2 : entryIndent);
-	return { at: blocksAt + 1, end, indent, items };
+	return { at: blocksAt + 1, end, indent, items, header: lines[blocksAt] };
 }
 
 /** Trailing blanks would drift into the middle once items move. */
@@ -166,6 +221,8 @@ export function syncBlockList(
 
 		const annotations = plan.filter((item) => item.property);
 		const found = readItems(lines, fence);
+		// Written by hand in a form this can't edit line by line: leave it alone.
+		if (found?.unreadable) continue;
 
 		// No mapping yet: one is only worth adding if there is something to say.
 		if (!found) {
@@ -232,10 +289,8 @@ export function syncBlockList(
 		const flat = rebuilt.flatMap((item, index) =>
 			index === rebuilt.length - 1 ? item.lines : trimTrailingBlanks(item)
 		);
-		// "blocks: {}" holds nothing, so an inline mapping is replaced outright.
-		if (BLOCKS_LINE.exec(lines[found.at - 1])?.[2]) {
-			lines[found.at - 1] = `${" ".repeat(fence.indent)}blocks:`;
-		}
+		// A mapping written on the blocks: line itself gives way to one entry a line.
+		lines[found.at - 1] = found.header;
 		lines.splice(found.at, found.end - found.at, ...flat);
 		count++;
 	}

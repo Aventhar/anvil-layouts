@@ -35,6 +35,21 @@ export function unquote(raw: string): string {
 	return quoted ? raw.slice(1, -1) : raw;
 }
 
+/**
+ * Whether a line closes a fence opened with `marker` at column `indent`.
+ *
+ * As CommonMark has it, and so as Obsidian draws it: the same character, at least as
+ * many, nothing after them, and at most three spaces further in than the opening.
+ * The last part matters most: a note's text sits indented under `blocks:`, so a code
+ * block typed into it must not close the layout block it lives in.
+ */
+export function closesFence(line: string, marker: string, indent: number): boolean {
+	const trimmed = line.trim();
+	if (trimmed.length < marker.length || indentOf(line) > indent + 3) return false;
+	for (const char of trimmed) if (char !== marker[0]) return false;
+	return true;
+}
+
 export function findFences(lines: string[]): Fence[] {
 	const fences: Fence[] = [];
 
@@ -42,17 +57,74 @@ export function findFences(lines: string[]): Fence[] {
 		const open = FENCE_OPEN.exec(lines[i]);
 		if (!open) continue;
 
-		// A fence closes on a marker of the same character, at least as long.
 		const marker = open[2];
-		const closer = new RegExp(`^\\s*${marker[0]}{${marker.length},}\\s*$`);
+		const indent = open[1].length;
 		let end = i + 1;
-		while (end < lines.length && !closer.test(lines[end])) end++;
+		while (end < lines.length && !closesFence(lines[end], marker, indent)) end++;
 
-		fences.push({ start: i + 1, end, indent: open[1].length });
+		fences.push({ start: i + 1, end, indent });
 		i = end;
 	}
 
 	return fences;
+}
+
+const CODE_OPEN = /^(\s*)(`{3,}|~{3,})(.*)$/;
+
+/**
+ * Which lines are code rather than prose: inside any fenced block, whatever its
+ * language, markers included, and the frontmatter at the top of the note. A `#` on
+ * one of these lines is a comment, not a heading.
+ */
+export function codeLines(lines: string[]): boolean[] {
+	const code = lines.map(() => false);
+	let i = 0;
+
+	if (lines[0]?.trim() === "---") {
+		let end = 1;
+		while (end < lines.length && !/^(---|\.\.\.)\s*$/.test(lines[end])) end++;
+		// No closing line: then it was a rule, not frontmatter.
+		if (end < lines.length) {
+			for (let j = 0; j <= end; j++) code[j] = true;
+			i = end + 1;
+		}
+	}
+
+	for (; i < lines.length; i++) {
+		const open = CODE_OPEN.exec(lines[i]);
+		// A backtick fence's info string can't hold a backtick; that is inline code.
+		if (!open || (open[2][0] === "`" && open[3].includes("`"))) continue;
+		const marker = open[2];
+		const indent = open[1].length;
+		code[i] = true;
+		let end = i + 1;
+		while (end < lines.length && !closesFence(lines[end], marker, indent)) {
+			code[end] = true;
+			end++;
+		}
+		if (end < lines.length) code[end] = true;
+		i = end;
+	}
+
+	return code;
+}
+
+/**
+ * Markdown with its layout blocks taken out.
+ *
+ * Text drawn inside a layout must not draw a layout block itself: a section that
+ * holds the note's own block would draw the layout, which reads the section, which
+ * draws the layout, without end. Nesting a layout is what a layout block inside the
+ * layout is for.
+ */
+export function withoutLayoutBlocks(markdown: string): string {
+	if (!FENCE_HINT.test(markdown)) return markdown;
+	const lines = markdown.split("\n");
+	const drop = new Set<number>();
+	for (const fence of findFences(lines)) {
+		for (let i = fence.start - 1; i <= Math.min(fence.end, lines.length - 1); i++) drop.add(i);
+	}
+	return lines.filter((_, i) => !drop.has(i)).join("\n");
 }
 
 /** The layout a fence is bound to, or null if it has no usable `layout:` line. */

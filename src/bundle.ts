@@ -264,10 +264,12 @@ export function planImport(
 	bundle: TemplateBundle
 ): ImportPlan {
 	const byId = new Map(existing.map((t) => [t.id, t]));
-	const taken = new Set(byId.keys());
 	const renamed = new Map<string, string>();
 	const skipped: string[] = [];
 	const incoming = Object.entries(bundle.templates);
+	// Incoming ids count as taken too: a bundle holding both "x" and "x-imported" must
+	// not have its renamed "x" land on top of its own "x-imported".
+	const taken = new Set([...byId.keys(), ...incoming.map(([id]) => id)]);
 
 	for (const [id, template] of incoming) {
 		const current = byId.get(id);

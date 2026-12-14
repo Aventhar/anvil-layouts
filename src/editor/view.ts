@@ -161,6 +161,33 @@ export class LayoutEditor extends Component {
 		return this.dirty;
 	}
 
+	/** A copy of the edits not yet saved, or null when there are none. */
+	unsavedDraft(): LayoutTemplate | null {
+		return this.dirty && this.draft
+			? (JSON.parse(JSON.stringify(this.draft)) as LayoutTemplate)
+			: null;
+	}
+
+	/**
+	 * Offers back edits rescued when an editor closed with them unsaved. Asked
+	 * whatever this editor opened on, and only once: declined, they are gone.
+	 */
+	private async offerRescuedDraft(): Promise<void> {
+		const rescued = await this.plugin.takeRescuedDraft();
+		if (!rescued) return;
+		if (!this.confirm(`Restore the unsaved changes to “${rescued.name}” from the editor you closed?`)) {
+			return;
+		}
+		if (!this.confirmDiscard()) return;
+		this.draft = rescued;
+		this.selectedId = rescued.root.id;
+		const saved = this.plugin.get(rescued.id);
+		this.dirty = saved === undefined || JSON.stringify(saved) !== JSON.stringify(rescued);
+		this.pendingRenames.clear();
+		this.resetHistory();
+		this.rebuild(true);
+	}
+
 	/** Asks before throwing away unsaved edits. True when it is fine to go ahead. */
 	confirmDiscard(): boolean {
 		return !this.dirty || this.confirm("Discard unsaved changes to this layout?");
@@ -261,6 +288,7 @@ export class LayoutEditor extends Component {
 		} else {
 			await this.loadForActiveNote();
 		}
+		await this.offerRescuedDraft();
 	}
 
 	/**
@@ -293,8 +321,8 @@ export class LayoutEditor extends Component {
 
 	/**
 	 * Starts an unsaved layout, blank or as a copy of a starter. Marked as changed from
-	 * the outset, so it cannot be closed away without being asked — it does not exist
-	 * anywhere until it is saved.
+	 * the outset, so a dialog asks before it is closed away and a closed tab keeps it
+	 * to restore: it does not exist anywhere until it is saved.
 	 */
 	private startNew(starter: Starter | null = null): void {
 		const id = newBlockId("layout");
@@ -503,7 +531,7 @@ export class LayoutEditor extends Component {
 			this.syncHistoryButtons();
 
 			// A layout that has never been saved has nothing to revert to — discarding it
-			// is what the layout picker and Obsidian's own tab close already handle.
+			// is what the layout picker does, and closing a tab keeps it to restore later.
 			const saved = this.plugin.get(this.draft.id) !== undefined;
 			picker.addButton((b) =>
 				b
@@ -1689,8 +1717,11 @@ export class LayoutEditorView extends ItemView {
 	}
 
 	async onClose(): Promise<void> {
+		// A tab or window closes without asking, so unsaved edits are kept instead.
+		const unsaved = this.editor?.unsavedDraft();
 		if (this.editor) this.removeChild(this.editor);
 		this.editor = null;
+		if (unsaved) await this.plugin.rescueDraft(unsaved);
 	}
 }
 

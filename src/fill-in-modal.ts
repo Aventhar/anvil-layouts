@@ -1,6 +1,7 @@
 import { App, Modal, Notice, Setting, TFile, parseYaml } from "obsidian";
 import { ImagePickerModal } from "./editor/image-picker";
 import { FillableBlock, fenceSource, fillableBlocks, findLayoutFence, setBlockTexts } from "./fill-in";
+import { noteBlocks } from "./renderer";
 import { InstanceSpec, LayoutTemplate } from "./types";
 
 /**
@@ -120,12 +121,10 @@ export class FillInModal extends Modal {
 		const fence = findLayoutFence(lines, this.template.id, this.openLine);
 		if (!fence) return {};
 		try {
-			const blocks = (parseYaml(fenceSource(lines, fence)) as InstanceSpec | null)?.blocks ?? {};
+			const blocks = noteBlocks((parseYaml(fenceSource(lines, fence)) as InstanceSpec | null)?.blocks);
 			const out: Record<string, string> = {};
-			for (const [id, value] of Object.entries(blocks)) {
-				// A multi-line entry ends in a newline that nobody typed.
-				if (value !== null && value !== undefined) out[id] = String(value).replace(/\n$/, "");
-			}
+			// A multi-line entry ends in a newline that nobody typed.
+			for (const [id, value] of Object.entries(blocks ?? {})) out[id] = value.replace(/\n$/, "");
 			return out;
 		} catch {
 			return {};
@@ -143,6 +142,7 @@ export class FillInModal extends Modal {
 		const order = this.fields.map((f) => f.block.id);
 		let wrote = false;
 		let missing = false;
+		let refused = false;
 		// Re-read inside process(), so an edit made while the form was open survives.
 		await this.app.vault.process(this.file, (data) => {
 			const lines = data.split("\n");
@@ -152,9 +152,11 @@ export class FillInModal extends Modal {
 			}
 			const result = setBlockTexts(data, this.template.id, changed, order, this.openLine);
 			wrote = result.changed;
+			refused = result.refused === true;
 			return result.text;
 		});
 		if (missing) new Notice(`“${this.file.basename}” no longer has a block for this layout.`);
+		else if (refused) new Notice(`Couldn’t save to “${this.file.basename}”: its blocks: line holds YAML that can’t be edited here. Put each entry on a line of its own.`);
 		else if (wrote) new Notice(`Saved to “${this.file.basename}”.`);
 	}
 }

@@ -1,6 +1,7 @@
 import { SavedStyle, resolveStyle } from "./saved-styles";
 import { matchRule, styleWithRule } from "./by-value";
 import { readPath } from "./property-path";
+import { withoutLayoutBlocks } from "./fences";
 import {
 	App,
 	Component,
@@ -181,6 +182,37 @@ export function linkTarget(href: string): string {
 export function propertyText(raw: unknown): string {
 	if (typeof raw === "object" && raw !== null) return "```json\n" + JSON.stringify(raw, null, 2) + "\n```";
 	return String(raw);
+}
+
+/**
+ * A layout block's `blocks:` list as text, whatever YAML made of it.
+ *
+ * A note writes `hp: 12`, `done: true`, `date: 2024-01-01` or a list as freely as
+ * text, and YAML reads those as numbers, flags, dates and arrays. Each becomes the
+ * text it was typed as, a list a markdown list, so one entry can't stop the whole
+ * layout drawing. Anything not a mapping counts as no list at all.
+ */
+export function noteBlocks(raw: unknown): Record<string, string> | undefined {
+	if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return undefined;
+	const out: Record<string, string> = {};
+	for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+		if (value === null || value === undefined) continue;
+		if (typeof value === "string") out[key] = value;
+		else if (value instanceof Date) out[key] = dateText(value);
+		else if (Array.isArray(value)) {
+			out[key] = value
+				.filter((item) => item !== null && item !== undefined)
+				.map((item) => `- ${item instanceof Date ? dateText(item) : propertyText(item)}`)
+				.join("\n");
+		} else out[key] = propertyText(value);
+	}
+	return out;
+}
+
+/** A date as it was most likely typed: the day alone when no time was given. */
+function dateText(date: Date): string {
+	const iso = date.toISOString();
+	return iso.endsWith("T00:00:00.000Z") ? iso.slice(0, 10) : iso;
 }
 
 /**
@@ -810,7 +842,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 	 * exactly like one to a real note, in every layout.
 	 */
 	private async renderMarkdown(markdown: string, el: HTMLElement, pass: Component): Promise<void> {
-		await MarkdownRenderer.render(this.app, markdown, el, this.sourcePath, pass);
+		await MarkdownRenderer.render(this.app, withoutLayoutBlocks(markdown), el, this.sourcePath, pass);
 		for (const link of Array.from(el.querySelectorAll<HTMLElement>("a.internal-link"))) {
 			const href = link.getAttribute("data-href") ?? link.getAttribute("href") ?? "";
 			const path = linkTarget(href);

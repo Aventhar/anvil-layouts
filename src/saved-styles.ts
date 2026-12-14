@@ -109,7 +109,8 @@ export function planStyleImport(
 	incoming: SavedStyle[]
 ): { add: SavedStyle[]; renamed: Map<string, string> } {
 	const byId = new Map(existing.map((s) => [s.id, s]));
-	const pool = [...existing];
+	// Incoming ids count as taken too, so a renamed style can't land on one of them.
+	const pool = [...existing, ...incoming];
 	const add: SavedStyle[] = [];
 	const renamed = new Map<string, string>();
 

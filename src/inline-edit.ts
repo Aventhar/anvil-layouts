@@ -131,6 +131,7 @@ function startEditing(block: HTMLElement, target: InlineEditTarget): void {
 /** Writes one block's text. An empty box removes the entry, so the layout's own text returns. */
 async function write(target: InlineEditTarget, id: string, value: string): Promise<void> {
 	let missing = false;
+	let refused = false;
 	// Re-read inside process(), so an edit made meanwhile is kept.
 	await target.app.vault.process(target.file, (data) => {
 		const openLine = target.openLine();
@@ -139,7 +140,10 @@ async function write(target: InlineEditTarget, id: string, value: string): Promi
 			return data;
 		}
 		const text = value.trim() === "" ? undefined : value.replace(/\s+$/, "");
-		return setBlockTexts(data, target.layoutId, { [id]: text }, target.order(), openLine).text;
+		const result = setBlockTexts(data, target.layoutId, { [id]: text }, target.order(), openLine);
+		refused = result.refused === true;
+		return result.text;
 	});
 	if (missing) new Notice(`“${target.file.basename}” no longer has a block for this layout.`);
+	else if (refused) new Notice(`Couldn’t save to “${target.file.basename}”: its blocks: line holds YAML that can’t be edited here. Put each entry on a line of its own.`);
 }

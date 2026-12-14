@@ -95,10 +95,13 @@ import {
 	LayoutRenderChild,
 	TemplateLookup,
 	exampleFence,
+	noteBlocks,
 	renderErrorBox,
 	stripEmbedSyntax,
 } from "./src/renderer";
 import { Block, BlockStyle, InstanceSpec, LayoutTemplate } from "./src/types";
+import { createLayoutsApi } from "./src/api";
+import { publishApi } from "./src/kit";
 
 // Deliberately not shortened to "lf": a two-letter language is far more likely to
 // collide with another plugin's code block, and the loser of that race renders nothing.
@@ -126,6 +129,12 @@ interface AnvilLayoutsData {
 	folder: string;
 	/** Layout id -> path of the note its editor preview takes data from ("Preview with…"). */
 	previewNotes: Record<string, string>;
+	/**
+	 * Unsaved edits from an editor tab or window that was closed, kept until the
+	 * editor next opens and offers them back. Obsidian gives a tab no way to ask
+	 * before it closes, so this is how closing one never loses work.
+	 */
+	rescuedDraft: LayoutTemplate | null;
 	/** Layouts offered as starting points in the New layout gallery, in the order added. */
 	starterIds: string[];
 	/** Named colours any colour field can use. See src/palette.ts. */
@@ -176,6 +185,7 @@ function defaultData(): AnvilLayoutsData {
 		fonts: [],
 		folder: "Anvil-Layouts",
 		previewNotes: {},
+		rescuedDraft: null,
 		starterIds: [],
 		palette: [],
 		foldLayoutProperties: false,
@@ -207,6 +217,8 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	 * setting.
 	 */
 	styleClipboard: CopiedStyle | null = null;
+
+	private readonly settingTab = new AnvilLayoutsSettingTab(this.app, this);
 
 	async onload(): Promise<void> {
 		const saved = (await this.loadData()) as SavedData | null;
@@ -253,6 +265,8 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 				);
 				return;
 			}
+
+			spec = { layout: spec.layout, blocks: noteBlocks(spec.blocks) };
 
 			// The layout draws into its own element: it empties that on every redraw,
 			// which would take the Fill in button with it.
@@ -340,10 +354,42 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 
 		this.addRibbonIcon("layout-grid", "Open layout editor", () => void this.openEditor());
 
-		this.addSettingTab(new AnvilLayoutsSettingTab(this.app, this));
+		this.addSettingTab(this.settingTab);
 
 		this.setUpFonts();
 		this.setUpPalette();
+
+		// Last, so another Anvil plugin told of it finds everything ready.
+		publishApi(this, createLayoutsApi(this, this.manifest.version));
+	}
+
+	/**
+	 * Settings rewritten from outside, by Obsidian Sync most often. Taken in at once:
+	 * otherwise the next save here would write this device's older copy over them,
+	 * and a layout made on another device would be lost.
+	 */
+	async onExternalSettingsChange(): Promise<void> {
+		const saved = (await this.loadData()) as SavedData | null;
+		const next = Object.assign(defaultData(), saved);
+		migrateData(next, saved);
+
+		const before = this.data;
+		this.data = next;
+
+		// Notes redraw for each layout that changed, arrived or went; for all of them
+		// when the styles or colours they may share changed.
+		const shared = (data: AnvilLayoutsData): string =>
+			JSON.stringify([data.savedStyles, data.palette]);
+		const everything = shared(before) !== shared(next);
+		const oldText = new Map(before.templates.map((t) => [t.id, JSON.stringify(t)]));
+		const newText = new Map(next.templates.map((t) => [t.id, JSON.stringify(t)]));
+		for (const id of new Set([...oldText.keys(), ...newText.keys()])) {
+			if (everything || oldText.get(id) !== newText.get(id)) this.notifyTemplateChanged(id);
+		}
+
+		this.repaint();
+		await this.fonts.reload();
+		if (this.settingTab.containerEl.isShown()) this.settingTab.update();
 	}
 
 	onunload(): void {
@@ -993,6 +1039,24 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		for (const template of this.data.templates) {
 			if (usesOf([template], id).blocks > 0) this.notifyTemplateChanged(template.id);
 		}
+	}
+
+	/** Keeps an editor's unsaved edits as it closes, and says where they went. */
+	async rescueDraft(draft: LayoutTemplate): Promise<void> {
+		this.data.rescuedDraft = draft;
+		await this.save();
+		new Notice(
+			`Unsaved changes to “${draft.name}” were kept. Open the layout editor to get them back.`
+		);
+	}
+
+	/** The edits rescued from a closed editor, handed out once. */
+	async takeRescuedDraft(): Promise<LayoutTemplate | null> {
+		const draft = this.data.rescuedDraft;
+		if (!draft) return null;
+		this.data.rescuedDraft = null;
+		await this.save();
+		return draft;
 	}
 
 	async save(): Promise<void> {

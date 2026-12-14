@@ -11,8 +11,8 @@
  * moved content contains a fence of its own.
  */
 
-import { Fence, findFences, indentOf, layoutIdOf } from "./fences";
-import { blockListPlan, syncBlockList } from "./reorder";
+import { Fence, codeLines, findFences, indentOf, layoutIdOf } from "./fences";
+import { blockListPlan, readItems, syncBlockList } from "./reorder";
 import { Block, LayoutTemplate } from "./types";
 
 export interface FoldOutcome {
@@ -74,10 +74,13 @@ interface HeadingRef {
 function parseHeadings(lines: string[], fences: Fence[]): HeadingRef[] {
 	const inFence = (line: number): boolean =>
 		fences.some((fence) => line >= fence.start - 1 && line <= fence.end);
+	// A "# comment" in a code block or the frontmatter is not a heading: taking it for
+	// one would cut the code block in half and carry the rest into the layout.
+	const code = codeLines(lines);
 
 	const headings: HeadingRef[] = [];
 	lines.forEach((line, index) => {
-		if (inFence(index)) return;
+		if (inFence(index) || code[index]) return;
 		const match = HEADING.exec(line);
 		if (match) headings.push({ line: index, level: match[1].length, text: match[2] });
 	});
@@ -130,6 +133,15 @@ export function foldSections(
 	lookup: (id: string) => LayoutTemplate | undefined
 ): FoldResult {
 	const lines = content.split("\n");
+	// A list written on the blocks: line itself is first put one entry a line, so the
+	// folded entries join it rather than replace it. Back to front, so line numbers
+	// of the fences still to come stay put.
+	for (const fence of findFences(lines).reverse()) {
+		const found = readItems(lines, fence);
+		if (!found || found.unreadable || found.header === lines[found.at - 1]) continue;
+		lines[found.at - 1] = found.header;
+		lines.splice(found.at, 0, ...found.items.flatMap((item) => item.lines));
+	}
 	const fences = findFences(lines);
 	const headings = parseHeadings(lines, fences);
 
@@ -146,6 +158,18 @@ export function foldSections(
 		const id = layoutIdOf(lines, fence);
 		const template = id ? lookup(id) : undefined;
 		if (!template) continue;
+
+		if (readItems(lines, fence)?.unreadable) {
+			for (const block of sectionBlocks(template)) {
+				skipped.push({
+					layout: template.id,
+					block: block.id,
+					heading: block.heading,
+					reason: "its blocks: line holds YAML this can't edit; put each entry on a line of its own",
+				});
+			}
+			continue;
+		}
 
 		const existingKeys = new Set<string>();
 		for (let i = fence.start; i < fence.end; i++) {
@@ -190,7 +214,9 @@ export function foldSections(
 			}
 
 			const indent = " ".repeat(fence.indent + 2);
-			const lines_ = [`${indent}${block.id}: |`];
+			// An explicit indent, or a body whose first line is indented code would have
+			// YAML take that deeper indent as the whole entry's.
+			const lines_ = [`${indent}${block.id}: |2`];
 			for (const line of body) lines_.push(line.trim() === "" ? "" : `${indent}  ${line}`);
 			entries.push({ id: block.id, lines: lines_ });
 
