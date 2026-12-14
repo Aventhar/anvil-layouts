@@ -809,7 +809,9 @@ Every setting below turns up in Obsidian's settings search.
 - *Fold properties in notes with a layout* — off by default. On, a note that uses a
   layout opens with its properties folded, since they can run long and sit above
   the layout they feed. Click **Properties** to unfold them; a note you unfold stays
-  that way until you open it again. Other notes are left as they are.
+  that way until you open it again. Other notes are left as they are. With
+  [Anvil-Tools](https://github.com/Aventhar/anvil-tools)' *Fold properties on open*
+  switched on, any note it folds or keeps open is left to it.
 - **New layout**, export selected layouts and import layouts. Under **Your layouts**,
   a row per layout with **Edit**, **Export** and **Delete**.
 - *Sample layouts* — **Install…** downloads the worked examples from GitHub and puts

@@ -941,27 +941,34 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		if (!view || !file || file.extension !== "md") return;
 		if (this.foldedOpen.get(view.leaf) === file.path) return;
 		this.foldedOpen.set(view.leaf, file.path);
-		// One owner per job: when Anvil-Tools folds this note's properties, it is left
-		// to that, so the user never sees it done twice.
-		const tools = getApi<AnvilToolsApi>(this.app, TOOLS_PLUGIN_ID, TOOLS_API_VERSION);
-		if (tools?.foldsPropertiesOf(file.path)) return;
 		if (!FENCE_HINT.test(await this.app.vault.cachedRead(file))) return;
 
 		// The properties are drawn a moment after the note opens. Cleared on unload, so a
 		// disabled plugin does nothing more.
 		const timer = window.setTimeout(() => {
 			this.foldTimers.delete(timer);
-			if (view.file !== file) return;
-			const reading = view.getMode() === "preview";
-			const shown = view.containerEl.querySelector<HTMLElement>(
-				reading ? ".markdown-reading-view .metadata-container" : ".markdown-source-view .metadata-container"
-			);
-			// Only ever folds: properties already folded, or not shown at all, are left be.
-			if (!shown || shown.hasClass("is-collapsed")) return;
-			// The header's own click, as a person folds them: the same in either view.
-			shown.querySelector<HTMLElement>(".metadata-properties-heading")?.click();
+			void this.foldDrawnProperties(view, file);
 		}, 150);
 		this.foldTimers.add(timer);
+	}
+
+	private async foldDrawnProperties(view: MarkdownView, file: TFile): Promise<void> {
+		if (view.file !== file) return;
+		// One owner per job: when Anvil-Tools folds this note's properties, it is left
+		// to that, so the user never sees it done twice; and when Anvil-Tools keeps them
+		// open (the note's own fold-properties: false, say), they stay open here too.
+		// Asked now, once the view the note opened in is settled.
+		const tools = getApi<AnvilToolsApi>(this.app, TOOLS_PLUGIN_ID, TOOLS_API_VERSION);
+		if (tools && (await tools.propertiesOnOpen(file.path))) return;
+		if (view.file !== file) return;
+		const reading = view.getMode() === "preview";
+		const shown = view.containerEl.querySelector<HTMLElement>(
+			reading ? ".markdown-reading-view .metadata-container" : ".markdown-source-view .metadata-container"
+		);
+		// Only ever folds: properties already folded, or not shown at all, are left be.
+		if (!shown || shown.hasClass("is-collapsed")) return;
+		// The header's own click, as a person folds them: the same in either view.
+		shown.querySelector<HTMLElement>(".metadata-properties-heading")?.click();
 	}
 
 	/** Folds waiting for a note's properties to be drawn. */
@@ -1601,7 +1608,7 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 							"The properties a layout reads can run long, and sit above the layout they " +
 							"feed. On, they are folded when such a note opens; click Properties to " +
 							"unfold them. Other notes are left as they are. With Anvil-Tools' Fold " +
-							"properties on open switched on, the notes it folds are left to it.",
+							"properties on open switched on, the notes it folds or keeps open are left to it.",
 						control: { type: "toggle", key: "foldLayoutProperties" },
 					},
 					{

@@ -1,4 +1,4 @@
-// Generated from anvil-kit 0.2.0. Do not edit: change anvil-kit, then run its `npm run sync`.
+// Generated from anvil-kit 0.3.0. Do not edit: change anvil-kit, then run its `npm run sync`.
 /**
  * What Anvil-Tools offers the rest of the suite.
  *
@@ -16,6 +16,9 @@ export const TOOLS_MODULES = {
 	foldProperties: "fold-properties",
 } as const;
 
+/** See AnvilToolsApi.propertiesOnOpen. */
+export type PropertiesOnOpen = "fold" | "open";
+
 export interface ToolModuleSummary {
 	id: string;
 	name: string;
@@ -30,10 +33,17 @@ export interface AnvilToolsApi extends AnvilApi {
 	isOn(moduleId: string): boolean;
 
 	/**
-	 * Whether Anvil-Tools will fold this note's properties when it opens. A plugin that
-	 * would fold them too leaves the job to it, so the user sees it done once.
+	 * What Anvil-Tools decides for this note's properties as it opens:
+	 * - "fold": it folds them. A plugin that would fold them too leaves the job to it,
+	 *   so the user sees it done once.
+	 * - "open": the user wants them left open (a note's own `fold-properties: false`,
+	 *   say). A plugin that would fold them leaves them open as well.
+	 * - undefined: not Anvil-Tools' call. Other plugins follow their own settings.
+	 *
+	 * Ask once the note's properties are drawn, about 150 ms after it opens: the answer
+	 * can depend on the view the note opened in, which isn't settled before then.
 	 */
-	foldsPropertiesOf(path: string): boolean;
+	propertiesOnOpen(path: string): Promise<PropertiesOnOpen | undefined>;
 
 	/** Calls back when a module is switched on or off, or its settings change. */
 	onModulesChanged(callback: () => void, owner: Component): void;
