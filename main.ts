@@ -103,7 +103,7 @@ import {
 } from "./src/renderer";
 import { Block, BlockStyle, InstanceSpec, LayoutTemplate } from "./src/types";
 import { createLayoutsApi } from "./src/api";
-import { publishApi } from "./src/kit";
+import { AnvilToolsApi, TOOLS_API_VERSION, TOOLS_PLUGIN_ID, getApi, publishApi } from "./src/kit";
 
 // Deliberately not shortened to "lf": a two-letter language is far more likely to
 // collide with another plugin's code block, and the loser of that race renders nothing.
@@ -941,6 +941,10 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		if (!view || !file || file.extension !== "md") return;
 		if (this.foldedOpen.get(view.leaf) === file.path) return;
 		this.foldedOpen.set(view.leaf, file.path);
+		// One owner per job: when Anvil-Tools folds this note's properties, it is left
+		// to that, so the user never sees it done twice.
+		const tools = getApi<AnvilToolsApi>(this.app, TOOLS_PLUGIN_ID, TOOLS_API_VERSION);
+		if (tools?.foldsPropertiesOf(file.path)) return;
 		if (!FENCE_HINT.test(await this.app.vault.cachedRead(file))) return;
 
 		// The properties are drawn a moment after the note opens. Cleared on unload, so a
@@ -1596,7 +1600,8 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 						desc:
 							"The properties a layout reads can run long, and sit above the layout they " +
 							"feed. On, they are folded when such a note opens; click Properties to " +
-							"unfold them. Other notes are left as they are.",
+							"unfold them. Other notes are left as they are. With Anvil-Tools' Fold " +
+							"properties on open switched on, the notes it folds are left to it.",
 						control: { type: "toggle", key: "foldLayoutProperties" },
 					},
 					{

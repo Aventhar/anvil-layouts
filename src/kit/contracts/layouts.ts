@@ -1,4 +1,4 @@
-// Generated from anvil-kit 0.1.0. Do not edit: change anvil-kit, then run its `npm run sync`.
+// Generated from anvil-kit 0.2.0. Do not edit: change anvil-kit, then run its `npm run sync`.
 /**
  * What Anvil-Layouts offers the rest of the suite.
  *
