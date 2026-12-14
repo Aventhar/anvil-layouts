@@ -965,9 +965,21 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (layout.align) el.style.alignItems = layout.align;
 	}
 
+	/**
+	 * Placement goes in CSS variables, with a class saying which are set, rather than
+	 * in grid-column and grid-row: the stylesheet has to undo it on a phone, and an
+	 * inline style could only be undone with !important. The class matters because
+	 * variables inherit — a nested block must not take its parent's column.
+	 */
 	private applyPlacement(el: HTMLElement, block: Block): void {
-		if (block.placement?.col) el.style.gridColumn = block.placement.col;
-		if (block.placement?.row) el.style.gridRow = block.placement.row;
+		if (block.placement?.col) {
+			el.setCssProps({ "--al-col": block.placement.col });
+			el.addClass("al-has-col");
+		}
+		if (block.placement?.row) {
+			el.setCssProps({ "--al-row": block.placement.row });
+			el.addClass("al-has-row");
+		}
 	}
 
 	private applyStyle(el: HTMLElement, style: BlockStyle | undefined): void {
@@ -994,7 +1006,12 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		}
 		if (style.textAlign) s.textAlign = style.textAlign;
 		if (style.minHeight) s.minHeight = style.minHeight;
-		if (style.maxHeight) s.maxHeight = style.maxHeight;
+		// Max height and overflow are variables, like placement, so that print can let a
+		// scrolling block run its full length. See .al-scrolls in styles.css.
+		if (style.maxHeight) {
+			el.setCssProps({ "--al-max-height": style.maxHeight });
+			el.addClass("al-has-max-height");
+		}
 		// A path that no longer resolves leaves the block unstyled rather than stamping
 		// a broken url() that paints nothing and explains nothing.
 		const imageUrl = style.backgroundImage
@@ -1014,8 +1031,12 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		this.applyBox(el, style);
 		this.applyEdges(el, style);
 		// A fixed height without an overflow policy silently clips content.
-		if (style.overflow) s.overflow = style.overflow;
-		else if (style.maxHeight) s.overflow = "auto";
+		const overflow = style.overflow ?? (style.maxHeight ? "auto" : undefined);
+		if (overflow) {
+			el.setCssProps({ "--al-overflow": overflow });
+			el.addClass("al-has-overflow");
+			if (overflow === "auto") el.addClass("al-scrolls");
+		}
 		// Only printing reads these; on screen they do nothing.
 		if (style.printBreak === "keep") s.breakInside = "avoid";
 		else if (style.printBreak === "split") s.breakInside = "auto";

@@ -1,0 +1,65 @@
+# Contributing to Anvil-Layouts
+
+Thanks for helping. Bug reports, ideas and pull requests are all welcome.
+
+## Reporting a bug
+
+Open an [issue](https://github.com/aventhar/anvil-layouts/issues) and include:
+
+- your Anvil-Layouts and Obsidian versions, and whether you're on desktop or mobile;
+- what you did, what you expected, and what happened instead;
+- the layout, if one is involved. **Export** (Settings → Anvil-Layouts → Layouts)
+  copies it to the clipboard, ready to paste into the issue. Leave out anything private;
+- any red error box, and any errors in the developer console (`Ctrl+Shift+I`, or
+  `Cmd+Opt+I` on macOS) that mention Anvil-Layouts.
+
+If a layout won't render, check
+[When something will not render](README.md#when-something-will-not-render) first.
+
+Report a security issue privately, not in a public issue. Use GitHub's
+[private vulnerability reporting](https://github.com/aventhar/anvil-layouts/security/advisories/new).
+
+## Suggesting a feature
+
+Open an issue that describes what you're trying to make, not only the setting you
+want. A note type you'd like to lay out is the most useful example.
+[DESIGN.md](DESIGN.md) explains what the plugin is meant to do and what it leaves to
+other plugins. Read it before proposing something large.
+
+## Pull requests
+
+For anything bigger than a small fix, open an issue first so we can agree on the
+approach.
+
+Setup is in the README under [Development](README.md#development). Requires
+Node.js 20.19 or later. Before you open the pull request, these must pass:
+
+```
+npm run check   # typecheck
+npm test        # tests
+npm run lint    # Obsidian's plugin review rules
+npm run build
+```
+
+The release workflow runs the same checks. Some things to keep in mind:
+
+- **minAppVersion is enforced.** Lint fails on any Obsidian API newer than the
+  `minAppVersion` in `manifest.json`. Don't raise it without a good reason.
+- **Popout windows.** Create elements and check types against the window they're
+  in (`el.doc`, `el.win`), not the global `document` or `window`.
+- **Notes are the user's.** The plugin writes to notes only when a layout is saved
+  and the user accepts the offered updates. Keep it that way; see
+  [What it touches](README.md#what-it-touches).
+- **No network or remote code.** The one request it makes, downloading the samples,
+  happens only when the user asks for it.
+- **Tests.** Logic that runs without Obsidian (parsing, fonts, export and import,
+  styles) belongs in `test/`. Add or update tests with your change.
+- **Docs.** If you change what a user sees or does, update the README.
+
+Keep each pull request to one change, and describe in it what you tested inside
+Obsidian.
+
+## License
+
+By contributing, you agree that your work is released under the project's
+[MIT License](LICENSE).

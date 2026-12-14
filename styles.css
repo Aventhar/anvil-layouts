@@ -14,6 +14,25 @@
 	min-width: 0; /* lets grid children shrink instead of overflowing the note */
 }
 
+/* Settings the renderer passes as variables, so the rules below for phones and print
+   can override them without !important. A class marks each one a block sets itself:
+   variables inherit, and a nested block must not take its parent's. */
+.anvil-layouts .al-block.al-has-col {
+	grid-column: var(--al-col);
+}
+
+.anvil-layouts .al-block.al-has-row {
+	grid-row: var(--al-row);
+}
+
+.anvil-layouts .al-block.al-has-max-height {
+	max-height: var(--al-max-height);
+}
+
+.anvil-layouts .al-block.al-has-overflow {
+	overflow: var(--al-overflow);
+}
+
 .anvil-layouts .al-container {
 	align-content: start;
 }
@@ -971,24 +990,29 @@
 }
 
 /*
- * Narrow screens: collapse every grid to a single column rather than squeezing.
- *
- * !important is required here, not stylistic. The renderer sets display and grid
- * placement as inline styles, which no selector can outrank — inline loses only to
- * !important. Removing these silently breaks every layout on a phone.
+ * Narrow screens: collapse every grid and row to a single column rather than
+ * squeezing. These outrank the layout classes and the placement rules above by
+ * specificity, or by coming later.
  *
  * Screens only: a printed page is about 700px wide too, and a PDF export should keep
  * its columns.
  */
 @media screen and (max-width: 700px) {
-	.anvil-layouts .al-container {
-		display: block !important;
+	.anvil-layouts .al-container.al-layout-grid,
+	.anvil-layouts .al-container.al-layout-row {
+		display: block;
 	}
 
 	.anvil-layouts .al-block {
-		grid-column: auto !important;
-		grid-row: auto !important;
 		margin-bottom: 16px;
+	}
+
+	.anvil-layouts .al-block.al-has-col {
+		grid-column: auto;
+	}
+
+	.anvil-layouts .al-block.al-has-row {
+		grid-row: auto;
 	}
 }
 
@@ -1455,9 +1479,9 @@ button.al-starter-card:focus-visible {
 	}
 
 	/* A block set to scroll would cut its content off on paper. */
-	.anvil-layouts .al-block[style*="overflow: auto"] {
-		overflow: visible !important;
-		max-height: none !important;
+	.anvil-layouts .al-block.al-scrolls {
+		overflow: visible;
+		max-height: none;
 	}
 }
 
@@ -1557,8 +1581,9 @@ button.al-palette-swatch:focus-visible {
 	cursor: text;
 }
 
-.anvil-layouts .al-inline-hidden {
-	display: none !important;
+/* Specific enough to outrank the display any block or markdown element is given. */
+.anvil-layouts .al-inline-editing > .al-inline-hidden {
+	display: none;
 }
 
 /* The box takes the block's own type and color, so editing looks like the result. */

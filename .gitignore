@@ -20,3 +20,6 @@ data.json.*
 
 # Working folder for full-size captures; the resized copies in docs/ are what ship
 Screen Captures/
+
+# Files and notes from the pre-rename releases (tags kept as archive/<version>)
+release-archive/

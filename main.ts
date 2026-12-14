@@ -11,6 +11,8 @@ import {
 	Plugin,
 	PluginSettingTab,
 	Setting,
+	SettingDefinition,
+	SettingDefinitionItem,
 	TFile,
 	TFolder,
 	ToggleComponent,
@@ -1293,7 +1295,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 			const { data } = entry;
 			await this.app.vault.createBinary(
 				path,
-				data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer
+				data.slice().buffer
 			);
 			report.written++;
 		};
@@ -1395,212 +1397,403 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	}
 }
 
+/** The plugin settings a plain control edits, by key. */
+type ControlKey = "editorMode" | "autoUpdateNotes" | "foldLayoutProperties" | "folder";
+
+/**
+ * Settings, described as definitions so that Obsidian can draw them and find them
+ * in its settings search. Rows with buttons are drawn by their own `render`; after
+ * a change that adds or removes rows, `update()` draws the tab again. Rows in the
+ * lists carry their item's id, since two layouts or colors can share a name.
+ */
 class AnvilLayoutsSettingTab extends PluginSettingTab {
 	constructor(app: App, private plugin: AnvilLayoutsPlugin) {
 		super(app, plugin);
 	}
 
-	/**
-	 * Saved presets, grouped by the field they belong to. Listing them here is the only
-	 * place they can be reviewed as a set — in the editor each field only ever sees
-	 * its own.
-	 */
-	private renderPresets(containerEl: HTMLElement): void {
-		const groups = presetGroups(this.plugin.data.presets);
+	getControlValue(key: string): unknown {
+		return this.plugin.data[key as ControlKey];
+	}
 
-		if (groups.size === 0) {
-			containerEl.createDiv({
-				cls: "setting-item-description al-preset-empty",
-				text:
+	async setControlValue(key: string, value: unknown): Promise<void> {
+		const data = this.plugin.data;
+		switch (key as ControlKey) {
+			case "editorMode":
+				data.editorMode = value as EditorMode;
+				break;
+			case "autoUpdateNotes":
+				data.autoUpdateNotes = value === true;
+				break;
+			case "foldLayoutProperties":
+				data.foldLayoutProperties = value === true;
+				break;
+			case "folder":
+				data.folder = normalizePath(String(value).trim() || "Anvil-Layouts");
+				break;
+		}
+		await this.plugin.save();
+	}
+
+	getSettingDefinitions(): SettingDefinitionItem[] {
+		return [
+			{
+				type: "group",
+				heading: "Editor",
+				items: [
+					{
+						name: "Open the editor as",
+						desc:
+							"A dialog sits over the workspace and closes when you are done. A window " +
+							"can sit beside the note you are styling. A tab sits among your notes. " +
+							"Always a tab on mobile.",
+						control: {
+							type: "dropdown",
+							key: "editorMode",
+							options: {
+								modal: "A dialog over Obsidian",
+								window: "A separate window",
+								tab: "A tab",
+							},
+						},
+					},
+					{
+						name: "Update notes without asking",
+						desc:
+							"Saving a layout can change what its notes should say — block names they " +
+							"type into, the list of properties it reads, and the order the blocks are " +
+							"listed in. Off, you are asked once per save; on, it just happens.",
+						control: { type: "toggle", key: "autoUpdateNotes" },
+					},
+				],
+			},
+			{
+				type: "group",
+				heading: "Layouts",
+				items: [
+					{
+						name: "Fold properties in notes with a layout",
+						desc:
+							"The properties a layout reads can run long, and sit above the layout they " +
+							"feed. On, they are folded when such a note opens; click Properties to " +
+							"unfold them. Other notes are left as they are.",
+						control: { type: "toggle", key: "foldLayoutProperties" },
+					},
+					{
+						name: "New layout",
+						desc: "Opens the editor on a new layout, blank or from a starter. It is saved when you press Save.",
+						render: (setting) => {
+							setting.addButton((btn) =>
+								btn
+									.setButtonText("New layout")
+									.setCta()
+									.onClick(() => void this.plugin.openNewLayout())
+							);
+						},
+					},
+					{
+						name: "Export selected layouts",
+						desc:
+							"Choose which layouts to export, as one file. To export just one, the " +
+							"Export button on it below is quicker.",
+						render: (setting) => {
+							setting.addButton((btn) =>
+								btn.setButtonText("Choose…").onClick(() => {
+									new ExportModal(this.app, this.plugin).open();
+								})
+							);
+						},
+					},
+					{
+						name: "Import layouts",
+						desc:
+							"Takes a single layout or a whole package. Layouts you already have, " +
+							"unchanged, are left alone.",
+						render: (setting) => {
+							setting.addButton((btn) =>
+								btn.setButtonText("Import…").onClick(() => {
+									new ImportModal(this.app, this.plugin, () => this.update()).open();
+								})
+							);
+						},
+					},
+					{
+						name: "Sample layouts",
+						desc:
+							"Four finished layouts with a note using each: a recipe card, a Pathfinder " +
+							"statblock, a magazine feature and an encyclopedia article. Downloaded " +
+							"from GitHub into a folder you choose.",
+						render: (setting) => {
+							setting.addButton((btn) =>
+								btn.setButtonText("Install…").onClick(() => {
+									new SamplesModal(this.app, this.plugin, () => this.update()).open();
+								})
+							);
+						},
+					},
+				],
+			},
+			{
+				type: "list",
+				heading: "Your layouts",
+				emptyState: "No layouts yet. New layout, above, starts one.",
+				items: this.plugin.allTemplates().map((template) => this.layoutRow(template)),
+			},
+			{
+				type: "list",
+				heading: "Saved styles",
+				emptyState:
+					"None yet. In the layout editor, style a block, then use Save as new style under " +
+					"Saved Style to reuse that look on other blocks.",
+				items: [...this.plugin.data.savedStyles]
+					.sort((a, b) => a.name.localeCompare(b.name))
+					.map((style) => this.savedStyleRow(style)),
+			},
+			{
+				type: "list",
+				heading: "Colors",
+				emptyState:
+					"Named colors every color field offers, at the top of its picker. Change one here " +
+					"and every layout using it follows.",
+				addItem: {
+					name: "Add color",
+					action: () => {
+						void this.plugin.addPaletteColor("New color", "#888888").then(() => this.update());
+					},
+				},
+				items: this.plugin.data.palette.map((color) => this.colorRow(color)),
+			},
+			{
+				type: "group",
+				heading: "Custom fonts",
+				items: [
+					{
+						name: "Import fonts",
+						desc:
+							"Adds font files (WOFF2, WOFF, TTF or OTF) to this vault. They can then be " +
+							"chosen under Font in the editor, and used in your own CSS snippets by " +
+							"name. A layout that uses one carries it when exported.",
+						render: (setting) => {
+							setting.addButton((btn) =>
+								btn.setButtonText("Choose files…").onClick(() => {
+									void importFontFiles(this.app, this.plugin, setting.settingEl.doc, () =>
+										this.update()
+									);
+								})
+							);
+						},
+					},
+					{
+						name: "Anvil-Layouts folder",
+						desc:
+							"Where imported fonts are saved (in Fonts) and exports are written (in " +
+							"Exports). Fonts already imported stay where they are.",
+						control: { type: "text", key: "folder", placeholder: "Anvil-Layouts" },
+					},
+				],
+			},
+			{
+				type: "list",
+				emptyState: "No fonts imported yet.",
+				items: this.fontFamilyRows(),
+			},
+			{
+				type: "group",
+				heading: "Configuration",
+				items: [
+					{
+						name: "Export config",
+						desc:
+							"Copies your saved presets and editor preferences. Layouts are exported " +
+							"separately, above.",
+						render: (setting) => {
+							setting.addButton((btn) =>
+								btn.setButtonText("Copy config").onClick(async () => {
+									await navigator.clipboard.writeText(this.plugin.exportConfig());
+									new Notice("Config copied to the clipboard.");
+								})
+							);
+						},
+					},
+					{
+						name: "Import config",
+						desc: "Merges into what you already have — nothing of yours is removed.",
+						render: (setting) => {
+							setting.addButton((btn) =>
+								btn.setButtonText("Import…").onClick(() => {
+									new ImportConfigModal(this.app, this.plugin, () => this.update()).open();
+								})
+							);
+						},
+					},
+				],
+			},
+			{
+				type: "list",
+				heading: "Saved presets",
+				emptyState:
 					"No saved presets yet. In the layout editor, use the bookmark beside any " +
 					"style field to save its current value.",
-			});
-			return;
-		}
+				items: this.presetRows(),
+			},
+		];
+	}
 
-		for (const [fieldKey, presets] of groups) {
-			const label = HELP[fieldKey as HelpKey]?.title ?? fieldKey;
-			for (const preset of presets) {
-				new Setting(containerEl)
-					.setName(preset.label)
-					.setDesc(`${label} — ${preset.value}`)
-					.addExtraButton((btn) =>
-						btn
-							.setIcon("trash-2")
-							.setTooltip("Forget this preset")
-							.onClick(async () => {
-								this.plugin.data.presets = removePreset(
-									this.plugin.data.presets,
-									preset.field,
-									preset.label
-								);
-								await this.plugin.save();
-								this.display();
-							})
-					);
-			}
-		}
+	/** A layout, with Edit, Export and Delete. */
+	private layoutRow(template: LayoutTemplate): SettingDefinition {
+		return {
+			id: template.id,
+			name: template.name,
+			desc: template.id + (template.description ? ` — ${template.description}` : ""),
+			render: (setting) => {
+				setting.addButton((btn) =>
+					btn
+						.setButtonText("Edit")
+						.setTooltip("Open this layout in the editor")
+						.onClick(() => void this.plugin.openEditor(template.id))
+				);
+
+				setting.addButton((btn) =>
+					btn
+						.setButtonText("Export")
+						.setTooltip("Copy this layout to the clipboard, with any layouts, fonts and pictures it uses")
+						.onClick(async () => {
+							if (!this.plugin.confirmFontLicences([template.id], setting.settingEl.win)) return;
+							await navigator.clipboard.writeText(await this.plugin.exportBundle(template.id));
+							const extras = [
+								fontNames(this.plugin.fontsFor([template.id])),
+								pictureCount(this.plugin.imagesFor([template.id]).length),
+							].filter(Boolean);
+							new Notice(
+								`Copied "${template.name}" to the clipboard` +
+									(extras.length ? `, with ${extras.join(" and ")}.` : ".")
+							);
+						})
+				);
+
+				setting.addButton((btn) =>
+					btn
+						.setButtonText("Delete")
+						.setDestructive()
+						.onClick(async () => {
+							const data = this.plugin.data;
+							data.templates = data.templates.filter((t) => t.id !== template.id);
+							delete data.previewNotes[template.id];
+							data.starterIds = data.starterIds.filter((id) => id !== template.id);
+							await this.plugin.save();
+							this.update();
+						})
+				);
+			},
+		};
 	}
 
 	/**
-	 * Saved styles: each with where it is used, a name that can be changed in place,
-	 * and Delete — which copies the style into the blocks using it, so no note changes.
+	 * A saved style: where it is used, a name that can be changed in place, and
+	 * Delete — which copies the style into the blocks using it, so no note changes.
 	 * Styles are made in the editor, from a block's look.
 	 */
-	/**
-	 * Colors: the palette, each with its name, its colour, where it is used, and Delete.
-	 */
-	private renderPalette(containerEl: HTMLElement): void {
-		new Setting(containerEl)
-			.setName("Colors")
-			.setHeading()
-			.addButton((btn) =>
-				btn.setButtonText("Add color").onClick(async () => {
-					await this.plugin.addPaletteColor("New color", "#888888");
-					this.display();
-				})
-			);
-		new Setting(containerEl).setDesc(
-			"Named colors every color field offers, at the top of its picker. Change one here " +
-				"and every layout using it follows."
-		);
+	private savedStyleRow(style: SavedStyle): SettingDefinition {
+		const uses = this.plugin.savedStyleUses(style.id);
+		const settings = Object.keys(style.style).length;
+		const where =
+			uses.blocks === 0
+				? "Not used by any saved layout"
+				: `Used by ${uses.blocks} block${uses.blocks === 1 ? "" : "s"} in ${uses.layouts.join(", ")}`;
 
-		for (const color of this.plugin.data.palette) {
-			const uses = this.plugin.paletteColorUses(color.id);
-			const setting = new Setting(containerEl).setDesc(
-				uses.settings === 0
-					? "Not used by any saved layout or style"
-					: `Used ${uses.settings} time${uses.settings === 1 ? "" : "s"}` +
-							(uses.layouts.length ? ` in ${uses.layouts.join(", ")}` : " in saved styles")
-			);
-			setting.addText((t) => {
-				t.setValue(color.name);
-				t.inputEl.setAttr("aria-label", "Color name");
-				t.inputEl.addEventListener("change", () => {
-					void this.plugin.renamePaletteColor(color.id, t.getValue());
-				});
-			});
-			let valueBox: { setValue(v: string): unknown } | null = null;
-			setting.addColorPicker((picker) => {
-				// The native picker only knows #rrggbb; anything else stays in the box beside.
-				if (/^#[0-9a-f]{6}$/i.test(color.value)) picker.setValue(color.value);
-				picker.onChange((hex) => {
-					this.plugin.setPaletteValue(color.id, hex);
-					valueBox?.setValue(hex);
-				});
-			});
-			setting.addText((t) => {
-				valueBox = t;
-				t.setValue(color.value);
-				t.inputEl.setAttr("aria-label", "Color value");
-				t.inputEl.addClass("al-palette-value");
-				t.inputEl.addEventListener("change", () => this.plugin.setPaletteValue(color.id, t.getValue()));
-			});
-			setting.addButton((btn) =>
-				btn
-					.setButtonText("Delete")
-					.setDestructive()
-					.onClick(async () => {
-						if (uses.settings > 0) {
-							const ok = containerEl.win.confirm(
-								`Delete the color “${color.name}”? Everything using it keeps its look: ` +
-									"the color is written into each setting instead."
-							);
-							if (!ok) return;
-						}
-						await this.plugin.deletePaletteColor(color.id);
-						this.display();
-					})
-			);
-		}
-	}
-
-	private renderSavedStyles(containerEl: HTMLElement): void {
-		new Setting(containerEl).setName("Saved styles").setHeading();
-
-		const styles = [...this.plugin.data.savedStyles].sort((a, b) => a.name.localeCompare(b.name));
-		if (styles.length === 0) {
-			new Setting(containerEl).setDesc(
-				"None yet. In the layout editor, style a block, then use Save as new style under " +
-					"Saved Style to reuse that look on other blocks."
-			);
-			return;
-		}
-
-		for (const style of styles) {
-			const uses = this.plugin.savedStyleUses(style.id);
-			const settings = Object.keys(style.style).length;
-			const where =
-				uses.blocks === 0
-					? "Not used by any saved layout"
-					: `Used by ${uses.blocks} block${uses.blocks === 1 ? "" : "s"} in ${uses.layouts.join(", ")}`;
-
-			new Setting(containerEl)
-				.setDesc(`${where} · ${settings} setting${settings === 1 ? "" : "s"}`)
-				.addText((t) => {
+		return {
+			id: style.id,
+			name: style.name,
+			desc: `${where} · ${settings} setting${settings === 1 ? "" : "s"}`,
+			render: (setting) => {
+				setting.addText((t) => {
 					t.setValue(style.name);
 					t.inputEl.setAttr("aria-label", "Style name");
 					// Renamed on leaving the box, not per keystroke: the name is shown in every
 					// block's list, and half a name is no use there.
 					t.inputEl.addEventListener("change", () => {
-						void this.plugin.renameSavedStyle(style.id, t.getValue());
+						void this.plugin.renameSavedStyle(style.id, t.getValue()).then(() => this.update());
 					});
-				})
-				.addButton((btn) =>
+				});
+				setting.addButton((btn) =>
 					btn
 						.setButtonText("Delete")
 						.setDestructive()
 						.onClick(async () => {
 							if (uses.blocks > 0) {
-								const ok = containerEl.win.confirm(
+								const ok = setting.settingEl.win.confirm(
 									`Delete the style “${style.name}”? The ${uses.blocks} block(s) using it ` +
 										"keep their look: its settings are copied into each of them."
 								);
 								if (!ok) return;
 							}
 							await this.plugin.deleteSavedStyle(style.id);
-							this.display();
+							this.update();
 						})
 				);
-		}
+			},
+		};
+	}
+
+	/** A palette color: its name, its colour, where it is used, and Delete. */
+	private colorRow(color: PaletteColor): SettingDefinition {
+		const uses = this.plugin.paletteColorUses(color.id);
+		return {
+			id: color.id,
+			name: color.name,
+			desc:
+				uses.settings === 0
+					? "Not used by any saved layout or style"
+					: `Used ${uses.settings} time${uses.settings === 1 ? "" : "s"}` +
+						(uses.layouts.length ? ` in ${uses.layouts.join(", ")}` : " in saved styles"),
+			render: (setting) => {
+				setting.addText((t) => {
+					t.setValue(color.name);
+					t.inputEl.setAttr("aria-label", "Color name");
+					t.inputEl.addEventListener("change", () => {
+						void this.plugin.renamePaletteColor(color.id, t.getValue()).then(() => this.update());
+					});
+				});
+				let valueBox: { setValue(v: string): unknown } | null = null;
+				setting.addColorPicker((picker) => {
+					// The native picker only knows #rrggbb; anything else stays in the box beside.
+					if (/^#[0-9a-f]{6}$/i.test(color.value)) picker.setValue(color.value);
+					picker.onChange((hex) => {
+						this.plugin.setPaletteValue(color.id, hex);
+						valueBox?.setValue(hex);
+					});
+				});
+				setting.addText((t) => {
+					valueBox = t;
+					t.setValue(color.value);
+					t.inputEl.setAttr("aria-label", "Color value");
+					t.inputEl.addClass("al-palette-value");
+					t.inputEl.addEventListener("change", () => this.plugin.setPaletteValue(color.id, t.getValue()));
+				});
+				setting.addButton((btn) =>
+					btn
+						.setButtonText("Delete")
+						.setDestructive()
+						.onClick(async () => {
+							if (uses.settings > 0) {
+								const ok = setting.settingEl.win.confirm(
+									`Delete the color “${color.name}”? Everything using it keeps its look: ` +
+										"the color is written into each setting instead."
+								);
+								if (!ok) return;
+							}
+							await this.plugin.deletePaletteColor(color.id);
+							this.update();
+						})
+				);
+			},
+		};
 	}
 
 	/**
-	 * The font library: where files go, a way in, and each family with what it holds.
-	 * A family's name is drawn in the family itself, so the list doubles as a preview.
+	 * Each imported font family with what it holds. A family's name is drawn in the
+	 * family itself, so the list doubles as a preview.
 	 */
-	private renderFonts(containerEl: HTMLElement): void {
-		new Setting(containerEl).setName("Custom fonts").setHeading();
-
-		new Setting(containerEl)
-			.setName("Import fonts")
-			.setDesc(
-				"Adds font files (WOFF2, WOFF, TTF or OTF) to this vault. They can then be " +
-					"chosen under Font in the editor, and used in your own CSS snippets by " +
-					"name. A layout that uses one carries it when exported."
-			)
-			.addButton((btn) =>
-				btn.setButtonText("Choose files…").onClick(() => {
-					void importFontFiles(this.app, this.plugin, containerEl.doc, () => this.display());
-				})
-			);
-
-		new Setting(containerEl)
-			.setName("Anvil-Layouts folder")
-			.setDesc(
-				"Where imported fonts are saved (in Fonts) and exports are written (in " +
-					"Exports). Fonts already imported stay where they are."
-			)
-			.addText((text) =>
-				text
-					.setPlaceholder("Anvil-Layouts")
-					.setValue(this.plugin.data.folder)
-					.onChange(async (value) => {
-						this.plugin.data.folder = normalizePath(value.trim() || "Anvil-Layouts");
-						await this.plugin.save();
-					})
-			);
-
+	private fontFamilyRows(): SettingDefinition[] {
 		const families = new Map<string, FontEntry[]>();
 		for (const font of this.plugin.data.fonts) {
 			const list = families.get(font.family) ?? [];
@@ -1608,247 +1801,100 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 			families.set(font.family, list);
 		}
 
-		for (const [family, faces] of families) {
+		return Array.from(families, ([family, faces]): SettingDefinition => {
 			const missing = faces.filter((f) => this.plugin.fonts.isMissing(f.path));
 			const restricted = faces.some((f) => f.embedding === "restricted");
+			const desc = createFragment((frag) => {
+				frag.appendText(
+					faces
+						.slice()
+						.sort((a, b) => a.weight.localeCompare(b.weight) || a.style.localeCompare(b.style))
+						.map(describeFace)
+						.join(", ")
+				);
+				if (restricted) {
+					frag.createDiv({
+						cls: "mod-warning",
+						text: "Its licence restricts sharing: you will be asked before exporting it.",
+					});
+				}
+				if (missing.length > 0) {
+					frag.createDiv({
+						cls: "mod-warning",
+						text: `File not found: ${missing.map((f) => f.path).join(", ")}`,
+					});
+				}
+			});
 
-			const setting = new Setting(containerEl).setName(family);
-			setting.nameEl.addClass("al-font-family-name");
-			setting.nameEl.style.fontFamily = `"${family}"`;
+			return {
+				name: family,
+				desc,
+				render: (setting) => {
+					setting.nameEl.addClass("al-font-family-name");
+					setting.nameEl.style.fontFamily = `"${family}"`;
 
-			const desc = faces
-				.slice()
-				.sort((a, b) => a.weight.localeCompare(b.weight) || a.style.localeCompare(b.style))
-				.map(describeFace)
-				.join(", ");
-			setting.setDesc(desc);
-			if (restricted) {
-				setting.descEl.createDiv({
-					cls: "mod-warning",
-					text: "Its licence restricts sharing: you will be asked before exporting it.",
-				});
-			}
-			if (missing.length > 0) {
-				setting.descEl.createDiv({
-					cls: "mod-warning",
-					text: `File not found: ${missing.map((f) => f.path).join(", ")}`,
-				});
-			}
+					setting.addButton((btn) =>
+						btn
+							.setButtonText("Edit…")
+							.setTooltip("Correct the name, weight or style of this family's files")
+							.onClick(() => {
+								new FontEditModal(this.app, this.plugin, faces, () => this.update()).open();
+							})
+					);
 
-			setting.addButton((btn) =>
-				btn
-					.setButtonText("Edit…")
-					.setTooltip("Correct the name, weight or style of this family's files")
-					.onClick(() => {
-						new FontEditModal(this.app, this.plugin, faces, () => this.display()).open();
-					})
-			);
-
-			setting.addButton((btn) =>
-				btn
-					.setButtonText("Delete")
-					.setDestructive()
-					.onClick(async () => {
-						const ok = containerEl.win.confirm(
-							`Remove ${family} from the vault? Its ${faces.length} file(s) go to the ` +
-								"trash, and layouts using it fall back to the reading font."
-						);
-						if (!ok) return;
-						await this.plugin.removeFontFamily(family);
-						this.display();
-					})
-			);
-		}
+					setting.addButton((btn) =>
+						btn
+							.setButtonText("Delete")
+							.setDestructive()
+							.onClick(async () => {
+								const ok = setting.settingEl.win.confirm(
+									`Remove ${family} from the vault? Its ${faces.length} file(s) go to the ` +
+										"trash, and layouts using it fall back to the reading font."
+								);
+								if (!ok) return;
+								await this.plugin.removeFontFamily(family);
+								this.update();
+							})
+					);
+				},
+			};
+		});
 	}
 
-	display(): void {
-		const { containerEl } = this;
-		containerEl.empty();
-
-		new Setting(containerEl).setName("Editor").setHeading();
-
-		new Setting(containerEl)
-			.setName("Open the editor as")
-			.setDesc(
-				"A dialog sits over the workspace and closes when you are done. A window " +
-					"can sit beside the note you are styling. A tab sits among your notes. " +
-					"Always a tab on mobile."
-			)
-			.addDropdown((dropdown) =>
-				dropdown
-					.addOption("modal", "A dialog over Obsidian")
-					.addOption("window", "A separate window")
-					.addOption("tab", "A tab")
-					.setValue(this.plugin.data.editorMode)
-					.onChange(async (value) => {
-						this.plugin.data.editorMode = value as EditorMode;
-						await this.plugin.save();
-					})
-			);
-
-		new Setting(containerEl)
-			.setName("Update notes without asking")
-			.setDesc(
-				"Saving a layout can change what its notes should say — block names they " +
-					"type into, the list of properties it reads, and the order the blocks are " +
-					"listed in. Off, you are asked once per save; on, it just happens."
-			)
-			.addToggle((toggle) =>
-				toggle.setValue(this.plugin.data.autoUpdateNotes).onChange(async (value) => {
-					this.plugin.data.autoUpdateNotes = value;
-					await this.plugin.save();
-				})
-			);
-
-		new Setting(containerEl).setName("Layouts").setHeading();
-
-		new Setting(containerEl)
-			.setName("Fold properties in notes with a layout")
-			.setDesc(
-				"The properties a layout reads can run long, and sit above the layout they " +
-					"feed. On, they are folded when such a note opens; click Properties to " +
-					"unfold them. Other notes are left as they are."
-			)
-			.addToggle((toggle) =>
-				toggle.setValue(this.plugin.data.foldLayoutProperties).onChange(async (value) => {
-					this.plugin.data.foldLayoutProperties = value;
-					await this.plugin.save();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName("New layout")
-			.setDesc("Opens the editor on a new layout, blank or from a starter. It is saved when you press Save.")
-			.addButton((btn) =>
-				btn
-					.setButtonText("New layout")
-					.setCta()
-					.onClick(() => void this.plugin.openNewLayout())
-			);
-
-		new Setting(containerEl)
-			.setName("Export selected layouts")
-			.setDesc(
-				"Choose which layouts to export, as one file. To export just one, the " +
-					"Export button on it below is quicker."
-			)
-			.addButton((btn) =>
-				btn.setButtonText("Choose…").onClick(() => {
-					new ExportModal(this.app, this.plugin).open();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName("Import layouts")
-			.setDesc(
-				"Takes a single layout or a whole package. Layouts you already have, " +
-					"unchanged, are left alone."
-			)
-			.addButton((btn) =>
-				btn.setButtonText("Import…").onClick(() => {
-					new ImportModal(this.app, this.plugin, () => this.display()).open();
-				})
-			);
-
-		new Setting(containerEl)
-			.setName("Sample layouts")
-			.setDesc(
-				"Four finished layouts with a note using each: a recipe card, a Pathfinder " +
-					"statblock, a magazine feature and an encyclopedia article. Downloaded " +
-					"from GitHub into a folder you choose."
-			)
-			.addButton((btn) =>
-				btn.setButtonText("Install…").onClick(() => {
-					new SamplesModal(this.app, this.plugin, () => this.display()).open();
-				})
-			);
-
-		for (const template of this.plugin.allTemplates()) {
-			const setting = new Setting(containerEl)
-				.setName(template.name)
-				.setDesc(
-					template.id + (template.description ? ` — ${template.description}` : "")
-				);
-
-			setting.addButton((btn) =>
-				btn
-					.setButtonText("Edit")
-					.setTooltip("Open this layout in the editor")
-					.onClick(() => void this.plugin.openEditor(template.id))
-			);
-
-			setting.addButton((btn) =>
-				btn
-					.setButtonText("Export")
-					.setTooltip(
-						"Copy this layout to the clipboard, with any layouts, fonts and pictures it uses"
-					)
-					.onClick(async () => {
-						if (!this.plugin.confirmFontLicences([template.id], containerEl.win)) return;
-						await navigator.clipboard.writeText(
-							await this.plugin.exportBundle(template.id)
+	/**
+	 * Saved presets, grouped by the field they belong to. Listing them here is the only
+	 * place they can be reviewed as a set — in the editor each field only ever sees
+	 * its own.
+	 */
+	private presetRows(): SettingDefinition[] {
+		const rows: SettingDefinition[] = [];
+		for (const [fieldKey, presets] of presetGroups(this.plugin.data.presets)) {
+			const label = HELP[fieldKey as HelpKey]?.title ?? fieldKey;
+			for (const preset of presets) {
+				rows.push({
+					id: `${preset.field}:${preset.label}`,
+					name: preset.label,
+					desc: `${label} — ${preset.value}`,
+					render: (setting) => {
+						setting.addExtraButton((btn) =>
+							btn
+								.setIcon("trash-2")
+								.setTooltip("Forget this preset")
+								.onClick(async () => {
+									this.plugin.data.presets = removePreset(
+										this.plugin.data.presets,
+										preset.field,
+										preset.label
+									);
+									await this.plugin.save();
+									this.update();
+								})
 						);
-						const extras = [
-							fontNames(this.plugin.fontsFor([template.id])),
-							pictureCount(this.plugin.imagesFor([template.id]).length),
-						].filter(Boolean);
-						new Notice(
-							`Copied "${template.name}" to the clipboard` +
-								(extras.length ? `, with ${extras.join(" and ")}.` : ".")
-						);
-					})
-			);
-
-			setting.addButton((btn) =>
-				btn
-					.setButtonText("Delete")
-					.setDestructive()
-					.onClick(async () => {
-						this.plugin.data.templates = this.plugin.data.templates.filter(
-							(t) => t.id !== template.id
-						);
-						delete this.plugin.data.previewNotes[template.id];
-						this.plugin.data.starterIds = this.plugin.data.starterIds.filter(
-							(id) => id !== template.id
-						);
-						await this.plugin.save();
-						this.display();
-					})
-			);
+					},
+				});
+			}
 		}
-
-		this.renderSavedStyles(containerEl);
-		this.renderPalette(containerEl);
-
-		// Imported fonts and configuration come last: both are set up once and rarely
-		// revisited.
-		this.renderFonts(containerEl);
-
-		new Setting(containerEl).setName("Configuration").setHeading();
-
-		new Setting(containerEl)
-			.setName("Export config")
-			.setDesc(
-				"Copies your saved presets and editor preferences. Layouts are exported " +
-					"separately, above."
-			)
-			.addButton((btn) =>
-				btn.setButtonText("Copy config").onClick(async () => {
-					await navigator.clipboard.writeText(this.plugin.exportConfig());
-					new Notice("Config copied to the clipboard.");
-				})
-			);
-
-		new Setting(containerEl)
-			.setName("Import config")
-			.setDesc("Merges into what you already have — nothing of yours is removed.")
-			.addButton((btn) =>
-				btn.setButtonText("Import…").onClick(() => {
-					new ImportConfigModal(this.app, this.plugin, () => this.display()).open();
-				})
-			);
-
-		this.renderPresets(containerEl);
+		return rows;
 	}
 }
 

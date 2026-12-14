@@ -55,7 +55,7 @@ from the note's own section.</td>
 
 ## Installing
 
-Requires Obsidian 1.13.0 or newer.
+Requires Obsidian 1.14.0 or newer.
 
 > **Mobile support is still in the works.** Anvil-Layouts can be installed on phones
 > and tablets, but so far it has been tested on desktop only. Drawing layouts, the
@@ -64,10 +64,13 @@ Requires Obsidian 1.13.0 or newer.
 
 ### Community plugins
 
-**Anvil-Layouts is not in the community plugin list yet.** Once it is, the route will
-be Settings → Community plugins → Browse → search "Anvil-Layouts" → Install → Enable.
+Anvil-Layouts is in Obsidian's
+[community plugin directory](https://community.obsidian.md/plugins/anvil-layouts).
+In Obsidian: Settings → Community plugins → Browse → search "Anvil-Layouts" →
+Install → Enable.
 
-Until then, use BRAT or install manually.
+BRAT or a manual install still work, for trying a version before it reaches the
+directory.
 
 ### BRAT (recommended for testing)
 
@@ -789,6 +792,8 @@ separately, so "my setup" and "this design" travel independently.
 
 ## Settings
 
+Every setting below turns up in Obsidian's settings search.
+
 **Editor**
 
 - *Open the editor as* — a dialog over Obsidian (the default), a separate window,
@@ -801,8 +806,8 @@ separately, so "my setup" and "this design" travel independently.
   layout opens with its properties folded, since they can run long and sit above
   the layout they feed. Click **Properties** to unfold them; a note you unfold stays
   that way until you open it again. Other notes are left as they are.
-- **New layout**, export selected layouts, import layouts, and a row per layout with
-  **Edit**, **Export** and **Delete**.
+- **New layout**, export selected layouts and import layouts. Under **Your layouts**,
+  a row per layout with **Edit**, **Export** and **Delete**.
 - *Sample layouts* — **Install…** downloads the worked examples from GitHub and puts
   them in a folder you choose: four layouts, a note using each, and their pictures.
   A file already in that folder by the same name is kept, and a layout you have
@@ -817,7 +822,8 @@ any CSS color typed in), where it is used, and **Delete**.
 **Custom fonts** — import font files, the folder Anvil-Layouts writes into, and a row
 per font family with **Delete**.
 
-**Configuration** — export and import presets and preferences.
+**Configuration** — export and import presets and preferences. Under **Saved
+presets**, each preset you saved on a field in the editor, with a button to forget it.
 
 ---
 
@@ -884,9 +890,7 @@ stands in for the `obsidian` module.
 `npm run lint` runs [eslint-plugin-obsidianmd](https://github.com/obsidianmd/eslint-plugin),
 the rules Obsidian's community plugin review applies. Its `no-unsupported-api` rule
 also fails on any Obsidian API newer than `minAppVersion` in `manifest.json`, so the
-version promised there is checked, not just hoped for. The warnings left all concern
-the settings tab, which is still drawn by hand with `display()`; moving it to Obsidian's
-declarative settings, which also makes it searchable, is planned for a later version.
+version promised there is checked, not just hoped for. It should report nothing.
 
 Clone into `<vault>/.obsidian/plugins/anvil-layouts/`. A fresh clone has no `main.js`
 until you build. Pair with [Hot Reload](https://github.com/pjeby/hot-reload) and add

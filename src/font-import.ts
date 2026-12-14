@@ -90,8 +90,8 @@ function renderFaceFields(
 			return () => undefined;
 		}
 		const previewName = `anvil-layouts-preview-${previews.length}`;
-		const fonts = container.doc.fonts as unknown as Set<FontFace>;
-		const Face = (container.win as Window & typeof globalThis).FontFace ?? FontFace;
+		const fonts = container.doc.fonts;
+		const Face = (container.win as unknown as { FontFace?: typeof FontFace }).FontFace ?? FontFace;
 		const face = new Face(previewName, bytes.slice(0), {
 			weight: info.weight,
 			style: info.style,
@@ -147,7 +147,7 @@ function renderFaceFields(
 }
 
 function removePreviews(container: HTMLElement, previews: FontFace[]): void {
-	const fonts = container.doc.fonts as unknown as Set<FontFace>;
+	const fonts = container.doc.fonts;
 	for (const face of previews) fonts.delete(face);
 	previews.length = 0;
 }

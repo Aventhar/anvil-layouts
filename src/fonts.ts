@@ -707,7 +707,7 @@ export class FontLibrary {
 					weight: entry.weight,
 					style: entry.style,
 				});
-				fontSet(doc).add(face);
+				doc.fonts.add(face);
 				added.push(face);
 				face.load().catch(() => {
 					console.warn(`Anvil-Layouts: could not load the font file ${entry.path}`);
@@ -721,15 +721,7 @@ export class FontLibrary {
 	}
 
 	private unregister(doc: Document): void {
-		for (const face of this.faces.get(doc) ?? []) fontSet(doc).delete(face);
+		for (const face of this.faces.get(doc) ?? []) doc.fonts.delete(face);
 		this.faces.set(doc, []);
 	}
-}
-
-/**
- * A document's font set. It is set-like in every browser, but the DOM types this
- * project compiles against leave out add and delete.
- */
-function fontSet(doc: Document): Set<FontFace> {
-	return doc.fonts as unknown as Set<FontFace>;
 }

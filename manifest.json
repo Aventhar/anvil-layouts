@@ -2,7 +2,7 @@
 	"id": "anvil-layouts",
 	"name": "Anvil-Layouts",
 	"version": "1.0.0",
-	"minAppVersion": "1.13.0",
+	"minAppVersion": "1.14.0",
 	"description": "Compose reusable, data-bound page layouts. Free-type markdown into blocks or bind them to note properties.",
 	"author": "Aventhar",
 	"authorUrl": "https://github.com/Aventhar",

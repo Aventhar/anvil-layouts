@@ -847,7 +847,7 @@ export class LayoutEditor extends Component {
 	private redrawIfFieldsChanged(body: HTMLElement, block: Block, ctx: InspectorContext): void {
 		if (!body.isConnected || this.inspectorBlock !== block) return;
 
-		const probe = body.doc.createElement("div");
+		const probe = createDiv();
 		renderInspector(probe, block, {
 			...ctx,
 			onChange: () => undefined,

@@ -34,7 +34,7 @@ export function renderSavedStyleSection(el: HTMLElement, block: Block, ctx: Insp
 	// The panel is not redrawn for every keystroke, so the summary and buttons
 	// below follow the block's settings as they change.
 	const refreshers: Array<() => void> = [];
-	const parentChange = ctx.onChange.bind(ctx) as InspectorContext["onChange"];
+	const parentChange = ctx.onChange.bind(ctx);
 	ctx.onChange = (redraw) => {
 		parentChange(redraw);
 		for (const refresh of refreshers) refresh();

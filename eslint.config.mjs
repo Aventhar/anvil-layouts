@@ -11,6 +11,7 @@ export default defineConfig([
 		"version-bump.mjs",
 		"vitest.config.mjs",
 		"examples",
+		"release-archive",
 	]),
 	...obsidianmd.configs.recommended,
 	{
