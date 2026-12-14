@@ -48,7 +48,7 @@ class NamePresetModal extends Modal {
 	onOpen(): void {
 		this.titleEl.setText(`Save ${this.fieldName} preset`);
 		this.contentEl.createEl("p", {
-			cls: "lf-preset-value",
+			cls: "al-preset-value",
 			text: this.value,
 		});
 
@@ -90,7 +90,7 @@ export function addPresetIcon(
 	io: PresetIO
 ): void {
 	const button = nameEl.createSpan({
-		cls: "lf-preset-icon",
+		cls: "al-preset-icon",
 		attr: { role: "button", tabindex: "0", "aria-label": `${fieldName} presets` },
 	});
 	setIcon(button, "bookmark");

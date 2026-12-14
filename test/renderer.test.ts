@@ -84,7 +84,7 @@ describe("labels", () => {
 	});
 
 	it("wraps an inline label so it can be coloured", () => {
-		expect(withInlineLabel(" Ten ", " **Age** ")).toBe(`<span class="lf-label">**Age**</span> Ten`);
+		expect(withInlineLabel(" Ten ", " **Age** ")).toBe(`<span class="al-label">**Age**</span> Ten`);
 	});
 });
 

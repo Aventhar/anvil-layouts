@@ -5,7 +5,7 @@ import { SavedStyle } from "./saved-styles";
  * The palette: named colours kept with the vault's settings, that any colour field can
  * use. Change one and everything using it follows.
  *
- * A block stores `var(--lf-color-accent, #b33)`: the variable, which the plugin defines
+ * A block stores `var(--al-color-accent, #b33)`: the variable, which the plugin defines
  * on every window from the palette, and the colour as it was, as the fallback. The
  * fallback is kept up to date, so a layout exported to a vault without this palette
  * still shows the colour it was designed with — and importing it there recreates the
@@ -19,7 +19,7 @@ export interface PaletteColor {
 	value: string;
 }
 
-const PREFIX = "--lf-color-";
+const PREFIX = "--al-color-";
 
 export function cssVariable(id: string): string {
 	return `${PREFIX}${id}`;
@@ -204,7 +204,7 @@ export function missingColors(
 	return Array.from(added.values());
 }
 
-/** The declarations that define the palette on a page: "--lf-color-accent: #b33". */
+/** The declarations that define the palette on a page: "--al-color-accent: #b33". */
 export function paletteDeclarations(palette: PaletteColor[]): Array<[string, string]> {
 	return palette.map((color) => [cssVariable(color.id), color.value]);
 }

@@ -513,7 +513,7 @@ export const HELP = {
 				"list or heading.",
 			"Beside puts the label in a column of its own on the left, with the text in " +
 				"a column on the right — the rows of a fact box. The label column takes " +
-				"40% of the block's width; set --lf-label-width in a CSS snippet to change it.",
+				"40% of the block's width; set --al-label-width in a CSS snippet to change it.",
 			"A block with nothing to show still disappears entirely, label and all, when " +
 				"it hides when empty — so a fact box shows only the rows a note has.",
 		],
@@ -1495,28 +1495,28 @@ class HelpModal extends Modal {
 
 	onOpen(): void {
 		this.titleEl.setText(this.entry.title);
-		this.contentEl.addClass("lf-help");
+		this.contentEl.addClass("al-help");
 
 		this.contentEl.createEl("p", { text: this.entry.summary });
 		for (const paragraph of this.entry.details ?? []) {
-			this.contentEl.createEl("p", { cls: "lf-help-detail", text: paragraph });
+			this.contentEl.createEl("p", { cls: "al-help-detail", text: paragraph });
 		}
 
 		if (this.entry.css) {
 			this.contentEl.createEl("p", {
-				cls: "lf-help-css",
+				cls: "al-help-css",
 				text: `Sets the CSS ${this.entry.css}.`,
 			});
 		}
 
 		if (!this.entry.examples?.length) return;
 
-		this.contentEl.createEl("p", { cls: "lf-help-examples-title", text: "Examples" });
-		const list = this.contentEl.createEl("ul", { cls: "lf-help-examples" });
+		this.contentEl.createEl("p", { cls: "al-help-examples-title", text: "Examples" });
+		const list = this.contentEl.createEl("ul", { cls: "al-help-examples" });
 		for (const example of this.entry.examples) {
 			const item = list.createEl("li");
 			item.createEl("code", { text: example.code });
-			item.createSpan({ cls: "lf-help-note", text: ` — ${example.note}` });
+			item.createSpan({ cls: "al-help-note", text: ` — ${example.note}` });
 		}
 	}
 
@@ -1540,7 +1540,7 @@ export function addHelpIcon(
 ): void {
 	const entry = HELP[key];
 	const button = setting.nameEl.createSpan({
-		cls: "lf-help-icon",
+		cls: "al-help-icon",
 		attr: { role: "button", tabindex: "0", "aria-label": `About ${entry.title}` },
 	});
 	setIcon(button, "help-circle");

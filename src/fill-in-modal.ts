@@ -31,7 +31,7 @@ export class FillInModal extends Modal {
 	}
 
 	async onOpen(): Promise<void> {
-		this.modalEl.addClass("lf-fill-in-modal");
+		this.modalEl.addClass("al-fill-in-modal");
 		this.titleEl.setText(`Fill in “${this.template.name}”`);
 
 		const current = await this.readCurrent();
@@ -91,7 +91,7 @@ export class FillInModal extends Modal {
 		};
 
 		if (block.type === "markdown") {
-			setting.settingEl.addClass("lf-fill-in-long");
+			setting.settingEl.addClass("al-fill-in-long");
 			setting.addTextArea((area) => {
 				area.setValue(this.values[block.id]).setPlaceholder(hint).onChange(write);
 				area.inputEl.rows = Math.min(12, Math.max(3, this.values[block.id].split("\n").length + 1));

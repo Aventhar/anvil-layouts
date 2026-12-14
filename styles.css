@@ -1,45 +1,44 @@
 /*
- * Anvil-Layouts — structural CSS only. The .layout-forge and lf- class names are
- * kept from the first name, so themes and snippets written for them keep working.
+ * Anvil-Layouts — structural CSS only.
  *
  * Per-layout appearance is set inline from the template JSON so that exported
  * layouts stay portable. Do NOT add per-layout styling here: it would not travel
  * with an export and the layout would arrive unstyled in another vault.
  */
 
-.layout-forge {
+.anvil-layouts {
 	width: 100%;
 }
 
-.layout-forge .lf-block {
+.anvil-layouts .al-block {
 	min-width: 0; /* lets grid children shrink instead of overflowing the note */
 }
 
-.layout-forge .lf-container {
+.anvil-layouts .al-container {
 	align-content: start;
 }
 
 /* Markdown rendered inside a block should not add outer spacing that fights the grid. */
-.layout-forge .lf-markdown > :first-child,
-.layout-forge .lf-heading > :first-child {
+.anvil-layouts .al-markdown > :first-child,
+.anvil-layouts .al-heading > :first-child {
 	margin-top: 0;
 }
 
-.layout-forge .lf-markdown > :last-child {
+.anvil-layouts .al-markdown > :last-child {
 	margin-bottom: 0;
 }
 
-.layout-forge .lf-heading h1,
-.layout-forge .lf-heading h2,
-.layout-forge .lf-heading h3,
-.layout-forge .lf-heading h4,
-.layout-forge .lf-heading h5,
-.layout-forge .lf-heading h6 {
+.anvil-layouts .al-heading h1,
+.anvil-layouts .al-heading h2,
+.anvil-layouts .al-heading h3,
+.anvil-layouts .al-heading h4,
+.anvil-layouts .al-heading h5,
+.anvil-layouts .al-heading h6 {
 	margin: 0;
 }
 
 /* Unfilled blocks: visible while authoring, quiet enough to ignore. */
-.layout-forge .lf-empty {
+.anvil-layouts .al-empty {
 	color: var(--text-faint);
 	font-style: italic;
 	border: 1px dashed var(--background-modifier-border);
@@ -48,8 +47,8 @@
 	min-height: 24px;
 }
 
-.layout-forge .lf-error,
-.lf-error {
+.anvil-layouts .al-error,
+.al-error {
 	border: 1px solid var(--text-error);
 	border-radius: 6px;
 	padding: 12px 14px;
@@ -58,20 +57,20 @@
 }
 
 /* The reason, in the error color and a shade heavier than what follows it. */
-.lf-error-message {
+.al-error-message {
 	color: var(--text-error);
 	font-weight: 600;
 }
 
 /* What to do about it — normal text color, since this is the half worth reading. */
-.lf-error-hint {
+.al-error-hint {
 	margin-top: 8px;
 	color: var(--text-normal);
 }
 
 /* A correct block to copy. Monospaced, and never re-wrapped — the indentation is
    half of what it is demonstrating. */
-.lf-error-example {
+.al-error-example {
 	margin: 10px 0 0 0;
 	padding: 10px 12px;
 	background: var(--background-secondary);
@@ -86,22 +85,22 @@
 }
 
 /* Images should never blow out a fixed track. */
-.layout-forge img {
+.anvil-layouts img {
 	max-width: 100%;
 	height: auto;
 }
 
 /* Multi-column text blocks read badly when a heading splits across columns. */
-.layout-forge .lf-block[style*="column-count"] h1,
-.layout-forge .lf-block[style*="column-count"] h2,
-.layout-forge .lf-block[style*="column-count"] h3 {
+.anvil-layouts .al-block[style*="column-count"] h1,
+.anvil-layouts .al-block[style*="column-count"] h2,
+.anvil-layouts .al-block[style*="column-count"] h3 {
 	break-inside: avoid;
 	break-after: avoid;
 }
 
 /* ---------------------------------------------------------------- editor -- */
 
-.lf-editor {
+.al-editor {
 	display: flex;
 	flex-direction: column;
 	height: 100%;
@@ -115,20 +114,20 @@
  * header throws its label to the far left and its control to the far right with a
  * stretch of nothing between them.
  */
-.lf-editor-header {
+.al-editor-header {
 	padding: 8px 16px;
 	border: 1px solid var(--background-modifier-border);
 	border-radius: 8px;
 	flex: 0 0 auto;
 }
 
-.lf-editor-header .setting-item {
+.al-editor-header .setting-item {
 	padding: 6px 0;
 	border: none;
 	display: block;
 }
 
-.lf-editor-header .setting-item-control {
+.al-editor-header .setting-item-control {
 	justify-content: flex-start;
 	flex-wrap: wrap;
 	gap: 6px;
@@ -136,15 +135,15 @@
 }
 
 /* The layout picker is wider than any button beside it, so it takes its own line. */
-.lf-editor-header .setting-item-control select {
+.al-editor-header .setting-item-control select {
 	width: 100%;
 }
 
-.lf-editor-header .setting-item-control input[type="text"] {
+.al-editor-header .setting-item-control input[type="text"] {
 	width: 100%;
 }
 
-.lf-editor-header .setting-item-control button {
+.al-editor-header .setting-item-control button {
 	flex: 0 0 auto;
 }
 
@@ -153,7 +152,7 @@
  * room — but never past the screen, and fixed rather than sized to content so the
  * dialog does not jump as panes fill and empty.
  */
-.modal.lf-editor-modal {
+.modal.al-editor-modal {
 	width: min(1280px, 94vw);
 	max-width: none;
 	height: min(860px, 90vh);
@@ -164,17 +163,17 @@
 	padding: 32px 4px 4px;
 }
 
-.modal.lf-editor-modal > .modal-title:empty {
+.modal.al-editor-modal > .modal-title:empty {
 	display: none;
 }
 
-.modal.lf-editor-modal > .modal-content.lf-editor {
+.modal.al-editor-modal > .modal-content.al-editor {
 	flex: 1 1 auto;
 	height: auto;
 	min-height: 0;
 }
 
-.lf-editor-body {
+.al-editor-body {
 	flex: 1 1 auto;
 	display: grid;
 	/* Inspector holds a usable fixed-ish width; blocks + preview take what is left. */
@@ -194,34 +193,34 @@
 	min-height: 0; /* lets the panes scroll instead of stretching the page */
 }
 
-.lf-editor-header {
+.al-editor-header {
 	grid-column: 1;
 	grid-row: 1;
 }
 
-.lf-editor-tree-slot {
+.al-editor-tree-slot {
 	grid-column: 2;
 	grid-row: 1;
 	position: relative;
 	min-height: 0;
 }
 
-.lf-editor-tree-pane {
+.al-editor-tree-pane {
 	position: absolute;
 	inset: 0;
 }
 
-.lf-editor-inspector-pane {
+.al-editor-inspector-pane {
 	grid-column: 1;
 	grid-row: 2;
 }
 
-.lf-editor-preview-pane {
+.al-editor-preview-pane {
 	grid-column: 2;
 	grid-row: 2;
 }
 
-.lf-editor-pane {
+.al-editor-pane {
 	overflow-y: auto;
 	padding: 12px 16px;
 	min-width: 0;
@@ -231,7 +230,7 @@
 	border-radius: 8px;
 }
 
-.lf-editor-pane-title {
+.al-editor-pane-title {
 	font-size: 12px;
 	text-transform: uppercase;
 	letter-spacing: 1px;
@@ -241,14 +240,14 @@
 
 /* The pane title carries the Simple/All switch, so the panel's scope is set where
    its name is read. */
-.lf-title-row {
+.al-title-row {
 	display: flex;
 	align-items: baseline;
 	justify-content: space-between;
 	gap: 8px;
 }
 
-.lf-advanced-toggle {
+.al-advanced-toggle {
 	font-size: 11px;
 	text-transform: none;
 	letter-spacing: 0;
@@ -261,11 +260,11 @@
 	box-shadow: none;
 }
 
-.lf-advanced-toggle:hover {
+.al-advanced-toggle:hover {
 	color: var(--text-normal);
 }
 
-.lf-editor-hint {
+.al-editor-hint {
 	color: var(--text-muted);
 	font-size: 14px;
 	padding: 8px 0;
@@ -277,7 +276,7 @@
  * selected block departs from it, taking the accent. Structure is read from the
  * boxes themselves — what encloses what — rather than from their weight.
  */
-.lf-tree-row {
+.al-tree-row {
 	display: flex;
 	align-items: center;
 	gap: 6px;
@@ -289,27 +288,27 @@
 }
 
 /* The container's box: its row, its add buttons, and everything inside it. */
-.lf-tree-group {
+.al-tree-group {
 	margin-bottom: 3px;
 	border: 1px solid var(--background-modifier-border);
 	border-radius: 6px;
 }
 
-.lf-tree-group.is-selected {
+.al-tree-group.is-selected {
 	border-color: var(--interactive-accent);
 }
 
 /* Indentation comes from this padding, so a child is inside its container's border
    rather than merely below it. With the 1px border, a level steps in by 28px. */
-.lf-tree-children {
+.al-tree-children {
 	padding: 5px 5px 2px 27px;
 }
 
-.lf-tree-row:hover {
+.al-tree-row:hover {
 	background: var(--background-modifier-hover);
 }
 
-.lf-tree-row.is-selected {
+.al-tree-row.is-selected {
 	border-color: var(--interactive-accent);
 	background: var(--background-modifier-active-hover, var(--background-secondary));
 }
@@ -317,8 +316,8 @@
 /* A container's own row is the head of its box, not a box of its own: the group
    carries the border, so the row would otherwise draw a second one just inside it.
    Listed after the selected rule, and more specific, so it wins in both states. */
-.lf-tree-row.lf-tree-head,
-.lf-tree-row.lf-tree-head.is-selected {
+.al-tree-row.al-tree-head,
+.al-tree-row.al-tree-head.is-selected {
 	padding: 5px 7px;
 	margin-bottom: 0;
 	border: none;
@@ -326,18 +325,18 @@
 	background: var(--background-secondary);
 }
 
-.lf-tree-row.lf-tree-head.is-selected {
+.al-tree-row.al-tree-head.is-selected {
 	background: var(--background-modifier-active-hover, var(--background-secondary));
 }
 
-.lf-tree-icon {
+.al-tree-icon {
 	display: flex;
 	color: var(--text-muted);
 	flex: 0 0 auto;
 }
 
 /* The block's name — monospaced because it is typed verbatim into a note's YAML. */
-.lf-tree-name {
+.al-tree-name {
 	flex: 0 1 auto;
 	font-family: var(--font-monospace);
 	font-size: 13px;
@@ -347,7 +346,7 @@
 	text-overflow: ellipsis;
 }
 
-.lf-tree-label {
+.al-tree-label {
 	flex: 1 1 auto;
 	font-size: 14px;
 	color: var(--text-muted);
@@ -357,26 +356,26 @@
 }
 
 /* Row actions stay out of the way until the row is hovered or selected. */
-.lf-tree-actions {
+.al-tree-actions {
 	display: flex;
 	gap: 2px;
 	opacity: 0;
 	flex: 0 0 auto;
 }
 
-.lf-tree-row:hover .lf-tree-actions,
-.lf-tree-row.is-selected .lf-tree-actions {
+.al-tree-row:hover .al-tree-actions,
+.al-tree-row.is-selected .al-tree-actions {
 	opacity: 1;
 }
 
-.lf-tree-actions .lf-tree-action {
+.al-tree-actions .al-tree-action {
 	padding: 2px 4px;
 	height: auto;
 	box-shadow: none;
 	background: transparent;
 }
 
-.lf-tree-add {
+.al-tree-add {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 4px;
@@ -385,11 +384,11 @@
 }
 
 /* No children yet: the padding would otherwise leave a gap under the buttons. */
-.lf-tree-children:empty {
+.al-tree-children:empty {
 	padding: 0;
 }
 
-.lf-tree-add-btn {
+.al-tree-add-btn {
 	font-size: 12px;
 	padding: 2px 6px;
 	background: transparent;
@@ -400,7 +399,7 @@
 	box-shadow: none;
 }
 
-.lf-tree-add-btn:hover {
+.al-tree-add-btn:hover {
 	color: var(--text-normal);
 	border-style: solid;
 }
@@ -413,7 +412,7 @@
  * — a border takes up space, and the preview would then lie about the layout's real
  * spacing.
  */
-.lf-editor-preview.lf-show-grid .lf-block {
+.al-editor-preview.al-show-grid .al-block {
 	outline: 1px solid var(--background-modifier-border);
 	outline-offset: 1px;
 	border-radius: 4px;
@@ -423,27 +422,27 @@
 
 /* Marked "hide when empty" and currently empty: shown in the editor so it can still
    be selected, drawn as a ghost so it is clear the note will not show it. */
-.lf-editor-preview .lf-would-hide {
+.al-editor-preview .al-would-hide {
 	opacity: 0.45;
 }
 
 /* Outranks the grid overlay on specificity rather than with !important. Both forms
    are needed: the ghost has to read as a ghost whether the grid is shown or not. A
    selected block keeps its solid accent ring — selection is the stronger signal. */
-.lf-editor-preview .lf-block.lf-would-hide:not(.lf-preview-selected),
-.lf-editor-preview.lf-show-grid .lf-block.lf-would-hide:not(.lf-preview-selected) {
+.al-editor-preview .al-block.al-would-hide:not(.al-preview-selected),
+.al-editor-preview.al-show-grid .al-block.al-would-hide:not(.al-preview-selected) {
 	outline: 1px dashed var(--background-modifier-border);
 	outline-offset: 1px;
 }
 
 /* Blocks are clickable to select. Signalled only with the grid on, so reading the
    preview normally still feels like text rather than a row of buttons. */
-.lf-editor-preview.lf-show-grid .lf-block {
+.al-editor-preview.al-show-grid .al-block {
 	cursor: pointer;
 }
 
-.lf-editor-preview .lf-preview-selected,
-.lf-editor-preview.lf-show-grid .lf-preview-selected {
+.al-editor-preview .al-preview-selected,
+.al-editor-preview.al-show-grid .al-preview-selected {
 	outline: 1px solid var(--interactive-accent);
 	outline-offset: 1px;
 	border-radius: 4px;
@@ -451,7 +450,7 @@
 	min-height: 16px;
 }
 
-.lf-editor-preview .lf-preview-selected::after {
+.al-editor-preview .al-preview-selected::after {
 	content: "";
 	position: absolute;
 	inset: 0;
@@ -461,11 +460,11 @@
 	border-radius: 4px;
 }
 
-.lf-editor-preview .lf-preview-selected {
+.al-editor-preview .al-preview-selected {
 	position: relative;
 }
 
-.lf-editor-preview-source {
+.al-editor-preview-source {
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
@@ -475,18 +474,18 @@
 	margin-bottom: 12px;
 }
 
-.lf-editor-preview-source-text {
+.al-editor-preview-source-text {
 	font-style: italic;
 }
 
-.lf-editor-preview-source .lf-editor-preview-source-button {
+.al-editor-preview-source .al-editor-preview-source-button {
 	font-size: 12px;
 	height: auto;
 	padding: 2px 8px;
 }
 
 /* "Preview with…": the note picker. */
-.lf-preview-note-tag {
+.al-preview-note-tag {
 	margin-left: 8px;
 	padding: 0 6px;
 	border-radius: var(--radius-s);
@@ -495,13 +494,13 @@
 	font-size: var(--font-ui-smaller);
 }
 
-.lf-preview-note-path {
+.al-preview-note-path {
 	color: var(--text-faint);
 	font-size: var(--font-ui-smaller);
 }
 
 /* Property and heading names offered as you type. */
-.lf-name-suggestion-detail {
+.al-name-suggestion-detail {
 	color: var(--text-faint);
 	font-size: var(--font-ui-smaller);
 	overflow: hidden;
@@ -514,13 +513,13 @@
  * scanned rather than read: section headers that stay put, and a hairline per row so
  * the eye can count rows instead of parsing them.
  */
-.lf-editor-inspector .setting-item {
+.al-editor-inspector .setting-item {
 	padding: 10px 8px;
 	display: block;
 	border-top: 1px solid var(--background-modifier-border);
 }
 
-.lf-editor-inspector .setting-item .setting-item-name {
+.al-editor-inspector .setting-item .setting-item-name {
 	/* Laid out as a row so the name, the modified dot and the icons share a baseline
 	   and the line reserves the icons' full height, instead of them overhanging into
 	   the separator below. */
@@ -537,7 +536,7 @@
 /* Section headers stick to the top of the pane, so the section being edited is
    always named even 40 fields down. Bled to the pane edges to cover what scrolls
    beneath them. */
-.lf-editor-inspector .setting-item-heading {
+.al-editor-inspector .setting-item-heading {
 	position: sticky;
 	top: 0;
 	z-index: 2;
@@ -548,11 +547,11 @@
 	border-bottom: 1px solid var(--background-modifier-border);
 }
 
-.lf-editor-inspector .setting-item-heading:first-child {
+.al-editor-inspector .setting-item-heading:first-child {
 	margin-top: 0;
 }
 
-.lf-editor-inspector .setting-item-heading .setting-item-name {
+.al-editor-inspector .setting-item-heading .setting-item-name {
 	font-size: 12px;
 	font-weight: 600;
 	text-transform: uppercase;
@@ -561,16 +560,16 @@
 }
 
 /* The first row under a header already has the header's rule above it. */
-.lf-editor-inspector .setting-item-heading + .setting-item {
+.al-editor-inspector .setting-item-heading + .setting-item {
 	border-top: none;
 }
 
-.lf-editor-inspector .setting-item-description {
+.al-editor-inspector .setting-item-description {
 	font-size: 13px;
 	color: var(--text-faint);
 }
 
-.lf-editor-inspector .setting-item-control {
+.al-editor-inspector .setting-item-control {
 	justify-content: flex-start;
 	margin-top: 5px;
 	/* Rows that carry more than one control wrap rather than push past the pane. */
@@ -587,29 +586,29 @@
  * Direct children only. The four-box fields stack their input above a caption in a
  * column, where a flex-basis would be read as a height rather than a width.
  */
-.lf-editor-inspector .setting-item-control > input[type="text"],
-.lf-editor-inspector .setting-item-control > textarea,
-.lf-editor-inspector .setting-item-control > select {
+.al-editor-inspector .setting-item-control > input[type="text"],
+.al-editor-inspector .setting-item-control > textarea,
+.al-editor-inspector .setting-item-control > select {
 	flex: 1 1 120px;
 	min-width: 0;
 	width: auto;
 }
 
 /* Swatches and icon buttons keep their size; the text beside them does the shrinking. */
-.lf-editor-inspector .setting-item-control .lf-swatch,
-.lf-editor-inspector .setting-item-control .clickable-icon,
-.lf-editor-inspector .setting-item-control button {
+.al-editor-inspector .setting-item-control .al-swatch,
+.al-editor-inspector .setting-item-control .clickable-icon,
+.al-editor-inspector .setting-item-control button {
 	flex: 0 0 auto;
 }
 
 /* Nothing in the panel should scroll sideways; long values wrap or ellipsize. */
-.lf-editor-inspector {
+.al-editor-inspector {
 	overflow-x: hidden;
 }
 
 /* Too narrow for a side-by-side inspector: stack all four and scroll the page. */
 @media (max-width: 900px) {
-	.lf-editor-body {
+	.al-editor-body {
 		grid-template-columns: 1fr;
 		grid-template-rows: none;
 		overflow-y: auto;
@@ -619,36 +618,36 @@
 	 * Placement has to be cleared, not just the columns: a block still asking for
 	 * column 2 would have the grid invent one, leaving half the editor off screen.
 	 */
-	.lf-editor-header,
-	.lf-editor-tree-slot,
-	.lf-editor-pane {
+	.al-editor-header,
+	.al-editor-tree-slot,
+	.al-editor-pane {
 		grid-column: 1;
 		grid-row: auto;
 	}
 
 	/* The page scrolls now, so each pane shows its content rather than its own bar. */
-	.lf-editor-pane {
+	.al-editor-pane {
 		overflow-y: visible;
 	}
 
 	/* Absolute positioning only makes sense while Blocks shares a row with the header. */
-	.lf-editor-tree-slot {
+	.al-editor-tree-slot {
 		position: static;
 	}
 
-	.lf-editor-tree-pane {
+	.al-editor-tree-pane {
 		position: static;
 	}
 }
 
 /* Select all / none sits above the list it acts on, not among its rows. */
-.lf-export-all {
+.al-export-all {
 	border-top: none;
 	padding-top: 0;
 	justify-content: flex-start;
 }
 
-.lf-import-textarea {
+.al-import-textarea {
 	width: 100%;
 	font-family: var(--font-monospace);
 	font-size: 14px;
@@ -657,8 +656,8 @@
 
 /* Color swatches sit on a checkerboard, so a translucent color reads as translucent
    rather than as a slightly different flat color. */
-.lf-swatch,
-.lf-color-preview {
+.al-swatch,
+.al-color-preview {
 	background-image:
 		linear-gradient(45deg, var(--background-modifier-border) 25%, transparent 25%),
 		linear-gradient(-45deg, var(--background-modifier-border) 25%, transparent 25%),
@@ -668,7 +667,7 @@
 	background-position: 0 0, 0 5px, 5px -5px, -5px 0;
 }
 
-.lf-swatch {
+.al-swatch {
 	flex: 0 0 auto;
 	width: 30px;
 	height: 30px;
@@ -678,17 +677,17 @@
 	overflow: hidden;
 }
 
-.lf-swatch:hover,
-.lf-swatch:focus-visible {
+.al-swatch:hover,
+.al-swatch:focus-visible {
 	border-color: var(--interactive-accent);
 }
 
-.lf-swatch-fill {
+.al-swatch-fill {
 	width: 100%;
 	height: 100%;
 }
 
-.lf-color-preview {
+.al-color-preview {
 	height: 56px;
 	border-radius: 8px;
 	border: 1px solid var(--background-modifier-border);
@@ -696,12 +695,12 @@
 	margin-bottom: 8px;
 }
 
-.lf-color-preview-fill {
+.al-color-preview-fill {
 	width: 100%;
 	height: 100%;
 }
 
-.lf-color-readout {
+.al-color-readout {
 	text-align: center;
 	font-family: var(--font-monospace);
 	font-size: 14px;
@@ -711,7 +710,7 @@
 
 /* Image blocks. Block display so width and height behave predictably, and a ceiling
    at the block's width so a large picture cannot burst the grid. */
-.layout-forge .lf-image {
+.anvil-layouts .al-image {
 	display: block;
 	max-width: 100%;
 	height: auto;
@@ -722,58 +721,58 @@
  * the box its size — a masked element has no intrinsic dimensions of its own — so it
  * is hidden rather than removed.
  */
-.layout-forge .lf-image-recolored {
+.anvil-layouts .al-image-recolored {
 	display: inline-block;
-	-webkit-mask-image: var(--lf-image);
-	mask-image: var(--lf-image);
-	-webkit-mask-size: var(--lf-image-fit, contain);
-	mask-size: var(--lf-image-fit, contain);
-	-webkit-mask-position: var(--lf-image-position, center);
-	mask-position: var(--lf-image-position, center);
+	-webkit-mask-image: var(--al-image);
+	mask-image: var(--al-image);
+	-webkit-mask-size: var(--al-image-fit, contain);
+	mask-size: var(--al-image-fit, contain);
+	-webkit-mask-position: var(--al-image-position, center);
+	mask-position: var(--al-image-position, center);
 	-webkit-mask-repeat: no-repeat;
 	mask-repeat: no-repeat;
 }
 
-.layout-forge .lf-image-recolored img {
+.anvil-layouts .al-image-recolored img {
 	display: block;
 	visibility: hidden;
 }
 
-.layout-forge .lf-image-label {
+.anvil-layouts .al-image-label {
 	margin-bottom: 6px;
 }
 
 /* Labels inherit the block's color until one is set for them specifically. The
    custom property is set inline from the layout, so it travels with an export. */
-.layout-forge .lf-label {
-	color: var(--lf-label-color, inherit);
+.anvil-layouts .al-label {
+	color: var(--al-label-color, inherit);
 }
 
 /* Label Position: beside. A fact row: label in a column of its own, text beside it. */
-.layout-forge .lf-label-beside {
+.anvil-layouts .al-label-beside {
 	display: grid;
-	grid-template-columns: var(--lf-label-width, 40%) minmax(0, 1fr);
+	grid-template-columns: var(--al-label-width, 40%) minmax(0, 1fr);
 	column-gap: 0.75em;
 	align-items: baseline;
 }
 
-.layout-forge .lf-label-beside > .lf-label > :first-child,
-.layout-forge .lf-label-value > :first-child {
+.anvil-layouts .al-label-beside > .al-label > :first-child,
+.anvil-layouts .al-label-value > :first-child {
 	margin-top: 0;
 }
 
-.layout-forge .lf-label-beside > .lf-label > :last-child,
-.layout-forge .lf-label-value > :last-child {
+.anvil-layouts .al-label-beside > .al-label > :last-child,
+.anvil-layouts .al-label-value > :last-child {
 	margin-bottom: 0;
 }
 
 /* Editing a fact row in place: the box spans both columns. */
-.layout-forge .lf-label-beside > .lf-inline-editor {
+.anvil-layouts .al-label-beside > .al-inline-editor {
 	grid-column: 1 / -1;
 }
 
 /* One field split across several small boxes — padding's sides, the gap's two axes. */
-.lf-editor-inspector .setting-item-control.lf-parts {
+.al-editor-inspector .setting-item-control.al-parts {
 	display: grid;
 	/* Wraps to two rows rather than squeezing four boxes into a narrow column. */
 	grid-template-columns: repeat(auto-fit, minmax(62px, 1fr));
@@ -781,14 +780,14 @@
 	width: 100%;
 }
 
-.lf-parts-cell {
+.al-parts-cell {
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
 	min-width: 0;
 }
 
-.lf-parts-input {
+.al-parts-input {
 	width: 100%;
 	min-width: 0;
 	text-align: center;
@@ -796,7 +795,7 @@
 	font-family: var(--font-monospace);
 }
 
-.lf-parts-caption {
+.al-parts-caption {
 	text-align: center;
 	font-size: 11px;
 	color: var(--text-faint);
@@ -805,7 +804,7 @@
 
 /* A field holding something other than its default gets a dot before its name, so a
    block's changes can be counted at a glance instead of compared field by field. */
-.lf-editor-inspector .setting-item-name.lf-modified::before {
+.al-editor-inspector .setting-item-name.al-modified::before {
 	content: "";
 	display: inline-block;
 	width: 5px;
@@ -820,51 +819,51 @@
  * Rendered on every field so the icons form a column down the panel, and dimmed where
  * the field is already at its default and there is nothing to put back.
  */
-.lf-reset {
+.al-reset {
 	display: inline-flex;
 	margin-left: 6px;
 	color: var(--text-faint);
 	cursor: pointer;
 }
 
-.lf-reset:hover {
+.al-reset:hover {
 	color: var(--text-accent);
 }
 
-.lf-reset-inert {
+.al-reset-inert {
 	opacity: 0.3;
 	cursor: default;
 }
 
-.lf-reset-inert:hover {
+.al-reset-inert:hover {
 	color: var(--text-faint);
 }
 
-.lf-reset .svg-icon {
+.al-reset .svg-icon {
 	width: 22px;
 	height: 22px;
 }
 
 /* Presets live behind one icon per field, rather than a dropdown in every row. */
-.lf-preset-icon {
+.al-preset-icon {
 	display: inline-flex;
 	margin-left: 6px;
 	color: var(--text-faint);
 	cursor: pointer;
 }
 
-.lf-preset-icon:hover,
-.lf-preset-icon:focus-visible {
+.al-preset-icon:hover,
+.al-preset-icon:focus-visible {
 	color: var(--text-accent);
 }
 
-.lf-preset-icon .svg-icon {
+.al-preset-icon .svg-icon {
 	width: 22px;
 	height: 22px;
 }
 
 /* The value being named, shown so a save is never a guess about what is captured. */
-.lf-preset-value {
+.al-preset-value {
 	font-family: var(--font-monospace);
 	font-size: 13px;
 	color: var(--text-muted);
@@ -874,39 +873,39 @@
 	word-break: break-all;
 }
 
-.lf-preset-empty {
+.al-preset-empty {
 	padding: 8px 0 16px;
 }
 
 /* Per-field help: a quiet "?" beside the field name, lit on hover. */
-.lf-help-icon {
+.al-help-icon {
 	display: inline-flex;
 	margin-left: 6px;
 	color: var(--text-faint);
 	cursor: help;
 }
 
-.lf-help-icon:hover,
-.lf-help-icon:focus-visible {
+.al-help-icon:hover,
+.al-help-icon:focus-visible {
 	color: var(--text-accent);
 }
 
-.lf-help-icon .svg-icon {
+.al-help-icon .svg-icon {
 	width: 22px;
 	height: 22px;
 }
 
-.lf-help-css {
+.al-help-css {
 	font-family: var(--font-monospace);
 	font-size: 12px;
 	color: var(--text-faint);
 }
 
-.lf-help-detail {
+.al-help-detail {
 	color: var(--text-muted);
 }
 
-.lf-help-examples-title {
+.al-help-examples-title {
 	margin-bottom: 4px;
 	font-size: 14px;
 	text-transform: uppercase;
@@ -914,25 +913,25 @@
 	color: var(--text-faint);
 }
 
-.lf-help-examples {
+.al-help-examples {
 	margin: 0;
 	padding-left: 19px;
 }
 
-.lf-help-examples li {
+.al-help-examples li {
 	margin: 5px 0;
 }
 
-.lf-help-note {
+.al-help-note {
 	color: var(--text-muted);
 }
 
-.lf-fold-aside {
+.al-fold-aside {
 	margin-bottom: 0;
 	color: var(--text-muted);
 }
 
-.lf-comment-preview {
+.al-comment-preview {
 	font-family: var(--font-monospace);
 	font-size: 13px;
 	color: var(--text-muted);
@@ -943,18 +942,18 @@
 	margin: 0 0 8px;
 }
 
-.lf-fold-list {
+.al-fold-list {
 	margin: 4px 0 12px;
 	padding-left: 20px;
 	font-size: 14px;
 }
 
-.lf-fold-list li {
+.al-fold-list li {
 	margin: 4px 0;
 }
 
 /* Rename-propagation dialog: the file list can run long, so it scrolls. */
-.lf-rename-list {
+.al-rename-list {
 	margin: 4px 0 12px;
 	padding-left: 19px;
 	max-height: 192px;
@@ -962,11 +961,11 @@
 	font-size: 14px;
 }
 
-.lf-rename-list li {
+.al-rename-list li {
 	margin: 2px 0;
 }
 
-.lf-rename-files-title {
+.al-rename-files-title {
 	margin-bottom: 0;
 	color: var(--text-muted);
 }
@@ -982,11 +981,11 @@
  * its columns.
  */
 @media screen and (max-width: 700px) {
-	.layout-forge .lf-container {
+	.anvil-layouts .al-container {
 		display: block !important;
 	}
 
-	.layout-forge .lf-block {
+	.anvil-layouts .al-block {
 		grid-column: auto !important;
 		grid-row: auto !important;
 		margin-bottom: 16px;
@@ -996,7 +995,7 @@
 /* ----------------------------------------------------------------- fonts -- */
 
 /* A line of text in the font being imported, so the file can be recognized. */
-.lf-font-sample {
+.al-font-sample {
 	display: block;
 	margin-top: 4px;
 	font-size: 1.3em;
@@ -1004,11 +1003,11 @@
 	line-height: 1.3;
 }
 
-.lf-font-licence {
+.al-font-licence {
 	padding: 0 0 12px;
 }
 
-.lf-font-licence.mod-warning,
+.al-font-licence.mod-warning,
 .setting-item-description .mod-warning {
 	color: var(--text-error);
 }
@@ -1020,12 +1019,12 @@
  * block ignored both settings entirely. Bold and italic markdown are left alone: they
  * still go bolder or slant from wherever the block starts.
  */
-.lf-block.lf-set-weight :is(h1, h2, h3, h4, h5, h6) {
+.al-block.al-set-weight :is(h1, h2, h3, h4, h5, h6) {
 	font-weight: inherit;
 }
 
 /* Quotes too: Obsidian sets them upright, so an italic block kept its quotes upright. */
-.lf-block.lf-set-style :is(h1, h2, h3, h4, h5, h6, blockquote) {
+.al-block.al-set-style :is(h1, h2, h3, h4, h5, h6, blockquote) {
 	font-style: inherit;
 }
 
@@ -1033,23 +1032,23 @@
  * The same for the typography settings Obsidian also sets on every heading: line
  * height, letter spacing, and the font variants (small caps, figures, ligatures).
  */
-.lf-block.lf-set-line-height :is(h1, h2, h3, h4, h5, h6) {
+.al-block.al-set-line-height :is(h1, h2, h3, h4, h5, h6) {
 	line-height: inherit;
 }
 
-.lf-block.lf-set-letter-spacing :is(h1, h2, h3, h4, h5, h6) {
+.al-block.al-set-letter-spacing :is(h1, h2, h3, h4, h5, h6) {
 	letter-spacing: inherit;
 }
 
-.lf-block.lf-set-caps :is(h1, h2, h3, h4, h5, h6) {
+.al-block.al-set-caps :is(h1, h2, h3, h4, h5, h6) {
 	font-variant-caps: inherit;
 }
 
-.lf-block.lf-set-numeric :is(h1, h2, h3, h4, h5, h6) {
+.al-block.al-set-numeric :is(h1, h2, h3, h4, h5, h6) {
 	font-variant-numeric: inherit;
 }
 
-.lf-block.lf-set-ligatures :is(h1, h2, h3, h4, h5, h6) {
+.al-block.al-set-ligatures :is(h1, h2, h3, h4, h5, h6) {
 	font-variant-ligatures: inherit;
 }
 
@@ -1060,31 +1059,31 @@
  * block's own top and bottom are left to Space Inside, so the first and last lose
  * their margins rather than doubling it.
  */
-.lf-block.lf-set-paragraph-spacing > :is(p, ul, ol, blockquote, pre, table) {
+.al-block.al-set-paragraph-spacing > :is(p, ul, ol, blockquote, pre, table) {
 	margin-block: 0;
 }
 
-.lf-block.lf-set-paragraph-spacing > * + :is(p, ul, ol, blockquote, pre, table) {
-	margin-block-start: var(--lf-paragraph-spacing);
+.al-block.al-set-paragraph-spacing > * + :is(p, ul, ol, blockquote, pre, table) {
+	margin-block-start: var(--al-paragraph-spacing);
 }
 
 /* First-line indent, the book convention: every paragraph but the first. */
-.lf-block.lf-set-indent > p + p {
-	text-indent: var(--lf-indent);
+.al-block.al-set-indent > p + p {
+	text-indent: var(--al-indent);
 }
 
 /* A drop cap: the first letter of the first paragraph, sunk a set number of lines. */
-.lf-block.lf-drop-cap > p:first-of-type::first-letter {
-	-webkit-initial-letter: var(--lf-drop-lines);
-	initial-letter: var(--lf-drop-lines);
+.al-block.al-drop-cap > p:first-of-type::first-letter {
+	-webkit-initial-letter: var(--al-drop-lines);
+	initial-letter: var(--al-drop-lines);
 	margin-inline-end: 0.1em;
 }
 
 /* Limit to N lines: the rest is cut, and the last line ends in an ellipsis. */
-.lf-block.lf-clamp {
+.al-block.al-clamp {
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
-	-webkit-line-clamp: var(--lf-max-lines);
+	-webkit-line-clamp: var(--al-max-lines);
 	overflow: hidden;
 }
 
@@ -1094,36 +1093,36 @@
  * A styled divider. Anything left unset falls back to Obsidian's own rule — its
  * thickness and colour — so changing one thing changes only that.
  */
-.layout-forge .lf-rule {
+.anvil-layouts .al-rule {
 	display: flex;
 	align-items: center;
 	gap: 0.6em;
-	width: var(--lf-divider-length, 100%);
-	margin: var(--lf-divider-spacing, 1.5em) auto;
-	color: var(--lf-divider-color, var(--hr-color));
+	width: var(--al-divider-length, 100%);
+	margin: var(--al-divider-spacing, 1.5em) auto;
+	color: var(--al-divider-color, var(--hr-color));
 }
 
-.layout-forge .lf-rule-line {
+.anvil-layouts .al-rule-line {
 	flex: 1 1 0;
-	border-top: var(--lf-divider-thickness, var(--hr-thickness, 2px)) var(--lf-divider-style, solid)
-		var(--lf-divider-color, var(--hr-color));
+	border-top: var(--al-divider-thickness, var(--hr-thickness, 2px)) var(--al-divider-style, solid)
+		var(--al-divider-color, var(--hr-color));
 }
 
-.layout-forge .lf-rule-ornament {
+.anvil-layouts .al-rule-ornament {
 	flex: 0 0 auto;
 	line-height: 1;
 }
 
 /* ------------------------------------------------- block panel: fold & find -- */
 
-.lf-title-tools {
+.al-title-tools {
 	display: flex;
 	align-items: center;
 	gap: 4px;
 }
 
-.lf-title-icon.clickable-icon,
-button.lf-title-icon {
+.al-title-icon.clickable-icon,
+button.al-title-icon {
 	padding: 2px 4px;
 	height: auto;
 	background: transparent;
@@ -1131,118 +1130,118 @@ button.lf-title-icon {
 	color: var(--text-muted);
 }
 
-.lf-title-icon:hover:not(:disabled) {
+.al-title-icon:hover:not(:disabled) {
 	color: var(--text-normal);
 }
 
-.lf-title-icon:disabled {
+.al-title-icon:disabled {
 	opacity: 0.4;
 	cursor: default;
 }
 
-.lf-title-icon svg {
+.al-title-icon svg {
 	width: 14px;
 	height: 14px;
 }
 
-.lf-inspector-search {
+.al-inspector-search {
 	margin: 4px 0 8px;
 }
 
-.lf-inspector-search input {
+.al-inspector-search input {
 	width: 100%;
 }
 
-.lf-inspector-search-note {
+.al-inspector-search-note {
 	color: var(--text-muted);
 	font-size: var(--font-ui-small);
 	padding: 8px 2px 0;
 }
 
 /* A section heading folds its section. The chevron turns, as in Obsidian's outlines. */
-.lf-section-heading {
+.al-section-heading {
 	cursor: pointer;
 	user-select: none;
 }
 
-.lf-section-heading .setting-item-name {
+.al-section-heading .setting-item-name {
 	display: flex;
 	align-items: center;
 	gap: 4px;
 }
 
-.lf-section-chevron {
+.al-section-chevron {
 	display: inline-flex;
 	color: var(--text-faint);
 	transition: transform 120ms ease;
 }
 
-.lf-section-chevron svg {
+.al-section-chevron svg {
 	width: 14px;
 	height: 14px;
 }
 
-.lf-section.is-collapsed .lf-section-chevron {
+.al-section.is-collapsed .al-section-chevron {
 	transform: rotate(-90deg);
 }
 
-.lf-section.is-collapsed > .lf-section-body {
+.al-section.is-collapsed > .al-section-body {
 	display: none;
 }
 
-.lf-section-heading:focus-visible {
+.al-section-heading:focus-visible {
 	box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
 	border-radius: var(--radius-s);
 }
 
 /* While searching, every section with a match is open, and only matches show. */
-.is-searching .lf-section.is-collapsed > .lf-section-body {
+.is-searching .al-section.is-collapsed > .al-section-body {
 	display: block;
 }
 
-.is-searching .lf-section-heading {
+.is-searching .al-section-heading {
 	cursor: default;
 }
 
-.is-searching .lf-section-chevron {
+.is-searching .al-section-chevron {
 	visibility: hidden;
 }
 
-.lf-section.lf-search-empty,
-.lf-section-body > .lf-search-miss {
+.al-section.al-search-empty,
+.al-section-body > .al-search-miss {
 	display: none;
 }
 
 /* Undo and Redo in the editor header: icons, so the row of words stays short. */
-.lf-history-button {
+.al-history-button {
 	padding-inline: 8px;
 }
 
-.lf-history-button:disabled {
+.al-history-button:disabled {
 	opacity: 0.4;
 	cursor: default;
 }
 
 /* ------------------------------------------------------- new layout: starters -- */
 
-.modal.lf-starter-modal {
+.modal.al-starter-modal {
 	width: min(920px, 92vw);
 	max-width: none;
 }
 
-.lf-starter-intro {
+.al-starter-intro {
 	color: var(--text-muted);
 	margin-top: 0;
 }
 
-.lf-starter-grid {
+.al-starter-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
 	gap: 14px;
 }
 
 /* A card is a button, so the whole thing is one target and works from the keyboard. */
-button.lf-starter-card {
+button.al-starter-card {
 	display: flex;
 	flex-direction: column;
 	align-items: stretch;
@@ -1258,8 +1257,8 @@ button.lf-starter-card {
 	cursor: pointer;
 }
 
-button.lf-starter-card:hover,
-button.lf-starter-card:focus-visible {
+button.al-starter-card:hover,
+button.al-starter-card:focus-visible {
 	border-color: var(--interactive-accent);
 	background: var(--background-primary-alt);
 }
@@ -1268,7 +1267,7 @@ button.lf-starter-card:focus-visible {
  * The starter drawn at full size, then shrunk: a real layout at a real width, rather
  * than a layout squeezed into a card, which would wrap and look nothing like itself.
  */
-.lf-starter-preview {
+.al-starter-preview {
 	position: relative;
 	height: 150px;
 	overflow: hidden;
@@ -1277,7 +1276,7 @@ button.lf-starter-card:focus-visible {
 	pointer-events: none;
 }
 
-.lf-starter-stage {
+.al-starter-stage {
 	position: absolute;
 	top: 12px;
 	left: 12px;
@@ -1286,7 +1285,7 @@ button.lf-starter-card:focus-visible {
 	transform-origin: top left;
 }
 
-.lf-starter-blank {
+.al-starter-blank {
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -1294,29 +1293,29 @@ button.lf-starter-card:focus-visible {
 	color: var(--text-faint);
 }
 
-.lf-starter-name {
+.al-starter-name {
 	font-weight: var(--font-semibold);
 	color: var(--text-normal);
 	margin-top: 4px;
 }
 
-.lf-starter-description {
+.al-starter-description {
 	font-size: var(--font-ui-small);
 	color: var(--text-muted);
 	line-height: 1.35;
 }
 
 /* Each card sits in a slot, so one of your own can carry a remove button over it. */
-.lf-starter-slot {
+.al-starter-slot {
 	position: relative;
 	display: flex;
 }
 
-.lf-starter-slot > button.lf-starter-card {
+.al-starter-slot > button.al-starter-card {
 	flex: 1;
 }
 
-.lf-starter-slot > .lf-starter-remove {
+.al-starter-slot > .al-starter-remove {
 	position: absolute;
 	top: 14px;
 	right: 14px;
@@ -1325,34 +1324,34 @@ button.lf-starter-card:focus-visible {
 	opacity: 0;
 }
 
-.lf-starter-slot:hover > .lf-starter-remove,
-.lf-starter-slot > .lf-starter-remove:focus-visible {
+.al-starter-slot:hover > .al-starter-remove,
+.al-starter-slot > .al-starter-remove:focus-visible {
 	opacity: 1;
 }
 
 @media (hover: none) {
-	.lf-starter-slot > .lf-starter-remove {
+	.al-starter-slot > .al-starter-remove {
 		opacity: 1;
 	}
 }
 
-.lf-starter-heading {
+.al-starter-heading {
 	font-size: var(--font-ui-medium);
 	margin: 16px 0 8px;
 }
 
-.lf-starter-section .lf-starter-heading {
+.al-starter-section .al-starter-heading {
 	margin-top: 4px;
 }
 
 /* ---------------------------------------------------------------- fill in -- */
 
 /* The button on a rendered layout: out of the way until the layout is pointed at. */
-.lf-has-fill-in {
+.al-has-fill-in {
 	position: relative;
 }
 
-.lf-has-fill-in > .lf-fill-in-button {
+.al-has-fill-in > .al-fill-in-button {
 	position: absolute;
 	top: 6px;
 	right: 6px;
@@ -1367,46 +1366,46 @@ button.lf-starter-card:focus-visible {
 	transition: opacity 120ms ease-in-out;
 }
 
-.lf-has-fill-in:hover > .lf-fill-in-button,
-.lf-has-fill-in > .lf-fill-in-button:focus-visible {
+.al-has-fill-in:hover > .al-fill-in-button,
+.al-has-fill-in > .al-fill-in-button:focus-visible {
 	opacity: 1;
 }
 
 /* Live Preview puts its own "edit block" button in the corner. */
-.markdown-source-view .lf-has-fill-in > .lf-fill-in-button {
+.markdown-source-view .al-has-fill-in > .al-fill-in-button {
 	right: 40px;
 }
 
-.lf-fill-in-icon {
+.al-fill-in-icon {
 	display: inline-flex;
 }
 
-.lf-fill-in-icon svg {
+.al-fill-in-icon svg {
 	width: 14px;
 	height: 14px;
 }
 
 /* Touch screens have no hover, so the button stays visible there. */
 @media (hover: none) {
-	.lf-has-fill-in > .lf-fill-in-button {
+	.al-has-fill-in > .al-fill-in-button {
 		opacity: 1;
 	}
 }
 
 @media print {
-	.lf-fill-in-button {
+	.al-fill-in-button {
 		display: none;
 	}
 }
 
 /* The form: long text gets the full width under its name. */
-.lf-fill-in-modal .lf-fill-in-long {
+.al-fill-in-modal .al-fill-in-long {
 	flex-direction: column;
 	align-items: stretch;
 	gap: 8px;
 }
 
-.lf-fill-in-modal .lf-fill-in-long textarea {
+.al-fill-in-modal .al-fill-in-long textarea {
 	width: 100%;
 	min-height: 4em;
 	resize: vertical;
@@ -1420,43 +1419,43 @@ button.lf-starter-card:focus-visible {
  * break between blocks rather than through them.
  */
 @media print {
-	.layout-forge,
-	.layout-forge * {
+	.anvil-layouts,
+	.anvil-layouts * {
 		-webkit-print-color-adjust: exact;
 		print-color-adjust: exact;
 	}
 
 	/* A block that holds content stays whole; a container may split between blocks.
 	   When Printed, set on a block, is an inline style and wins over these. */
-	.layout-forge .lf-block:not(.lf-container) {
+	.anvil-layouts .al-block:not(.al-container) {
 		break-inside: avoid;
 	}
 
-	.layout-forge h1,
-	.layout-forge h2,
-	.layout-forge h3,
-	.layout-forge h4,
-	.layout-forge h5,
-	.layout-forge h6 {
+	.anvil-layouts h1,
+	.anvil-layouts h2,
+	.anvil-layouts h3,
+	.anvil-layouts h4,
+	.anvil-layouts h5,
+	.anvil-layouts h6 {
 		break-after: avoid;
 	}
 
 	/* The theme's divider color is a pale grey meant for a lit screen, and all but
 	   disappears on paper, worse on a colored block. In print a divider follows the
 	   text around it instead, at half strength. A Line Color set on the divider
-	   still wins, since it sets --lf-divider-color. */
-	.layout-forge .lf-divider {
+	   still wins, since it sets --al-divider-color. */
+	.anvil-layouts .al-divider {
 		--hr-color: color-mix(in srgb, currentColor 50%, transparent);
 	}
 
 	/* Obsidian gives a rule its own faint text color; it takes the block's instead,
 	   so the mix above is of the text the divider sits among. */
-	.layout-forge .lf-divider hr {
+	.anvil-layouts .al-divider hr {
 		color: inherit;
 	}
 
 	/* A block set to scroll would cut its content off on paper. */
-	.layout-forge .lf-block[style*="overflow: auto"] {
+	.anvil-layouts .al-block[style*="overflow: auto"] {
 		overflow: visible !important;
 		max-height: none !important;
 	}
@@ -1464,14 +1463,14 @@ button.lf-starter-card:focus-visible {
 
 /* --------------------------------------------------------------- palette -- */
 
-.lf-palette-swatches {
+.al-palette-swatches {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 6px;
 	justify-content: flex-end;
 }
 
-button.lf-palette-swatch {
+button.al-palette-swatch {
 	width: 28px;
 	height: 28px;
 	padding: 3px;
@@ -1482,18 +1481,18 @@ button.lf-palette-swatch {
 	cursor: pointer;
 }
 
-button.lf-palette-swatch:hover,
-button.lf-palette-swatch:focus-visible {
+button.al-palette-swatch:hover,
+button.al-palette-swatch:focus-visible {
 	border-color: var(--interactive-accent);
 }
 
-.lf-palette-swatch-fill {
+.al-palette-swatch-fill {
 	width: 100%;
 	height: 100%;
 	border-radius: 50%;
 }
 
-.lf-palette-value {
+.al-palette-value {
 	width: 9em;
 	font-family: var(--font-monospace);
 }
@@ -1501,18 +1500,18 @@ button.lf-palette-swatch:focus-visible {
 /* -------------------------------------------------------------- contrast -- */
 
 /* A text block the preview drew too faint to read easily. */
-.lf-contrast-mark {
+.al-contrast-mark {
 	display: inline-flex;
 	margin-left: 4px;
 	color: var(--text-warning);
 }
 
-.lf-contrast-mark svg {
+.al-contrast-mark svg {
 	width: 13px;
 	height: 13px;
 }
 
-.lf-contrast-note {
+.al-contrast-note {
 	display: flex;
 	gap: 6px;
 	align-items: flex-start;
@@ -1525,26 +1524,26 @@ button.lf-palette-swatch:focus-visible {
 	line-height: 1.4;
 }
 
-.lf-contrast-note-icon {
+.al-contrast-note-icon {
 	display: inline-flex;
 	color: var(--text-warning);
 	flex-shrink: 0;
 }
 
-.lf-contrast-note-icon svg {
+.al-contrast-note-icon svg {
 	width: 14px;
 	height: 14px;
 }
 
 /* Style by Value: each rule's fields grouped under a rule line, so where one rule
    ends and the next begins is clear at a glance. */
-.lf-value-rule {
+.al-value-rule {
 	border-left: 2px solid var(--background-modifier-border);
 	padding-left: 10px;
 	margin: 6px 0 10px;
 }
 
-.lf-value-rule .setting-item:first-child {
+.al-value-rule .setting-item:first-child {
 	border-top: none;
 }
 
@@ -1552,18 +1551,18 @@ button.lf-palette-swatch:focus-visible {
 
 /* In Live Preview, text a note types into its layout can be clicked and edited in
    place. A faint outline on hover says which blocks those are. */
-.markdown-source-view .layout-forge [data-lf-edit-id]:not(.lf-inline-editing):hover {
+.markdown-source-view .anvil-layouts [data-al-edit-id]:not(.al-inline-editing):hover {
 	outline: 1px dashed var(--interactive-accent);
 	outline-offset: 2px;
 	cursor: text;
 }
 
-.layout-forge .lf-inline-hidden {
+.anvil-layouts .al-inline-hidden {
 	display: none !important;
 }
 
 /* The box takes the block's own type and color, so editing looks like the result. */
-.layout-forge textarea.lf-inline-editor {
+.anvil-layouts textarea.al-inline-editor {
 	display: block;
 	width: 100%;
 	min-height: 1.6em;
@@ -1582,32 +1581,32 @@ button.lf-palette-swatch:focus-visible {
 }
 
 @media print {
-	.markdown-source-view .layout-forge [data-lf-edit-id]:hover {
+	.markdown-source-view .anvil-layouts [data-al-edit-id]:hover {
 		outline: none;
 	}
 }
 
 /* Settings: each imported font's name, drawn in that font and a little larger. */
-.lf-font-family-name {
+.al-font-family-name {
 	font-size: 1.2em;
 }
 
 /* A block's own arrangement of the blocks inside it: a wrapping row, or a grid. The
    gap, tracks and alignment come from the layout and are set on the element. */
-.layout-forge .lf-layout-row {
+.anvil-layouts .al-layout-row {
 	display: flex;
 	flex-wrap: wrap;
 }
 
-.layout-forge .lf-layout-grid {
+.anvil-layouts .al-layout-grid {
 	display: grid;
 }
 
 /* A recolored picture's place in its block, from Image Align. */
-.layout-forge .lf-image-align-center {
+.anvil-layouts .al-image-align-center {
 	margin: 0 auto;
 }
 
-.layout-forge .lf-image-align-right {
+.anvil-layouts .al-image-align-right {
 	margin-left: auto;
 }

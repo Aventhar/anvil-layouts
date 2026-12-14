@@ -100,7 +100,7 @@ function renderFaceFields(
 		previews.push(face);
 
 		const sample = family.descEl.createSpan({
-			cls: "lf-font-sample",
+			cls: "al-font-sample",
 			text: "The quick brown fox jumps over the lazy dog",
 		});
 		return () => {
@@ -141,7 +141,7 @@ function renderFaceFields(
 			})
 	);
 
-	const licence = container.createDiv({ cls: "setting-item-description lf-font-licence" });
+	const licence = container.createDiv({ cls: "setting-item-description al-font-licence" });
 	licence.setText(LICENCE_NOTES[info.embedding]);
 	if (info.embedding === "restricted") licence.addClass("mod-warning");
 }
@@ -177,7 +177,7 @@ export class FontImportModal extends Modal {
 		this.titleEl.setText(
 			this.candidates.length === 1 ? "Import a font" : `Import ${this.candidates.length} fonts`
 		);
-		contentEl.addClass("lf-font-import");
+		contentEl.addClass("al-font-import");
 
 		contentEl.createEl("p", {
 			text:
@@ -283,7 +283,7 @@ export class FontEditModal extends Modal {
 		const { contentEl } = this;
 		removePreviews(contentEl, this.previews);
 		contentEl.empty();
-		contentEl.addClass("lf-font-import");
+		contentEl.addClass("al-font-import");
 		this.titleEl.setText(`Edit ${this.edits[0]?.info.family ?? "font"}`);
 
 		contentEl.createEl("p", {

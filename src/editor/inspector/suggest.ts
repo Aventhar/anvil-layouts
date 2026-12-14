@@ -37,9 +37,9 @@ class NameSuggest extends AbstractInputSuggest<NameSuggestion> {
 	}
 
 	renderSuggestion(suggestion: NameSuggestion, el: HTMLElement): void {
-		el.addClass("lf-name-suggestion");
+		el.addClass("al-name-suggestion");
 		el.createDiv({ text: suggestion.name });
-		if (suggestion.detail) el.createDiv({ cls: "lf-name-suggestion-detail", text: suggestion.detail });
+		if (suggestion.detail) el.createDiv({ cls: "al-name-suggestion-detail", text: suggestion.detail });
 	}
 
 	selectSuggestion(suggestion: NameSuggestion): void {

@@ -15,7 +15,7 @@ import { FieldState, InspectorContext } from "./context";
  */
 export function sectionHeading(el: HTMLElement, name: string): void {
 	const setting = new Setting(el).setName(name).setHeading();
-	setting.settingEl.dataset.lfSection = name;
+	setting.settingEl.dataset.alSection = name;
 }
 
 /** A setting with its help "?" already attached. Every inspector field uses this. */
@@ -30,7 +30,7 @@ export function field(
 ): Setting {
 	const setting = new Setting(el).setName(name);
 	// For the panel's search, which also matches the key and the CSS property behind it.
-	setting.settingEl.dataset.lfKey = key;
+	setting.settingEl.dataset.alKey = key;
 	// The description rides on the help icon rather than under the name: with sixty
 	// fields in one panel, a line of grey text per field buries the names themselves.
 	addHelpIcon(ctx.app, setting, key, desc);
@@ -67,7 +67,7 @@ export function addResetIcon(
 	state?: FieldState
 ): void {
 	const reset = setting.nameEl.createSpan({
-		cls: "lf-reset",
+		cls: "al-reset",
 		attr: { role: "button", tabindex: "0" },
 	});
 	setIcon(reset, "rotate-ccw");
@@ -77,8 +77,8 @@ export function addResetIcon(
 	// able to catch up on its own.
 	const sync = (): void => {
 		const active = state?.isSet() === true;
-		setting.nameEl.toggleClass("lf-modified", active);
-		reset.toggleClass("lf-reset-inert", !active);
+		setting.nameEl.toggleClass("al-modified", active);
+		reset.toggleClass("al-reset-inert", !active);
 		reset.setAttr("aria-label", active ? `Reset ${name}` : `${name} is at its default`);
 		setTooltip(
 			reset,
@@ -143,7 +143,7 @@ export function colorField(
 		{ read, write: (v) => write(v) }
 	);
 
-	if (disabled) setting.settingEl.addClass("lf-field-disabled");
+	if (disabled) setting.settingEl.addClass("al-field-disabled");
 
 	setting.addText((t) => {
 		t
@@ -159,10 +159,10 @@ export function colorField(
 	});
 
 	const swatch = setting.controlEl.createDiv({
-		cls: "lf-swatch",
+		cls: "al-swatch",
 		attr: { role: "button", tabindex: "0", "aria-label": `Pick ${name}` },
 	});
-	const fill = swatch.createDiv({ cls: "lf-swatch-fill" });
+	const fill = swatch.createDiv({ cls: "al-swatch-fill" });
 
 	// Painted by the browser, so var() and named colors preview correctly. An
 	// unusable value simply leaves the checkerboard showing.
@@ -316,15 +316,15 @@ export function partsField(
 		},
 		io
 	);
-	setting.controlEl.addClass("lf-parts");
+	setting.controlEl.addClass("al-parts");
 
 	const values = read();
 	const inputs: HTMLInputElement[] = [];
 
 	captions.forEach((caption, i) => {
-		const cell = setting.controlEl.createDiv({ cls: "lf-parts-cell" });
+		const cell = setting.controlEl.createDiv({ cls: "al-parts-cell" });
 		const input = cell.createEl("input", {
-			cls: "lf-parts-input",
+			cls: "al-parts-input",
 			attr: { type: "text", "aria-label": `${name} ${caption}`, placeholder },
 		});
 		input.value = values[i] ?? "";
@@ -340,7 +340,7 @@ export function partsField(
 			input.value = assumePixels(input.value);
 		});
 		inputs.push(input);
-		cell.createSpan({ cls: "lf-parts-caption", text: caption });
+		cell.createSpan({ cls: "al-parts-caption", text: caption });
 	});
 }
 

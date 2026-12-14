@@ -17,8 +17,8 @@ export interface SectionOptions {
 	setCollapsed(names: string[], collapsed: boolean): void;
 }
 
-const SECTION = "lf-section";
-const BODY = "lf-section-body";
+const SECTION = "al-section";
+const BODY = "al-section-body";
 const COLLAPSED = "is-collapsed";
 
 /** Wraps each heading and the fields after it into a foldable section. */
@@ -27,14 +27,14 @@ export function groupSections(el: HTMLElement, opts: SectionOptions): void {
 	let body: HTMLElement | null = null;
 
 	for (const child of children) {
-		const name = child.dataset.lfSection;
+		const name = child.dataset.alSection;
 		if (name === undefined) {
 			body?.appendChild(child);
 			continue;
 		}
 
 		const section = el.createDiv({ cls: SECTION });
-		section.dataset.lfSectionName = name;
+		section.dataset.alSectionName = name;
 		el.insertBefore(section, child);
 		section.appendChild(child);
 		body = section.createDiv({ cls: BODY });
@@ -56,12 +56,12 @@ function makeToggle(
 	name: string,
 	opts: SectionOptions
 ): void {
-	heading.addClass("lf-section-heading");
+	heading.addClass("al-section-heading");
 	heading.setAttr("role", "button");
 	heading.setAttr("tabindex", "0");
 
 	const nameEl = heading.querySelector(".setting-item-name");
-	const chevron = createSpan({ cls: "lf-section-chevron" });
+	const chevron = createSpan({ cls: "al-section-chevron" });
 	setIcon(chevron, "chevron-down");
 	nameEl?.prepend(chevron);
 
@@ -78,11 +78,11 @@ function makeToggle(
 		const targets = evt.altKey ? sections(panel) : [section];
 		for (const target of targets) {
 			target.toggleClass(COLLAPSED, collapse);
-			const head = target.querySelector(".lf-section-heading");
+			const head = target.querySelector(".al-section-heading");
 			head?.setAttr("aria-expanded", String(!collapse));
 		}
 		opts.setCollapsed(
-			targets.map((t) => t.dataset.lfSectionName ?? ""),
+			targets.map((t) => t.dataset.alSectionName ?? ""),
 			collapse
 		);
 	};
@@ -116,8 +116,8 @@ export function filterSections(el: HTMLElement, query: string): number {
 	const all = sections(el);
 	if (q === "") {
 		for (const section of all) {
-			section.removeClass("lf-search-empty");
-			for (const item of bodyItems(section)) item.removeClass("lf-search-miss");
+			section.removeClass("al-search-empty");
+			for (const item of bodyItems(section)) item.removeClass("al-search-miss");
 		}
 		return 0;
 	}
@@ -130,17 +130,17 @@ export function filterSections(el: HTMLElement, query: string): number {
 
 	let count = 0;
 	for (const section of all) {
-		const name = (section.dataset.lfSectionName ?? "").toLowerCase();
+		const name = (section.dataset.alSectionName ?? "").toLowerCase();
 		// Searching a section's own name shows the whole section.
 		const wholeSection = name.includes(q);
 		let shown = 0;
 		for (const item of bodyItems(section)) {
 			const hit = wholeSection || (isField(item) && matches(item));
-			item.toggleClass("lf-search-miss", !hit);
+			item.toggleClass("al-search-miss", !hit);
 			if (hit && isField(item)) shown++;
 		}
 		count += shown;
-		section.toggleClass("lf-search-empty", shown === 0 && !wholeSection);
+		section.toggleClass("al-search-empty", shown === 0 && !wholeSection);
 	}
 	return count;
 }
@@ -157,7 +157,7 @@ function isField(item: HTMLElement): boolean {
 
 function searchText(item: HTMLElement, withHelp: boolean): string {
 	const name = item.querySelector(".setting-item-name")?.textContent ?? "";
-	const key = item.dataset.lfKey as HelpKey | undefined;
+	const key = item.dataset.alKey as HelpKey | undefined;
 	const entry = key ? (HELP[key] as { css?: string; summary?: string } | undefined) : undefined;
 	const parts = [name, key ?? "", entry?.css ?? ""];
 	if (withHelp) parts.push(entry?.summary ?? "");

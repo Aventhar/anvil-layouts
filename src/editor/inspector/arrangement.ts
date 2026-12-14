@@ -66,10 +66,10 @@ export function renderColumnBuilder(
 				"columnWidth",
 				tracks.length === 1 ? "Its Width" : `Column ${index + 1}`
 			);
-			setting.controlEl.addClass("lf-parts");
+			setting.controlEl.addClass("al-parts");
 
-			const modeCell = setting.controlEl.createDiv({ cls: "lf-parts-cell" });
-			const select = modeCell.createEl("select", { cls: "dropdown lf-parts-input" });
+			const modeCell = setting.controlEl.createDiv({ cls: "al-parts-cell" });
+			const select = modeCell.createEl("select", { cls: "dropdown al-parts-input" });
 			for (const [value, label] of [
 				["flexible", "Shares the space"],
 				["fixed", "Fixed width"],
@@ -79,7 +79,7 @@ export function renderColumnBuilder(
 				select.createEl("option", { value, text: label });
 			}
 			select.value = track.mode;
-			modeCell.createSpan({ cls: "lf-parts-caption", text: "width" });
+			modeCell.createSpan({ cls: "al-parts-caption", text: "width" });
 
 			// "Fits its content" has no number to give, so it gets no box — an empty one
 			// beside it would read as a value that had been left blank.
@@ -87,14 +87,14 @@ export function renderColumnBuilder(
 				track.mode === "content"
 					? undefined
 					: (() => {
-							const valueCell = setting.controlEl.createDiv({ cls: "lf-parts-cell" });
+							const valueCell = setting.controlEl.createDiv({ cls: "al-parts-cell" });
 							const box = valueCell.createEl("input", {
-								cls: "lf-parts-input",
+								cls: "al-parts-input",
 								attr: { type: "text", "aria-label": `Column ${index + 1} size` },
 							});
 							box.value = track.value;
 							valueCell.createSpan({
-								cls: "lf-parts-caption",
+								cls: "al-parts-caption",
 								text: track.mode === "flexible" ? "share" : "pixels",
 							});
 							return box;

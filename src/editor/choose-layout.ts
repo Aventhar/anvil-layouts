@@ -72,7 +72,7 @@ export class PickLayoutModal extends Modal {
 
 		if (this.options.length === 0) {
 			this.contentEl.createEl("p", {
-				cls: "lf-editor-hint",
+				cls: "al-editor-hint",
 				text: "There are no other layouts to copy from yet.",
 			});
 			new Setting(this.contentEl).addButton((btn) =>

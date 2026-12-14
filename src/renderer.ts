@@ -32,12 +32,12 @@ export function renderErrorBox(
 	hint?: string,
 	example?: string
 ): HTMLElement {
-	const box = parent.createDiv({ cls: "lf-error" });
-	box.createDiv({ cls: "lf-error-message", text: `Anvil-Layouts: ${message}` });
-	if (hint) box.createDiv({ cls: "lf-error-hint", text: hint });
+	const box = parent.createDiv({ cls: "al-error" });
+	box.createDiv({ cls: "al-error-message", text: `Anvil-Layouts: ${message}` });
+	if (hint) box.createDiv({ cls: "al-error-hint", text: hint });
 	// Its own element rather than more lines of the hint: an example has to be
 	// monospaced and must not re-wrap, or its indentation stops meaning anything.
-	if (example) box.createEl("pre", { cls: "lf-error-example", text: example });
+	if (example) box.createEl("pre", { cls: "al-error-example", text: example });
 	return box;
 }
 
@@ -261,7 +261,7 @@ export function labelPlacement(markdown: string, label?: string): LabelPlacement
  * the wrapper doubles as a hook for CSS snippets.
  */
 export function withInlineLabel(markdown: string, label: string): string {
-	return `<span class="lf-label">${label.trim()}</span> ${markdown.trim()}`;
+	return `<span class="al-label">${label.trim()}</span> ${markdown.trim()}`;
 }
 
 /**
@@ -355,7 +355,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 
 		const root = this.containerEl;
 		root.empty();
-		root.addClass("layout-forge");
+		root.addClass("anvil-layouts");
 
 		try {
 			const template = this.templates.get(this.spec.layout);
@@ -390,7 +390,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 	private omitEmpty(el: HTMLElement, block: Block): boolean {
 		if (!block.hideWhenEmpty) return false;
 		if (this.showHidden) {
-			el.addClass("lf-would-hide");
+			el.addClass("al-would-hide");
 			return false;
 		}
 		el.remove();
@@ -453,7 +453,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			}
 		}
 
-		const el = parent.createDiv({ cls: `lf-block lf-${block.type}` });
+		const el = parent.createDiv({ cls: `al-block al-${block.type}` });
 		// Lets the editor highlight the rendered counterpart of a selected block
 		// without re-rendering the preview.
 		//
@@ -461,13 +461,13 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		// carry ids from a different template, which can collide with these — two
 		// layouts both calling their root "root" is the normal case, not a rare one —
 		// and a click landing on one would select the wrong block entirely.
-		if (depth === 0) el.dataset.lfBlockId = block.id;
+		if (depth === 0) el.dataset.alBlockId = block.id;
 		if (block.className) el.addClass(block.className);
 		this.applyPlacement(el, block);
 		this.applyStyle(el, styleWithRule(block.style, rule));
 		if (rule?.borderColor && !rule.hide) el.style.borderColor = rule.borderColor;
 		// In the editor, a block a rule hides is shown as a ghost, like Hide When Empty.
-		if (ruleHides) el.addClass("lf-would-hide");
+		if (ruleHides) el.addClass("al-would-hide");
 
 		switch (block.type) {
 			case "container":
@@ -551,15 +551,15 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		// Marks text the note could type, for editing it where it is drawn. Every block
 		// is marked, nested ones included: a note types into them all by name.
 		if (resolved.noteText !== undefined) {
-			el.dataset.lfEditId = block.id;
-			el.dataset.lfNoteText = resolved.noteText;
-			if (block.type === "heading") el.dataset.lfOneLine = "true";
-			if (resolved.empty) el.dataset.lfPlaceholder = resolved.markdown;
+			el.dataset.alEditId = block.id;
+			el.dataset.alNoteText = resolved.noteText;
+			if (block.type === "heading") el.dataset.alOneLine = "true";
+			if (resolved.empty) el.dataset.alPlaceholder = resolved.markdown;
 		}
 
 		if (resolved.empty) {
 			if (this.omitEmpty(el, block)) return;
-			el.addClass("lf-empty");
+			el.addClass("al-empty");
 			el.setText(resolved.markdown);
 			return;
 		}
@@ -586,7 +586,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		// its own line, so this looks identical — but now it can be colored, and a label
 		// that is itself a heading or quote still parses as one.
 		if (placement === "block" && label) {
-			const labelEl = el.createDiv({ cls: "lf-label" });
+			const labelEl = el.createDiv({ cls: "al-label" });
 			await this.renderMarkdown(label, labelEl, pass);
 			// Only collapses a plain paragraph — a heading label keeps its heading.
 			this.unwrapSingleParagraph(labelEl);
@@ -596,8 +596,8 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		// cell of its own rather than straight into the block.
 		let target = el;
 		if (position === "beside") {
-			el.addClass("lf-label-beside");
-			target = el.createDiv({ cls: "lf-label-value" });
+			el.addClass("al-label-beside");
+			target = el.createDiv({ cls: "al-label-value" });
 		}
 
 		// This is what makes other plugins' code blocks work: render() runs every
@@ -621,14 +621,14 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 
 		if (resolved.empty) {
 			if (this.omitEmpty(el, block)) return;
-			el.addClass("lf-empty");
+			el.addClass("al-empty");
 			el.setText(resolved.markdown);
 			return;
 		}
 
 		const label = block.content?.label?.trim();
 		if (label) {
-			const caption = el.createDiv({ cls: "lf-label lf-image-label" });
+			const caption = el.createDiv({ cls: "al-label al-image-label" });
 			await this.renderMarkdown(label, caption, pass);
 			this.unwrapSingleParagraph(caption);
 		}
@@ -652,7 +652,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		}
 
 		const img = el.createEl("img", {
-			cls: "lf-image",
+			cls: "al-image",
 			attr: { src: url, alt: block.content?.alt ?? "" },
 		});
 		this.applyImageStyle(img, block.style);
@@ -734,19 +734,19 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			return;
 		}
 
-		const divider = el.createDiv({ cls: "lf-rule", attr: { role: "separator" } });
+		const divider = el.createDiv({ cls: "al-rule", attr: { role: "separator" } });
 		const d = divider.style;
-		if (style.dividerThickness) d.setProperty("--lf-divider-thickness", style.dividerThickness);
-		if (style.dividerStyle) d.setProperty("--lf-divider-style", style.dividerStyle);
-		if (style.dividerColor) d.setProperty("--lf-divider-color", style.dividerColor);
-		if (style.dividerLength) d.setProperty("--lf-divider-length", style.dividerLength);
-		if (style.dividerSpacing) d.setProperty("--lf-divider-spacing", style.dividerSpacing);
+		if (style.dividerThickness) d.setProperty("--al-divider-thickness", style.dividerThickness);
+		if (style.dividerStyle) d.setProperty("--al-divider-style", style.dividerStyle);
+		if (style.dividerColor) d.setProperty("--al-divider-color", style.dividerColor);
+		if (style.dividerLength) d.setProperty("--al-divider-length", style.dividerLength);
+		if (style.dividerSpacing) d.setProperty("--al-divider-spacing", style.dividerSpacing);
 
-		divider.createSpan({ cls: "lf-rule-line" });
+		divider.createSpan({ cls: "al-rule-line" });
 		const ornament = style.dividerOrnament?.trim();
 		if (ornament) {
-			divider.createSpan({ cls: "lf-rule-ornament", text: ornament });
-			divider.createSpan({ cls: "lf-rule-line" });
+			divider.createSpan({ cls: "al-rule-ornament", text: ornament });
+			divider.createSpan({ cls: "al-rule-line" });
 		}
 	}
 
@@ -765,22 +765,22 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 	): void {
 		const style = block.style;
 		const wrapper = el.createSpan({
-			cls: "lf-image lf-image-recolored",
+			cls: "al-image al-image-recolored",
 			attr: { role: "img", "aria-label": block.content?.alt ?? "" },
 		});
 
-		wrapper.style.setProperty("--lf-image", `url("${url.replace(/"/g, "%22")}")`);
+		wrapper.style.setProperty("--al-image", `url("${url.replace(/"/g, "%22")}")`);
 		wrapper.style.backgroundColor = color;
 		// The mask has to be sized the way the picture would have been, or the shape
 		// and its box disagree.
 		wrapper.style.setProperty(
-			"--lf-image-fit",
+			"--al-image-fit",
 			style?.imageFit === "cover" ? "cover" : style?.imageFit === "none" ? "auto" : "contain"
 		);
-		wrapper.style.setProperty("--lf-image-position", style?.imagePosition || "center");
+		wrapper.style.setProperty("--al-image-position", style?.imagePosition || "center");
 
-		if (style?.imageAlign === "center") wrapper.addClass("lf-image-align-center");
-		else if (style?.imageAlign === "right") wrapper.addClass("lf-image-align-right");
+		if (style?.imageAlign === "center") wrapper.addClass("al-image-align-center");
+		else if (style?.imageAlign === "right") wrapper.addClass("al-image-align-right");
 
 		const img = wrapper.createEl("img", { attr: { src: url, alt: "" } });
 		this.applyImageStyle(img, style);
@@ -944,7 +944,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			// A row makes a slot for each block that exists, rather than declaring tracks
 			// up front — so a layout showing three of six blocks has no empty tracks, and
 			// no gaps where the missing ones would have been.
-			el.addClass("lf-layout-row");
+			el.addClass("al-layout-row");
 			el.style.gap = layout.gap ?? "16px";
 			// Blocks keep their natural width and wrap to a new line when the row fills.
 			// Shrinking is left at the browser's default, which only takes effect when a
@@ -954,7 +954,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			return;
 		}
 
-		el.addClass("lf-layout-grid");
+		el.addClass("al-layout-grid");
 		if (layout.columns?.length) {
 			el.style.gridTemplateColumns = layout.columns.join(" ");
 		}
@@ -975,7 +975,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		const s = el.style;
 		if (style.background) s.background = style.background;
 		if (style.color) s.color = style.color;
-		if (style.labelColor) s.setProperty("--lf-label-color", style.labelColor);
+		if (style.labelColor) s.setProperty("--al-label-color", style.labelColor);
 		if (style.padding) s.padding = style.padding;
 		if (style.border) s.border = style.border;
 		if (style.borderRadius) s.borderRadius = style.borderRadius;
@@ -983,14 +983,14 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (style.fontFamily) s.fontFamily = style.fontFamily;
 		// Marked as well as set: Obsidian gives every heading its own weight and style,
 		// which beats anything inherited — so headings inside need telling to follow
-		// the block. See .lf-set-weight in styles.css.
+		// the block. See .al-set-weight in styles.css.
 		if (style.fontWeight) {
 			s.fontWeight = style.fontWeight;
-			el.addClass("lf-set-weight");
+			el.addClass("al-set-weight");
 		}
 		if (style.fontStyle) {
 			s.fontStyle = style.fontStyle;
-			el.addClass("lf-set-style");
+			el.addClass("al-set-style");
 		}
 		if (style.textAlign) s.textAlign = style.textAlign;
 		if (style.minHeight) s.minHeight = style.minHeight;
@@ -1043,36 +1043,36 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 
 		if (style.lineHeight) {
 			s.lineHeight = style.lineHeight;
-			mark("lf-set-line-height");
+			mark("al-set-line-height");
 		}
 		if (style.letterSpacing) {
 			s.letterSpacing = style.letterSpacing;
-			mark("lf-set-letter-spacing");
+			mark("al-set-letter-spacing");
 		}
 		if (style.textTransform) s.textTransform = style.textTransform;
 		if (style.smallCaps) {
 			s.fontVariantCaps = style.smallCaps;
-			mark("lf-set-caps");
+			mark("al-set-caps");
 		}
 		if (style.numbers) {
 			s.fontVariantNumeric = style.numbers;
-			mark("lf-set-numeric");
+			mark("al-set-numeric");
 		}
 		if (style.ligatures) {
 			s.fontVariantLigatures = style.ligatures;
-			mark("lf-set-ligatures");
+			mark("al-set-ligatures");
 		}
 		if (style.paragraphSpacing) {
-			s.setProperty("--lf-paragraph-spacing", style.paragraphSpacing);
-			mark("lf-set-paragraph-spacing");
+			s.setProperty("--al-paragraph-spacing", style.paragraphSpacing);
+			mark("al-set-paragraph-spacing");
 		}
 		if (style.textIndent) {
-			s.setProperty("--lf-indent", style.textIndent);
-			mark("lf-set-indent");
+			s.setProperty("--al-indent", style.textIndent);
+			mark("al-set-indent");
 		}
 		if (style.dropCap && style.dropCap > 1) {
-			s.setProperty("--lf-drop-lines", String(style.dropCap));
-			mark("lf-drop-cap");
+			s.setProperty("--al-drop-lines", String(style.dropCap));
+			mark("al-drop-cap");
 		}
 		if (style.hyphens) {
 			s.hyphens = style.hyphens;
@@ -1080,8 +1080,8 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		}
 		if (style.textWrap) s.setProperty("text-wrap", style.textWrap);
 		if (style.maxLines && style.maxLines > 0) {
-			s.setProperty("--lf-max-lines", String(style.maxLines));
-			mark("lf-clamp");
+			s.setProperty("--al-max-lines", String(style.maxLines));
+			mark("al-clamp");
 		}
 
 		if (style.textShadow) s.textShadow = style.textShadow;

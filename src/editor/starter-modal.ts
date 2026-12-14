@@ -22,10 +22,10 @@ export class StarterModal extends Modal {
 	}
 
 	onOpen(): void {
-		this.modalEl.addClass("lf-starter-modal");
+		this.modalEl.addClass("al-starter-modal");
 		this.titleEl.setText("New layout");
 		this.contentEl.createEl("p", {
-			cls: "lf-starter-intro",
+			cls: "al-starter-intro",
 			text: "Start blank, or from a starter to adapt — rename it, restyle it, cut it down.",
 		});
 
@@ -33,9 +33,9 @@ export class StarterModal extends Modal {
 
 		const own = this.own;
 		if (own && own.templates.length > 0) {
-			const section = this.contentEl.createDiv({ cls: "lf-starter-section" });
-			section.createEl("h3", { cls: "lf-starter-heading", text: "Your starters" });
-			const grid = section.createDiv({ cls: "lf-starter-grid" });
+			const section = this.contentEl.createDiv({ cls: "al-starter-section" });
+			section.createEl("h3", { cls: "al-starter-heading", text: "Your starters" });
+			const grid = section.createDiv({ cls: "al-starter-grid" });
 			for (const template of own.templates) {
 				this.card(
 					grid,
@@ -52,14 +52,14 @@ export class StarterModal extends Modal {
 					}
 				);
 			}
-			this.contentEl.createEl("h3", { cls: "lf-starter-heading", text: "Built in" });
+			this.contentEl.createEl("h3", { cls: "al-starter-heading", text: "Built in" });
 		}
 
-		const grid = this.contentEl.createDiv({ cls: "lf-starter-grid" });
+		const grid = this.contentEl.createDiv({ cls: "al-starter-grid" });
 		this.card(grid, null);
 		for (const starter of STARTERS) this.card(grid, starter);
 
-		this.contentEl.querySelector<HTMLElement>(".lf-starter-card")?.focus();
+		this.contentEl.querySelector<HTMLElement>(".al-starter-card")?.focus();
 	}
 
 	onClose(): void {
@@ -73,32 +73,32 @@ export class StarterModal extends Modal {
 		lookup?: TemplateLookup,
 		remove?: () => void
 	): void {
-		const wrap = grid.createDiv({ cls: "lf-starter-slot" });
-		const card = wrap.createEl("button", { cls: "lf-starter-card" });
-		const frame = card.createDiv({ cls: "lf-starter-preview" });
+		const wrap = grid.createDiv({ cls: "al-starter-slot" });
+		const card = wrap.createEl("button", { cls: "al-starter-card" });
+		const frame = card.createDiv({ cls: "al-starter-preview" });
 
 		if (starter) {
 			// A built-in has no id of its own, and nothing else to look up; one of your
 			// layouts keeps its id, so the layouts it nests and its saved styles are found.
 			const template: LayoutTemplate = starter.own
 				? starter.template
-				: { ...starter.template, id: "lf-starter-preview" };
+				: { ...starter.template, id: "al-starter-preview" };
 			const draw: TemplateLookup = lookup ?? {
 				get: (id) => (id === template.id ? template : undefined),
 				allTemplates: () => [template],
 			};
-			const stage = frame.createDiv({ cls: "lf-starter-stage" });
+			const stage = frame.createDiv({ cls: "al-starter-stage" });
 			this.previews.addChild(
 				new LayoutRenderChild(stage.createDiv(), this.app, draw, { layout: template.id }, "")
 			);
 		} else {
-			frame.addClass("lf-starter-blank");
+			frame.addClass("al-starter-blank");
 			frame.createSpan({ text: "+" });
 		}
 
-		card.createDiv({ cls: "lf-starter-name", text: starter?.name ?? "Blank" });
+		card.createDiv({ cls: "al-starter-name", text: starter?.name ?? "Blank" });
 		card.createDiv({
-			cls: "lf-starter-description",
+			cls: "al-starter-description",
 			text: starter?.description ?? "One empty text block, to build from scratch.",
 		});
 
@@ -109,7 +109,7 @@ export class StarterModal extends Modal {
 
 		if (remove) {
 			const button = wrap.createEl("button", {
-				cls: "lf-starter-remove clickable-icon",
+				cls: "al-starter-remove clickable-icon",
 				attr: { "aria-label": `Remove “${starter?.name ?? ""}” from the gallery (the layout is kept)` },
 			});
 			setIcon(button, "x");

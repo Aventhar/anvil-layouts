@@ -16,11 +16,11 @@ const ink: PaletteColor = { id: "ink", name: "Ink", value: "rgba(0, 0, 0, 0.8)" 
 
 describe("palette references", () => {
 	it("writes a variable with the colour as its fallback", () => {
-		expect(paletteReference(accent)).toBe("var(--lf-color-accent, #b33)");
+		expect(paletteReference(accent)).toBe("var(--al-color-accent, #b33)");
 	});
 
 	it("reads references, including fallbacks with parentheses", () => {
-		const value = `0 1px 2px ${paletteReference(ink)}, 0 0 4px var(--lf-color-accent)`;
+		const value = `0 1px 2px ${paletteReference(ink)}, 0 0 4px var(--al-color-accent)`;
 		const refs = colorReferencesIn(value);
 		expect(refs.map((r) => [r.id, r.fallback])).toEqual([
 			["ink", "rgba(0, 0, 0, 0.8)"],
@@ -60,8 +60,8 @@ describe("changing and deleting colours", () => {
 		const { templates, styles } = build();
 		const changed = refreshFallbacks(templates, styles, { ...accent, value: "#0a0" });
 		expect(changed).toEqual(["one"]);
-		expect(templates[0].root.children?.[0].style?.color).toBe("var(--lf-color-accent, #0a0)");
-		expect(styles[0].style.border).toBe("1px solid var(--lf-color-accent, #0a0)");
+		expect(templates[0].root.children?.[0].style?.color).toBe("var(--al-color-accent, #0a0)");
+		expect(styles[0].style.border).toBe("1px solid var(--al-color-accent, #0a0)");
 		expect(templates[0].root.children?.[0].style?.textShadow).toBe(`0 1px ${paletteReference(ink)}`);
 	});
 

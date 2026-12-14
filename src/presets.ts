@@ -20,8 +20,6 @@ export type EditorMode = "modal" | "window" | "tab";
 export interface EditorPreferences {
 	showGridInPreview: boolean;
 	editorMode: EditorMode;
-	/** Superseded by editorMode. Still read, from configs exported before it existed. */
-	editorInWindow?: boolean;
 	autoUpdateNotes: boolean;
 	showAdvancedFields: boolean;
 }

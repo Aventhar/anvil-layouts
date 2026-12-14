@@ -166,7 +166,7 @@ export class ColorPickerModal extends Modal {
 
 	onOpen(): void {
 		this.titleEl.setText(this.title);
-		this.contentEl.addClass("lf-color-modal");
+		this.contentEl.addClass("al-color-modal");
 
 		// Your own named colours come first: picking one links the setting to it, so
 		// changing the colour in settings changes this too.
@@ -175,13 +175,13 @@ export class ColorPickerModal extends Modal {
 			yours.setDesc("Name colors under Settings → Anvil-Layouts → Colors to reuse them everywhere.");
 		} else {
 			yours.setDesc("Linked: change one in settings and this follows.");
-			const row = yours.controlEl.createDiv({ cls: "lf-palette-swatches" });
+			const row = yours.controlEl.createDiv({ cls: "al-palette-swatches" });
 			for (const color of this.palette) {
 				const swatch = row.createEl("button", {
-					cls: "lf-palette-swatch",
+					cls: "al-palette-swatch",
 					attr: { "aria-label": color.name, title: color.name },
 				});
-				swatch.createDiv({ cls: "lf-palette-swatch-fill" }).style.background = color.value;
+				swatch.createDiv({ cls: "al-palette-swatch-fill" }).style.background = color.value;
 				swatch.addEventListener("click", () => {
 					this.onPick(paletteReference(color));
 					this.close();
@@ -205,9 +205,9 @@ export class ColorPickerModal extends Modal {
 				});
 			});
 
-		const preview = this.contentEl.createDiv({ cls: "lf-color-preview" });
-		const swatch = preview.createDiv({ cls: "lf-color-preview-fill" });
-		const readout = this.contentEl.createDiv({ cls: "lf-color-readout" });
+		const preview = this.contentEl.createDiv({ cls: "al-color-preview" });
+		const swatch = preview.createDiv({ cls: "al-color-preview-fill" });
+		const readout = this.contentEl.createDiv({ cls: "al-color-readout" });
 
 		const refresh = (): void => {
 			swatch.style.background = formatHex(this.color);

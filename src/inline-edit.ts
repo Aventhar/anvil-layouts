@@ -23,7 +23,7 @@ export interface InlineEditTarget {
  * Things a click should keep doing what it does, rather than start editing. Not
  * "anything editable": in Live Preview the whole note is, layout included.
  */
-const INTERACTIVE = "a, button, input, textarea, select, label, summary, .lf-fill-in-button";
+const INTERACTIVE = "a, button, input, textarea, select, label, summary, .al-fill-in-button";
 
 /** Events CodeMirror would otherwise take from the box, moving the cursor or the text. */
 const KEPT_EVENTS = [
@@ -55,30 +55,30 @@ export function attachInlineEditing(container: HTMLElement, target: InlineEditTa
 function editableAt(container: HTMLElement, node: EventTarget | null): HTMLElement | null {
 	if (!(node instanceof Element)) return null;
 	if (!container.closest(".markdown-source-view")) return null;
-	if (node.closest(INTERACTIVE) || node.closest(".lf-inline-editing")) return null;
-	const block = node.closest<HTMLElement>("[data-lf-edit-id]");
+	if (node.closest(INTERACTIVE) || node.closest(".al-inline-editing")) return null;
+	const block = node.closest<HTMLElement>("[data-al-edit-id]");
 	return block && container.contains(block) ? block : null;
 }
 
 function startEditing(block: HTMLElement, target: InlineEditTarget): void {
-	const id = block.dataset.lfEditId;
+	const id = block.dataset.alEditId;
 	if (!id) return;
-	const initial = block.dataset.lfNoteText ?? "";
-	const oneLine = block.dataset.lfOneLine === "true";
+	const initial = block.dataset.alNoteText ?? "";
+	const oneLine = block.dataset.alOneLine === "true";
 
 	const hidden = Array.from(block.children) as HTMLElement[];
 	const hiddenText = Array.from(block.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
-	for (const child of hidden) child.addClass("lf-inline-hidden");
-	const textHolder = block.createSpan({ cls: "lf-inline-hidden" });
+	for (const child of hidden) child.addClass("al-inline-hidden");
+	const textHolder = block.createSpan({ cls: "al-inline-hidden" });
 	for (const node of hiddenText) textHolder.appendChild(node);
 
-	block.addClass("lf-inline-editing");
+	block.addClass("al-inline-editing");
 	const box = block.createEl("textarea", {
-		cls: "lf-inline-editor",
+		cls: "al-inline-editor",
 		attr: { "aria-label": `Text for ${id}`, rows: "1", spellcheck: "true" },
 	});
 	box.value = initial;
-	box.placeholder = block.dataset.lfPlaceholder || "Type here…";
+	box.placeholder = block.dataset.alPlaceholder || "Type here…";
 	const fit = (): void => {
 		// Back to its one-row height first, so the text's own height can be measured and
 		// the box fit to it.
@@ -93,8 +93,8 @@ function startEditing(block: HTMLElement, target: InlineEditTarget): void {
 		target.app.keymap.popScope(scope);
 		const value = box.value;
 		box.remove();
-		block.removeClass("lf-inline-editing");
-		for (const child of hidden) child.removeClass("lf-inline-hidden");
+		block.removeClass("al-inline-editing");
+		for (const child of hidden) child.removeClass("al-inline-hidden");
 		for (const node of Array.from(textHolder.childNodes)) block.insertBefore(node, textHolder);
 		textHolder.remove();
 		if (save && value !== initial) await write(target, id, value);

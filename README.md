@@ -5,8 +5,8 @@ Compose reusable, data-bound page layouts for [Obsidian](https://obsidian.md).
 One layout, applied across many notes, filled from each note's own data — or
 free-typed. Recipe cards, character sheets, project dashboards, magazine spreads.
 
-> **Status: v0.1, early.** The renderer, the layout library and a form-based editor
-> all work. Drag-and-drop editing is not built yet.
+> **Status: 1.0.** The renderer, the layout library and a form-based editor all work.
+> Blocks are moved with buttons; drag-and-drop editing is not built yet.
 
 ![The layout editor: blocks, settings and a live preview](docs/anvil-layouts-editor.jpg)
 
@@ -133,9 +133,6 @@ blocks:
   method: Step one, step two.
 ```
 ````
-
-Blocks written under the plugin's earlier names, `forge-layouts` and `layout-forge`,
-still draw, fill in and edit in place, so older notes need no changes.
 
 **`layout:`** names the layout. It is the layout's **id** — shown under its name in
 the editor — not its display title.
@@ -545,7 +542,7 @@ Colors, and every color field offers them as **Your colors**, at the top of its
 picker. Picking one links the setting to it: change the color in settings and every
 layout using it changes too, in every note.
 
-A linked setting is written as `var(--lf-color-accent, #b33)` — the color's name,
+A linked setting is written as `var(--al-color-accent, #b33)` — the color's name,
 and the color itself to fall back on. So a layout exported to another vault still
 shows the right color there, and importing it adds the colors it uses to that vault's
 list. Deleting a color writes its value into each setting that used it, so nothing

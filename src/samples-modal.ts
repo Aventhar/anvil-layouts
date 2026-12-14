@@ -83,7 +83,7 @@ export class SamplesModal extends Modal {
 					this.folder = value;
 					if (install) install.disabled = this.busy || !cleanFolder(value);
 				});
-				text.inputEl.addClass("lf-samples-folder");
+				text.inputEl.addClass("al-samples-folder");
 				new FolderSuggest(this.app, text.inputEl);
 			});
 

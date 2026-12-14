@@ -23,7 +23,7 @@ Settings → Anvil-Layouts.
 | Note | Layout | What it demonstrates |
 |---|---|---|
 | Cheeseburger | Recipe Card | Hide When Empty, a wrapping row of meta marks, a recolored SVG, frontmatter lists |
-| Ashweaver Matriarch | PF2e Statblock | Everything since 0.4: one pill per trait and one line per strike, defense and action, from lists; rarity styled by value (Uncommon shown in orange, Common hidden); ability modifiers and saves under dotted names (`abilities.str`, `saves.fort`); saved styles and palette colors; sections kept whole when printed; GM notes typed in the note, editable with Fill in |
+| Ashweaver Matriarch | PF2e Statblock | One pill per trait and one line per strike, defense and action, from lists; rarity styled by value (Uncommon shown in orange, Common hidden); ability modifiers and saves under dotted names (`abilities.str`, `saves.fort`); saved styles and palette colors; sections kept whole when printed; GM notes typed in the note, editable with Fill in |
 | Moon Phases | Magazine Feature | Two-column text flow, figures with captions, a block bound to a note section |
 | Golden Gate Bridge | Encyclopedia Article | An encyclopedia page: the article typed in the note and editable in place, a fact box from properties with labels beside their values (rows a note lacks disappear), red links to notes that don't exist yet, categories from a list, one column on a phone |
 

@@ -101,9 +101,6 @@ import { Block, BlockStyle, InstanceSpec, LayoutTemplate } from "./src/types";
 // Deliberately not shortened to "lf": a two-letter language is far more likely to
 // collide with another plugin's code block, and the loser of that race renders nothing.
 const BLOCK_LANGUAGE = "anvil-layouts";
-// Earlier names, still drawn so older notes keep working: "forge-layouts" from 0.5.0
-// to 1.0.0, and "layout-forge" before that.
-const OLD_BLOCK_LANGUAGES = ["forge-layouts", "layout-forge"];
 
 interface AnvilLayoutsData {
 	templates: LayoutTemplate[];
@@ -143,29 +140,19 @@ interface AnvilLayoutsData {
  */
 const DATA_VERSION = 1;
 
-type SavedData = Partial<AnvilLayoutsData> & { editorInWindow?: boolean };
+type SavedData = Partial<AnvilLayoutsData>;
 
 /**
  * Brings settings saved by an earlier version up to date. Each step runs for a file
- * older than it; the new number is written with the next save. A file from before
- * 0.7.0 has no number and counts as 0.
+ * older than it, as `if (from < 2) { … }`; the new number is written with the next
+ * save. Version 1 is the first, so there are no steps yet.
  *
  * A file from a newer version keeps its number, so going back to an older version and
  * forward again does not run steps twice. Settings the older version does not know are
  * kept, since the saved object is what gets written back.
  */
 function migrateData(data: AnvilLayoutsData, saved: SavedData | null): void {
-	const from = saved?.dataVersion ?? 0;
-
-	if (from < 1) {
-		// Before there were three choices there was an on/off switch for a window. Off
-		// meant a tab, and stays one; on was simply the default, so it takes the new one.
-		if (saved && saved.editorMode === undefined && saved.editorInWindow === false) {
-			data.editorMode = "tab";
-		}
-		delete (data as { editorInWindow?: boolean }).editorInWindow;
-	}
-
+	const from = saved?.dataVersion ?? DATA_VERSION;
 	data.dataVersion = Math.max(from, DATA_VERSION);
 }
 
@@ -273,9 +260,6 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 			this.addInlineEditing(drawn, el, spec.layout, ctx);
 		};
 		this.registerMarkdownCodeBlockProcessor(BLOCK_LANGUAGE, drawBlock);
-		for (const language of OLD_BLOCK_LANGUAGES) {
-			this.registerMarkdownCodeBlockProcessor(language, drawBlock);
-		}
 
 		this.addCommand({
 			id: "fill-in-layout",
@@ -864,12 +848,12 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		if (!(file instanceof TFile) || file.extension !== "md" || !template) return;
 		if (!FillInModal.hasFields(template, lookup)) return;
 
-		el.addClass("lf-has-fill-in");
+		el.addClass("al-has-fill-in");
 		const button = el.createEl("button", {
-			cls: "lf-fill-in-button",
+			cls: "al-fill-in-button",
 			attr: { "aria-label": "Fill in this note's text for the layout" },
 		});
-		setIcon(button.createSpan({ cls: "lf-fill-in-icon" }), "pencil-line");
+		setIcon(button.createSpan({ cls: "al-fill-in-icon" }), "pencil-line");
 		button.createSpan({ text: "Fill in" });
 		// In Live Preview a click on the block would otherwise open its source.
 		button.addEventListener("mousedown", (evt) => evt.stopPropagation());
@@ -1081,9 +1065,6 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		const mode = bundle.preferences.editorMode;
 		if (mode === "modal" || mode === "window" || mode === "tab") {
 			this.data.editorMode = mode;
-		} else if (bundle.preferences.editorInWindow === false) {
-			// A config exported before there were three choices.
-			this.data.editorMode = "tab";
 		}
 		if (bundle.preferences.autoUpdateNotes !== undefined) {
 			this.data.autoUpdateNotes = bundle.preferences.autoUpdateNotes;
@@ -1429,7 +1410,7 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 
 		if (groups.size === 0) {
 			containerEl.createDiv({
-				cls: "setting-item-description lf-preset-empty",
+				cls: "setting-item-description al-preset-empty",
 				text:
 					"No saved presets yet. In the layout editor, use the bookmark beside any " +
 					"style field to save its current value.",
@@ -1512,7 +1493,7 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 				valueBox = t;
 				t.setValue(color.value);
 				t.inputEl.setAttr("aria-label", "Color value");
-				t.inputEl.addClass("lf-palette-value");
+				t.inputEl.addClass("al-palette-value");
 				t.inputEl.addEventListener("change", () => this.plugin.setPaletteValue(color.id, t.getValue()));
 			});
 			setting.addButton((btn) =>
@@ -1632,7 +1613,7 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 			const restricted = faces.some((f) => f.embedding === "restricted");
 
 			const setting = new Setting(containerEl).setName(family);
-			setting.nameEl.addClass("lf-font-family-name");
+			setting.nameEl.addClass("al-font-family-name");
 			setting.nameEl.style.fontFamily = `"${family}"`;
 
 			const desc = faces
@@ -1935,10 +1916,10 @@ class FoldReportModal extends Modal {
 
 		if (rest.length > 0) {
 			this.contentEl.createEl("p", {
-				cls: "lf-fold-aside",
+				cls: "al-fold-aside",
 				text: fixable.length > 0 ? "Also left alone:" : "Left alone:",
 			});
-			const list = this.contentEl.createEl("ul", { cls: "lf-fold-list" });
+			const list = this.contentEl.createEl("ul", { cls: "al-fold-list" });
 			for (const item of rest) {
 				list.createEl("li", { text: `"${item.heading}" — ${item.reason}` });
 			}
@@ -1970,7 +1951,7 @@ class FoldReportModal extends Modal {
 		});
 
 		if (!one) {
-			const list = this.contentEl.createEl("ul", { cls: "lf-fold-list" });
+			const list = this.contentEl.createEl("ul", { cls: "al-fold-list" });
 			for (const item of fixable) {
 				list.createEl("li", { text: `"${item.heading}" → the "${item.block}" block` });
 			}
@@ -2027,7 +2008,7 @@ class ImportConfigModal extends Modal {
 		});
 
 		const input = this.contentEl.createEl("textarea", {
-			cls: "lf-import-textarea",
+			cls: "al-import-textarea",
 			attr: { placeholder: "Paste config JSON here…", rows: "14" },
 		});
 		input.addEventListener("input", () => (this.value = input.value));
@@ -2108,7 +2089,7 @@ class ExportModal extends Modal {
 		const selectAll = new Setting(this.contentEl)
 			.addButton((btn) => btn.setButtonText("Select all").onClick(() => setAll(true)))
 			.addButton((btn) => btn.setButtonText("Select none").onClick(() => setAll(false)));
-		selectAll.settingEl.addClass("lf-export-all");
+		selectAll.settingEl.addClass("al-export-all");
 
 		for (const template of templates) {
 			new Setting(this.contentEl)
@@ -2220,7 +2201,7 @@ class ImportModal extends Modal {
 		});
 
 		const input = this.contentEl.createEl("textarea", {
-			cls: "lf-import-textarea",
+			cls: "al-import-textarea",
 			attr: { placeholder: "Paste exported layout JSON here…", rows: "14" },
 		});
 		input.addEventListener("input", () => (this.value = input.value));

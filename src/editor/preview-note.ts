@@ -72,21 +72,21 @@ export class PreviewNoteModal extends FuzzySuggestModal<Choice> {
 
 	renderSuggestion(match: FuzzyMatch<Choice>, el: HTMLElement): void {
 		const { file, usesLayout } = match.item;
-		el.addClass("lf-preview-note-choice");
-		const main = el.createDiv({ cls: "lf-preview-note-name" });
+		el.addClass("al-preview-note-choice");
+		const main = el.createDiv({ cls: "al-preview-note-name" });
 		if (!file) {
 			main.setText("The open note");
 			el.createDiv({
-				cls: "lf-preview-note-path",
+				cls: "al-preview-note-path",
 				text: "Follow whichever note was open last",
 			});
 			return;
 		}
 		main.setText(file.basename);
-		if (usesLayout) main.createSpan({ cls: "lf-preview-note-tag", text: "uses this layout" });
-		if (file === this.current) main.createSpan({ cls: "lf-preview-note-tag", text: "previewing" });
+		if (usesLayout) main.createSpan({ cls: "al-preview-note-tag", text: "uses this layout" });
+		if (file === this.current) main.createSpan({ cls: "al-preview-note-tag", text: "previewing" });
 		const folder = file.parent && !file.parent.isRoot() ? file.parent.path : "";
-		if (folder) el.createDiv({ cls: "lf-preview-note-path", text: folder });
+		if (folder) el.createDiv({ cls: "al-preview-note-path", text: folder });
 	}
 
 	onChooseItem(choice: Choice): void {

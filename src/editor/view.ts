@@ -173,7 +173,7 @@ export class LayoutEditor extends Component {
 	async open(start: EditorStart = "note"): Promise<void> {
 		const root = this.contentEl;
 		root.empty();
-		root.addClass("lf-editor");
+		root.addClass("al-editor");
 
 		// The preview note's own typed text is read once per redraw, so an edit to the
 		// note redraws the preview. Following the open note means following it as soon
@@ -190,28 +190,28 @@ export class LayoutEditor extends Component {
 			})
 		);
 
-		const body = root.createDiv({ cls: "lf-editor-body" });
+		const body = root.createDiv({ cls: "al-editor-body" });
 
 		// Four panes in one 2x2 grid rather than two independent columns: sharing the
 		// rows is what lets Blocks match the header's height exactly, and the inspector
 		// and preview start at the same line. Created in reading order, left to right
 		// and top to bottom, so keyboard focus travels the way the eye does.
-		this.headerEl = body.createDiv({ cls: "lf-editor-header" });
+		this.headerEl = body.createDiv({ cls: "al-editor-header" });
 
 		// The slot is the grid item; the pane fills it absolutely. That is what keeps
 		// the Blocks list out of the row's height calculation — see the CSS.
-		const treeSlot = body.createDiv({ cls: "lf-editor-tree-slot" });
-		const treePane = treeSlot.createDiv({ cls: "lf-editor-pane lf-editor-tree-pane" });
-		this.treeEl = treePane.createDiv({ cls: "lf-editor-tree" });
+		const treeSlot = body.createDiv({ cls: "al-editor-tree-slot" });
+		const treePane = treeSlot.createDiv({ cls: "al-editor-pane al-editor-tree-pane" });
+		this.treeEl = treePane.createDiv({ cls: "al-editor-tree" });
 
 		const inspectorPane = body.createDiv({
-			cls: "lf-editor-pane lf-editor-inspector-pane",
+			cls: "al-editor-pane al-editor-inspector-pane",
 		});
-		this.inspectorEl = inspectorPane.createDiv({ cls: "lf-editor-inspector" });
+		this.inspectorEl = inspectorPane.createDiv({ cls: "al-editor-inspector" });
 
-		const previewPane = body.createDiv({ cls: "lf-editor-pane lf-editor-preview-pane" });
-		previewPane.createDiv({ cls: "lf-editor-pane-title", text: "Preview" });
-		this.previewEl = previewPane.createDiv({ cls: "lf-editor-preview" });
+		const previewPane = body.createDiv({ cls: "al-editor-pane al-editor-preview-pane" });
+		previewPane.createDiv({ cls: "al-editor-pane-title", text: "Preview" });
+		this.previewEl = previewPane.createDiv({ cls: "al-editor-preview" });
 
 		// One listener on the container, not per render: the preview is rebuilt
 		// constantly and per-block handlers would have to be re-attached every time.
@@ -447,7 +447,7 @@ export class LayoutEditor extends Component {
 		const el = this.headerEl;
 		el.empty();
 
-		const picker = new Setting(el).setClass("lf-editor-picker").addDropdown((dd) => {
+		const picker = new Setting(el).setClass("al-editor-picker").addDropdown((dd) => {
 			dd.addOption("", "(Choose a layout)");
 			for (const t of this.plugin.allTemplates()) dd.addOption(t.id, t.name);
 			dd.setValue(this.draft?.id ?? "").onChange((v) => {
@@ -488,7 +488,7 @@ export class LayoutEditor extends Component {
 				this.undoButton = b
 					.setIcon("undo-2")
 					.setTooltip(`Undo (${mod}Z)`)
-					.setClass("lf-history-button")
+					.setClass("al-history-button")
 					.onClick(() => this.undo());
 				b.buttonEl.setAttr("aria-label", "Undo");
 			});
@@ -496,7 +496,7 @@ export class LayoutEditor extends Component {
 				this.redoButton = b
 					.setIcon("redo-2")
 					.setTooltip(`Redo (${Platform.isMacOS ? "⇧⌘Z" : "Ctrl+Y"})`)
-					.setClass("lf-history-button")
+					.setClass("al-history-button")
 					.onClick(() => this.redo());
 				b.buttonEl.setAttr("aria-label", "Redo");
 			});
@@ -528,7 +528,7 @@ export class LayoutEditor extends Component {
 
 		if (!this.draft) {
 			el.createDiv({
-				cls: "lf-editor-hint",
+				cls: "al-editor-hint",
 				text: "Choose a layout to edit, or create a new one.",
 			});
 			return;
@@ -584,7 +584,7 @@ export class LayoutEditor extends Component {
 	}
 
 	private applyGridClass(): void {
-		this.previewEl.toggleClass("lf-show-grid", this.plugin.data.showGridInPreview);
+		this.previewEl.toggleClass("al-show-grid", this.plugin.data.showGridInPreview);
 	}
 
 	/** Selects the block that was clicked in the preview. */
@@ -645,12 +645,12 @@ export class LayoutEditor extends Component {
 	 */
 	private blockInPreview(target: EventTarget | null): Block | null {
 		if (!this.draft) return null;
-		let el = (target as HTMLElement | null)?.closest<HTMLElement>("[data-lf-block-id]") ?? null;
+		let el = (target as HTMLElement | null)?.closest<HTMLElement>("[data-al-block-id]") ?? null;
 		while (el) {
-			const id = el.dataset.lfBlockId;
+			const id = el.dataset.alBlockId;
 			const block = id ? findBlock(this.draft.root, id) : null;
 			if (block) return block;
-			el = el.parentElement?.closest<HTMLElement>("[data-lf-block-id]") ?? null;
+			el = el.parentElement?.closest<HTMLElement>("[data-al-block-id]") ?? null;
 		}
 		return null;
 	}
@@ -729,7 +729,7 @@ export class LayoutEditor extends Component {
 		el.empty();
 		if (!this.draft) return;
 
-		el.createDiv({ cls: "lf-editor-pane-title", text: "Blocks" });
+		el.createDiv({ cls: "al-editor-pane-title", text: "Blocks" });
 		this.renderTreeNode(this.draft.root, el);
 		this.showContrastIssues();
 	}
@@ -741,24 +741,24 @@ export class LayoutEditor extends Component {
 		// A container is drawn as a box around everything it holds — its own row, the
 		// buttons that add to it, and its children — so the border says what is inside
 		// it. Indentation then comes from that nesting rather than a margin per row.
-		const group = container ? parent.createDiv({ cls: "lf-tree-group" }) : undefined;
+		const group = container ? parent.createDiv({ cls: "al-tree-group" }) : undefined;
 		if (group && selected) group.addClass("is-selected");
 
-		const row = (group ?? parent).createDiv({ cls: "lf-tree-row" });
-		row.dataset.lfTreeId = block.id;
-		if (container) row.addClass("lf-tree-head");
+		const row = (group ?? parent).createDiv({ cls: "al-tree-row" });
+		row.dataset.alTreeId = block.id;
+		if (container) row.addClass("al-tree-head");
 		if (selected) row.addClass("is-selected");
 
-		const icon = row.createSpan({ cls: "lf-tree-icon" });
+		const icon = row.createSpan({ cls: "al-tree-icon" });
 		setIcon(icon, iconFor(block.type));
 
 		// Name first: it is what a note has to write in its blocks: list.
 		if (block.id !== this.draft?.root.id) {
-			row.createSpan({ cls: "lf-tree-name", text: block.id });
+			row.createSpan({ cls: "al-tree-name", text: block.id });
 		}
-		row.createSpan({ cls: "lf-tree-label", text: blockLabel(block) });
+		row.createSpan({ cls: "al-tree-label", text: blockLabel(block) });
 		row.addEventListener("click", (evt) => {
-			if ((evt.target as HTMLElement).closest(".lf-tree-actions")) return;
+			if ((evt.target as HTMLElement).closest(".al-tree-actions")) return;
 			this.selectBlock(block.id);
 		});
 		row.addEventListener("contextmenu", (evt) => {
@@ -768,7 +768,7 @@ export class LayoutEditor extends Component {
 			menu.showAtMouseEvent(evt);
 		});
 
-		const actions = row.createDiv({ cls: "lf-tree-actions" });
+		const actions = row.createDiv({ cls: "al-tree-actions" });
 		const isRoot = block.id === this.draft?.root.id;
 
 		this.actionButton(actions, "chevron-up", "Move up", () => {
@@ -804,8 +804,8 @@ export class LayoutEditor extends Component {
 		if (group) {
 			// The buttons belong to the container, not to the things it holds, so they sit
 			// at its own indent — outside the block that steps the children in.
-			const adder = group.createDiv({ cls: "lf-tree-add" });
-			const body = group.createDiv({ cls: "lf-tree-children" });
+			const adder = group.createDiv({ cls: "al-tree-add" });
+			const body = group.createDiv({ cls: "al-tree-children" });
 			const addBlock = (type: BlockType): void => {
 				const created = makeBlock(type, this.draft?.root);
 				block.children = block.children ?? [];
@@ -820,13 +820,13 @@ export class LayoutEditor extends Component {
 				// one live link.
 				if (type === "templateRef") {
 					const copyBtn = adder.createEl("button", {
-						cls: "lf-tree-add-btn",
+						cls: "al-tree-add-btn",
 						text: "+ Nested layout (editable copy)",
 					});
 					copyBtn.addEventListener("click", () => this.insertCopy(block));
 				}
 
-				const btn = adder.createEl("button", { cls: "lf-tree-add-btn", text: `+ ${label}` });
+				const btn = adder.createEl("button", { cls: "al-tree-add-btn", text: `+ ${label}` });
 				btn.addEventListener("click", () => addBlock(type));
 			}
 
@@ -863,7 +863,7 @@ export class LayoutEditor extends Component {
 
 		if (focusKey) {
 			const setting = this.inspectorEl.querySelector<HTMLElement>(
-				`.setting-item[data-lf-key="${CSS.escape(focusKey.key)}"]`
+				`.setting-item[data-al-key="${CSS.escape(focusKey.key)}"]`
 			);
 			const controls = setting?.querySelectorAll<HTMLElement>(FOCUSABLE);
 			controls?.[focusKey.index]?.focus();
@@ -948,7 +948,7 @@ export class LayoutEditor extends Component {
 	): void {
 		if (hidden) return;
 		const btn = new ButtonComponent(parent);
-		btn.setIcon(icon).setTooltip(tooltip).setClass("lf-tree-action").onClick(onClick);
+		btn.setIcon(icon).setTooltip(tooltip).setClass("al-tree-action").onClick(onClick);
 	}
 
 	/**
@@ -960,7 +960,7 @@ export class LayoutEditor extends Component {
 	 */
 	private revealSelectedRow(): void {
 		this.treeEl
-			.querySelector(".lf-tree-row.is-selected")
+			.querySelector(".al-tree-row.is-selected")
 			?.scrollIntoView({ block: "nearest" });
 	}
 
@@ -1130,28 +1130,28 @@ export class LayoutEditor extends Component {
 
 		if (!this.draft) return;
 
-		const titleRow = this.inspectorEl.createDiv({ cls: "lf-editor-pane-title lf-title-row" });
+		const titleRow = this.inspectorEl.createDiv({ cls: "al-editor-pane-title al-title-row" });
 		titleRow.createSpan({ text: "Selected block" });
-		const titleTools = titleRow.createDiv({ cls: "lf-title-tools" });
+		const titleTools = titleRow.createDiv({ cls: "al-title-tools" });
 
 		if (block) {
 			const copy = new ButtonComponent(titleTools)
 				.setIcon("copy")
 				.setTooltip("Copy this block's style")
-				.setClass("lf-title-icon")
+				.setClass("al-title-icon")
 				.onClick(() => this.copyStyleOf(block));
 			copy.buttonEl.setAttr("aria-label", "Copy style");
 			const paste = new ButtonComponent(titleTools)
 				.setIcon("clipboard-paste")
 				.setTooltip(this.pasteTooltip())
-				.setClass("lf-title-icon")
+				.setClass("al-title-icon")
 				.setDisabled(this.plugin.styleClipboard === null)
 				.onClick(() => this.pasteStyleOnto(block));
 			paste.buttonEl.setAttr("aria-label", "Paste style");
 		}
 
 		const advanced = titleTools.createEl("button", {
-			cls: "lf-advanced-toggle",
+			cls: "al-advanced-toggle",
 			text: this.plugin.data.showAdvancedFields ? "Fewer settings" : "All settings",
 		});
 		advanced.addEventListener("click", () => {
@@ -1162,13 +1162,13 @@ export class LayoutEditor extends Component {
 
 		if (!block) {
 			this.inspectorEl.createDiv({
-				cls: "lf-editor-hint",
+				cls: "al-editor-hint",
 				text: "Select a block on the left.",
 			});
 			return;
 		}
 
-		const search = this.inspectorEl.createDiv({ cls: "lf-inspector-search" });
+		const search = this.inspectorEl.createDiv({ cls: "al-inspector-search" });
 		const searchInput = search.createEl("input", {
 			attr: {
 				type: "search",
@@ -1179,9 +1179,9 @@ export class LayoutEditor extends Component {
 		});
 		searchInput.value = this.inspectorQuery;
 		this.searchInputEl = searchInput;
-		const searchNote = search.createDiv({ cls: "lf-inspector-search-note" });
+		const searchNote = search.createDiv({ cls: "al-inspector-search-note" });
 
-		const body = this.inspectorEl.createDiv({ cls: "lf-inspector-body" });
+		const body = this.inspectorEl.createDiv({ cls: "al-inspector-body" });
 		const applySearch = (): void => {
 			const found = filterSections(body, this.inspectorQuery);
 			const searching = this.inspectorQuery.trim() !== "";
@@ -1304,9 +1304,9 @@ export class LayoutEditor extends Component {
 		// A requested section wins over the remembered position, and only applies once.
 		if (this.revealSection) {
 			const heading = this.inspectorEl.querySelector(
-				`[data-lf-section="${CSS.escape(this.revealSection)}"]`
+				`[data-al-section="${CSS.escape(this.revealSection)}"]`
 			);
-			heading?.closest(".lf-section")?.removeClass("is-collapsed");
+			heading?.closest(".al-section")?.removeClass("is-collapsed");
 			heading?.scrollIntoView({ block: "start" });
 			this.revealSection = null;
 		}
@@ -1332,16 +1332,16 @@ export class LayoutEditor extends Component {
 		this.previewPath = file?.path ?? null;
 		if (!draft) return;
 
-		const banner = this.previewEl.createDiv({ cls: "lf-editor-preview-source" });
+		const banner = this.previewEl.createDiv({ cls: "al-editor-preview-source" });
 		banner.createSpan({
-			cls: "lf-editor-preview-source-text",
+			cls: "al-editor-preview-source-text",
 			text: file
 				? `Showing data from “${file.basename}”${chosen ? "" : ", the open note"}` +
 					(typed ? ", with the text typed into it." : ".")
 				: "No note open — property and section blocks show placeholders.",
 		});
 		const choose = banner.createEl("button", {
-			cls: "lf-editor-preview-source-button",
+			cls: "al-editor-preview-source-button",
 			text: "Preview with…",
 			attr: { "aria-label": "Choose which note the preview takes its data from" },
 		});
@@ -1399,12 +1399,12 @@ export class LayoutEditor extends Component {
 		const page = parseComputedColor(win.getComputedStyle(this.previewEl.doc.body).backgroundColor);
 		const base = page && page.a > 0 ? composite(page, { r: 255, g: 255, b: 255, a: 1 }) : undefined;
 
-		for (const el of Array.from(this.previewEl.querySelectorAll<HTMLElement>("[data-lf-block-id]"))) {
-			const id = el.dataset.lfBlockId;
+		for (const el of Array.from(this.previewEl.querySelectorAll<HTMLElement>("[data-al-block-id]"))) {
+			const id = el.dataset.alBlockId;
 			if (!id || this.contrastIssues.has(id)) continue;
-			if (!el.hasClass("lf-markdown") && !el.hasClass("lf-heading")) continue;
+			if (!el.hasClass("al-markdown") && !el.hasClass("al-heading")) continue;
 			// Placeholder text is meant to look faint, and there is nothing else to read.
-			if (el.hasClass("lf-empty") || !el.textContent?.trim()) continue;
+			if (el.hasClass("al-empty") || !el.textContent?.trim()) continue;
 
 			const style = win.getComputedStyle(el);
 			if (style.textShadow !== "none") continue;
@@ -1429,25 +1429,25 @@ export class LayoutEditor extends Component {
 
 	/** Marks faint blocks in the tree, and explains under Text Color for the selected one. */
 	private showContrastIssues(): void {
-		for (const mark of Array.from(this.contentEl.querySelectorAll(".lf-contrast-mark, .lf-contrast-note"))) {
+		for (const mark of Array.from(this.contentEl.querySelectorAll(".al-contrast-mark, .al-contrast-note"))) {
 			mark.remove();
 		}
 		for (const [id, issue] of this.contrastIssues) {
-			const row = this.treeEl?.querySelector<HTMLElement>(`.lf-tree-row[data-lf-tree-id="${CSS.escape(id)}"]`);
+			const row = this.treeEl?.querySelector<HTMLElement>(`.al-tree-row[data-al-tree-id="${CSS.escape(id)}"]`);
 			if (!row) continue;
 			const mark = createSpan({
-				cls: "lf-contrast-mark",
+				cls: "al-contrast-mark",
 				attr: { "aria-label": `Hard to read: ${issue.ratio.toFixed(1)} : 1 contrast` },
 			});
 			setIcon(mark, "alert-triangle");
-			row.querySelector(".lf-tree-label")?.after(mark);
+			row.querySelector(".al-tree-label")?.after(mark);
 		}
 
 		const issue = this.selectedId ? this.contrastIssues.get(this.selectedId) : undefined;
-		const field = this.inspectorEl?.querySelector<HTMLElement>('.setting-item[data-lf-key="color"]');
+		const field = this.inspectorEl?.querySelector<HTMLElement>('.setting-item[data-al-key="color"]');
 		if (!issue || !field) return;
-		const note = createDiv({ cls: "lf-contrast-note" });
-		setIcon(note.createSpan({ cls: "lf-contrast-note-icon" }), "alert-triangle");
+		const note = createDiv({ cls: "al-contrast-note" });
+		setIcon(note.createSpan({ cls: "al-contrast-note-icon" }), "alert-triangle");
 		note.createSpan({
 			text:
 				`Hard to read: ${issue.ratio.toFixed(1)} : 1 against its background, in the current ` +
@@ -1462,17 +1462,17 @@ export class LayoutEditor extends Component {
 	 * stamped by the renderer, so selecting a block costs a query, not a re-render.
 	 */
 	private applyPreviewHighlight(scroll = true): void {
-		const previous = this.previewEl.querySelectorAll(".lf-preview-selected");
-		previous.forEach((el) => el.removeClass("lf-preview-selected"));
+		const previous = this.previewEl.querySelectorAll(".al-preview-selected");
+		previous.forEach((el) => el.removeClass("al-preview-selected"));
 		if (!this.selectedId) return;
 
 		// All of them: a block drawn once per list item has a copy for each.
 		const matches = Array.from(
-			this.previewEl.querySelectorAll<HTMLElement>(`[data-lf-block-id="${CSS.escape(this.selectedId)}"]`)
+			this.previewEl.querySelectorAll<HTMLElement>(`[data-al-block-id="${CSS.escape(this.selectedId)}"]`)
 		);
 		if (matches.length === 0) return;
 
-		for (const match of matches) match.addClass("lf-preview-selected");
+		for (const match of matches) match.addClass("al-preview-selected");
 		if (scroll) matches[0].scrollIntoView({ block: "nearest", behavior: "smooth" });
 	}
 
@@ -1714,7 +1714,7 @@ export class LayoutEditorModal extends Modal {
 	}
 
 	async onOpen(): Promise<void> {
-		this.modalEl.addClass("lf-editor-modal");
+		this.modalEl.addClass("al-editor-modal");
 
 		const editor = new LayoutEditor(this.app, this.plugin, this.contentEl, () =>
 			this.isTopmost()
@@ -1771,7 +1771,7 @@ const FOCUSABLE = "input, select, textarea, button, [tabindex]";
 function fieldSignature(panel: HTMLElement): string {
 	return Array.from(panel.querySelectorAll<HTMLElement>(".setting-item"))
 		.map((item) => {
-			const name = item.dataset.lfKey ?? item.querySelector(".setting-item-name")?.textContent ?? "";
+			const name = item.dataset.alKey ?? item.querySelector(".setting-item-name")?.textContent ?? "";
 			// A dropdown's choices count too: they can depend on other settings, as the
 			// font weights do on the font.
 			// Obsidian adds a hidden copy of each dropdown, holding only the chosen label,
@@ -1786,8 +1786,8 @@ function fieldSignature(panel: HTMLElement): string {
 
 /** A focused control, as its field and its place among that field's controls. */
 function focusAddress(el: HTMLElement): { key: string; index: number } | null {
-	const setting = el.closest<HTMLElement>(".setting-item[data-lf-key]");
-	const key = setting?.dataset.lfKey;
+	const setting = el.closest<HTMLElement>(".setting-item[data-al-key]");
+	const key = setting?.dataset.alKey;
 	if (!setting || !key) return null;
 	const index = Array.from(setting.querySelectorAll<HTMLElement>(FOCUSABLE)).indexOf(el);
 	return index >= 0 ? { key, index } : null;

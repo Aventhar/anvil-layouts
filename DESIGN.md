@@ -1,4 +1,4 @@
-# Anvil-Layouts — Design v0.1
+# Anvil-Layouts — Design
 
 ## Positioning
 
