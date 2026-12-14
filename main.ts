@@ -4,6 +4,7 @@ import {
 	Editor,
 	Events,
 	MarkdownPostProcessorContext,
+	MarkdownView,
 	Modal,
 	Notice,
 	Platform,
@@ -75,7 +76,7 @@ import {
 	paletteDeclarations,
 	refreshFallbacks,
 } from "./src/palette";
-import { layoutIdsIn } from "./src/fences";
+import { FENCE_HINT, layoutIdsIn } from "./src/fences";
 import { FoldOutcome, NEEDS_TEXT_FALLBACK, foldSections } from "./src/fold";
 import {
 	CustomPreset,
@@ -124,6 +125,8 @@ interface LayoutForgeData {
 	starterIds: string[];
 	/** Named colours any colour field can use. See src/palette.ts. */
 	palette: PaletteColor[];
+	/** Fold the properties block when a note with a layout opens. */
+	foldLayoutProperties: boolean;
 }
 
 /*
@@ -146,6 +149,7 @@ function defaultData(): LayoutForgeData {
 		previewNotes: {},
 		starterIds: [],
 		palette: [],
+		foldLayoutProperties: false,
 	};
 }
 
@@ -185,6 +189,11 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 			this.data.editorMode = "tab";
 		}
 		delete (this.data as { editorInWindow?: boolean }).editorInWindow;
+
+		// Both: opening a note in a new tab while the same note is already active elsewhere
+		// changes the tab but not the active file, so file-open alone would miss it.
+		this.registerEvent(this.app.workspace.on("file-open", () => void this.foldPropertiesOnOpen()));
+		this.registerEvent(this.app.workspace.on("active-leaf-change", () => void this.foldPropertiesOnOpen()));
 
 		this.registerMarkdownCodeBlockProcessor(BLOCK_LANGUAGE, (source, el, ctx) => {
 			let spec: InstanceSpec | null = null;
@@ -820,6 +829,37 @@ export default class LayoutForgePlugin extends Plugin implements TemplateLookup 
 			if (!current) return;
 			new FillInModal(this.app, file, current, lookup, ctx.getSectionInfo(el)?.lineStart).open();
 		});
+	}
+
+	/**
+	 * The note each tab last folded properties for. A note is folded when it opens in a
+	 * tab, not every time the tab comes back into view: one unfolded on purpose stays
+	 * open until it is opened again.
+	 */
+	private foldedOpen = new WeakMap<WorkspaceLeaf, string>();
+
+	/** "Fold properties in notes with a layout": folds them as such a note opens. */
+	private async foldPropertiesOnOpen(): Promise<void> {
+		if (!this.data.foldLayoutProperties) return;
+		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+		const file = view?.file;
+		if (!view || !file || file.extension !== "md") return;
+		if (this.foldedOpen.get(view.leaf) === file.path) return;
+		this.foldedOpen.set(view.leaf, file.path);
+		if (!FENCE_HINT.test(await this.app.vault.cachedRead(file))) return;
+
+		// The properties are drawn a moment after the note opens.
+		window.setTimeout(() => {
+			if (view.file !== file) return;
+			const reading = view.getMode() === "preview";
+			const shown = view.containerEl.querySelector<HTMLElement>(
+				reading ? ".markdown-reading-view .metadata-container" : ".markdown-source-view .metadata-container"
+			);
+			// Only ever folds: properties already folded, or not shown at all, are left be.
+			if (!shown || shown.hasClass("is-collapsed")) return;
+			// The header's own click, as a person folds them: the same in either view.
+			shown.querySelector<HTMLElement>(".metadata-properties-heading")?.click();
+		}, 150);
 	}
 
 	/** Clicking a block's own text in Live Preview edits it in place. */
@@ -1572,6 +1612,20 @@ class LayoutForgeSettingTab extends PluginSettingTab {
 			);
 
 		new Setting(containerEl).setName("Layouts").setHeading();
+
+		new Setting(containerEl)
+			.setName("Fold properties in notes with a layout")
+			.setDesc(
+				"The properties a layout reads can run long, and sit above the layout they " +
+					"feed. On, they are folded when such a note opens; click Properties to " +
+					"unfold them. Other notes are left as they are."
+			)
+			.addToggle((toggle) =>
+				toggle.setValue(this.plugin.data.foldLayoutProperties).onChange(async (value) => {
+					this.plugin.data.foldLayoutProperties = value;
+					await this.plugin.save();
+				})
+			);
 
 		new Setting(containerEl)
 			.setName("New layout")

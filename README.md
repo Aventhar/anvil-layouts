@@ -789,8 +789,14 @@ separately, so "my setup" and "this design" travel independently.
   or a tab. Always a tab on mobile.
 - *Update notes without asking* — apply note updates on save without the dialog.
 
-**Layouts** — **New layout**, export selected layouts, import layouts, and a row per
-layout with **Edit**, **Export** and **Delete**.
+**Layouts**
+
+- *Fold properties in notes with a layout* — off by default. On, a note that uses a
+  layout opens with its properties folded, since they can run long and sit above
+  the layout they feed. Click **Properties** to unfold them; a note you unfold stays
+  that way until you open it again. Other notes are left as they are.
+- **New layout**, export selected layouts, import layouts, and a row per layout with
+  **Edit**, **Export** and **Delete**.
 
 **Saved styles** — a row per saved style, with how many blocks use it, rename in
 place, and **Delete**.
