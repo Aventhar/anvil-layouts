@@ -37,7 +37,7 @@ Node.js 20.19 or later. Before you open the pull request, these must pass:
 ```
 npm run check   # typecheck
 npm test        # tests
-npm run lint    # Obsidian's plugin review rules
+npm run lint    # Obsidian's plugin review rules, for the code and styles.css
 npm run build
 ```
 

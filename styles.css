@@ -113,7 +113,9 @@
 .anvil-layouts .al-block[style*="column-count"] h1,
 .anvil-layouts .al-block[style*="column-count"] h2,
 .anvil-layouts .al-block[style*="column-count"] h3 {
+	/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- break-inside: avoid works in Obsidian's Chromium; only other break values are partial */
 	break-inside: avoid;
+	/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- break-after: avoid works in Obsidian's Chromium; only other break values are partial */
 	break-after: avoid;
 }
 
@@ -771,7 +773,7 @@
 .anvil-layouts .al-label-beside {
 	display: grid;
 	grid-template-columns: var(--al-label-width, 40%) minmax(0, 1fr);
-	column-gap: 0.75em;
+	gap: 0 0.75em;
 	align-items: baseline;
 }
 
@@ -1093,12 +1095,14 @@
 
 /* First-line indent, the book convention: every paragraph but the first. */
 .al-block.al-set-indent > p + p {
+	/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- a plain length indent works everywhere; only the hanging and each-line keywords are partial */
 	text-indent: var(--al-indent);
 }
 
 /* A drop cap: the first letter of the first paragraph, sunk a set number of lines. */
 .al-block.al-drop-cap > p:first-of-type::first-letter {
 	-webkit-initial-letter: var(--al-drop-lines);
+	/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- Obsidian's Chromium supports initial-letter; the -webkit- line above covers older builds */
 	initial-letter: var(--al-drop-lines);
 	margin-inline-end: 0.1em;
 }
@@ -1452,6 +1456,7 @@ button.al-starter-card:focus-visible {
 	/* A block that holds content stays whole; a container may split between blocks.
 	   When Printed, set on a block, is an inline style and wins over these. */
 	.anvil-layouts .al-block:not(.al-container) {
+		/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- break-inside: avoid works in Obsidian's Chromium, printing included */
 		break-inside: avoid;
 	}
 
@@ -1461,6 +1466,7 @@ button.al-starter-card:focus-visible {
 	.anvil-layouts h4,
 	.anvil-layouts h5,
 	.anvil-layouts h6 {
+		/* stylelint-disable-next-line plugin/no-unsupported-browser-features -- break-after: avoid works in Obsidian's Chromium, printing included */
 		break-after: avoid;
 	}
 

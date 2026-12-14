@@ -877,7 +877,7 @@ npm run dev     # watch and rebuild on save
 npm run build   # typecheck + production bundle
 npm run check   # typecheck only
 npm test        # run the tests
-npm run lint    # Obsidian's own lint rules, as its plugin review runs them
+npm run lint    # Obsidian's own lint rules and CSS check, as its plugin review runs them
 npm run samples # zip examples/ into anvil-layouts-examples.zip
 ```
 
@@ -890,7 +890,10 @@ stands in for the `obsidian` module.
 `npm run lint` runs [eslint-plugin-obsidianmd](https://github.com/obsidianmd/eslint-plugin),
 the rules Obsidian's community plugin review applies. Its `no-unsupported-api` rule
 also fails on any Obsidian API newer than `minAppVersion` in `manifest.json`, so the
-version promised there is checked, not just hoped for. It should report nothing.
+version promised there is checked, not just hoped for. It then runs `npm run lint:css`,
+the review's check of `styles.css` for browser features Obsidian only partly supports.
+A flagged feature that does work in Obsidian is allowed by a comment on the line above,
+which says why; see `stylelint.config.mjs`. Both should report nothing.
 
 Clone into `<vault>/.obsidian/plugins/anvil-layouts/`. A fresh clone has no `main.js`
 until you build. Pair with [Hot Reload](https://github.com/pjeby/hot-reload) and add

@@ -1174,11 +1174,8 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 	 * only shows once its width is limited.
 	 */
 	private applyPageAlign(root: HTMLElement, align: BlockStyle["pageAlign"]): void {
-		const block = root.firstElementChild;
-		// Checked against the element's own window: in a popout, the main window's
-		// HTMLElement is a different constructor.
-		const win = block?.ownerDocument.defaultView;
-		if (!block || !win || !(block instanceof win.HTMLElement)) return;
+		const block = root.querySelector<HTMLElement>(":scope > .al-block");
+		if (!block) return;
 
 		block.style.marginInlineStart = align === "left" ? "0" : "auto";
 		block.style.marginInlineEnd = align === "right" ? "0" : "auto";

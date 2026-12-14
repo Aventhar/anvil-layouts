@@ -24,12 +24,16 @@ import {
  */
 export function chooseFiles(doc: Document, accept: string, multiple: boolean): Promise<File[]> {
 	return new Promise((resolve) => {
-		const input = doc.createElement("input");
-		input.type = "file";
-		input.accept = accept;
+		// Made in the window the person is working in, which in a popout is not the main
+		// one, and removed again once they have picked or cancelled.
+		const input = doc.body.createEl("input", { type: "file", attr: { accept, hidden: "" } });
 		input.multiple = multiple;
-		input.addEventListener("change", () => resolve(Array.from(input.files ?? [])));
-		input.addEventListener("cancel", () => resolve([]));
+		const done = (files: File[]): void => {
+			input.remove();
+			resolve(files);
+		};
+		input.addEventListener("change", () => done(Array.from(input.files ?? [])));
+		input.addEventListener("cancel", () => done([]));
 		input.click();
 	});
 }
