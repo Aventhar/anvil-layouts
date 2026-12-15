@@ -59,6 +59,7 @@ from the note's own section.</td>
 - [Settings](#settings)
 - [When something will not render](#when-something-will-not-render)
 - [What it touches](#what-it-touches)
+- [Reporting a problem](#reporting-a-problem)
 - [Development](#development)
 
 ---
@@ -890,6 +891,21 @@ markdown that gets rendered and styling applied to its own blocks, so treat a la
 someone sends you the way you would treat a note someone sends you.
 
 ---
+
+## Reporting a problem
+
+Found a bug, or have an idea? [Open an issue](https://github.com/Aventhar/anvil-layouts/issues/new/choose)
+on GitHub (a free GitHub account is needed). The form asks for what's useful:
+
+- which part it is: a layout in a note, the editor, fonts, sharing;
+- what happened, and the steps that make it happen;
+- your Anvil-Layouts version (Settings → Community plugins) and Obsidian version
+  (Settings → General);
+- your device: macOS, Windows, Linux, iPhone or iPad, or Android.
+
+Please check the [open issues](https://github.com/Aventhar/anvil-layouts/issues) first, in
+case it's already there, and leave anything private out of screenshots and sample
+notes.
 
 ## Development
 
