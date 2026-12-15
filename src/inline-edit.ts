@@ -7,6 +7,7 @@
  */
 
 import { App, Notice, Scope, TFile } from "obsidian";
+import { processNote } from "./kit";
 import { findLayoutFence, setBlockTexts } from "./fill-in";
 
 export interface InlineEditTarget {
@@ -133,7 +134,7 @@ async function write(target: InlineEditTarget, id: string, value: string): Promi
 	let missing = false;
 	let refused = false;
 	// Re-read inside process(), so an edit made meanwhile is kept.
-	await target.app.vault.process(target.file, (data) => {
+	await processNote(target.app, target.file, (data) => {
 		const openLine = target.openLine();
 		if (!findLayoutFence(data.split("\n"), target.layoutId, openLine)) {
 			missing = true;

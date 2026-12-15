@@ -1,4 +1,5 @@
 import { App, Modal, Notice, Setting, TFile, parseYaml } from "obsidian";
+import { processNote } from "./kit";
 import { ImagePickerModal } from "./editor/image-picker";
 import { FillableBlock, fenceSource, fillableBlocks, findLayoutFence, setBlockTexts } from "./fill-in";
 import { noteBlocks } from "./renderer";
@@ -144,7 +145,7 @@ export class FillInModal extends Modal {
 		let missing = false;
 		let refused = false;
 		// Re-read inside process(), so an edit made while the form was open survives.
-		await this.app.vault.process(this.file, (data) => {
+		await processNote(this.app, this.file, (data) => {
 			const lines = data.split("\n");
 			if (!findLayoutFence(lines, this.template.id, this.openLine)) {
 				missing = true;

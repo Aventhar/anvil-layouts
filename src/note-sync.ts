@@ -8,6 +8,7 @@
  */
 
 import { App, Modal, Setting, TFile } from "obsidian";
+import { processNote } from "./kit";
 import { FENCE_HINT } from "./fences";
 
 export interface NoteHit {
@@ -43,7 +44,7 @@ export async function applyNoteUpdates(
 	for (const hit of hits) {
 		let changed = 0;
 		// Re-read inside process(), so an edit made while the dialog was open survives.
-		await app.vault.process(hit.file, (data) => {
+		await processNote(app, hit.file, (data) => {
 			const result = rewrite(data);
 			changed = result.count;
 			return result.text;

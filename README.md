@@ -875,8 +875,10 @@ It writes to notes only when you ask it to: saving in **Fill in** or editing tex
 place writes that layout block's entries; **Fold section sources into the layout
 block** moves sections into the block; saving a layout and accepting the offered
 note updates rewrites block names and the block list; and installing the samples
-adds new notes. Each write goes through Obsidian's own locked read-modify-write, so
-an edit made meanwhile is not overwritten.
+adds new notes. A note open in an editor is changed through that editor, so typing
+not yet saved is kept, and only the text that changes is replaced; a note open
+nowhere goes through Obsidian's own locked read-modify-write, so an edit made
+meanwhile is not overwritten.
 
 It creates files in the Anvil folder, `Anvil/` unless you change it: pictures that
 arrive with an import in `Images/`, and exports you save to the vault, layouts and

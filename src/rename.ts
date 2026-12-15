@@ -8,6 +8,7 @@
  */
 
 import { App, TFile } from "obsidian";
+import { processNote } from "./kit";
 import { FENCE_HINT, Fence, findFences, layoutIdOf } from "./fences";
 import { readItems } from "./reorder";
 import { Block, LayoutTemplate } from "./types";
@@ -151,7 +152,7 @@ export async function applyRenames(
 
 	for (const hit of hits) {
 		let changed = 0;
-		await app.vault.process(hit.file, (data) => {
+		await processNote(app, hit.file, (data) => {
 			const result = rewriteBlockKeys(data, layoutId, renames);
 			changed = result.count;
 			return result.text;

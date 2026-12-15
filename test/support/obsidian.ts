@@ -15,6 +15,7 @@ export class MarkdownRenderChild extends Component {
 export class MarkdownRenderer {}
 export class Modal {}
 export class Notice {}
+export class MarkdownView {}
 export class Setting {}
 export const Platform = { isMobile: false, isDesktopApp: true };
 export const parseYaml = (text: string): unknown => parse(text);
