@@ -1,11 +1,21 @@
 # Anvil-Layouts
 
+Design a page once, then reuse it in as many notes as you like. Recipe cards, character sheets, book notes, magazine-style articles, encyclopedia entries: build the look in a visual editor, then drop a small layout block into any note.
+
+Each part of a layout can show text you type straight into the note, or fill itself in from the note's properties, so a recipe's servings or a character's stats appear on their own. Change a layout and every note using it updates. Your notes stay ordinary Markdown, so they still read fine without the plugin.
+
+The editor shows a live preview as you work. Arrange blocks in rows or grids. Add headings, pictures, dividers and even layouts inside layouts. Style each block with colours, borders, backgrounds and fonts. Save looks you like as reusable styles, and keep a palette of named colours that every layout can share. To fill in a note, use a simple form, or click the text right where it appears.
+
+Share your designs by exporting a layout along with the pictures and styles it uses. Import other people's layouts without ever overwriting your own. Four finished sample layouts are one click away to get you started.
+
+Layouts show in Reading view and Live Preview, on desktop and mobile; the editor works best on desktop. Pairs nicely with Anvil-Tools for your own fonts.
+
 Compose reusable, data-bound page layouts for [Obsidian](https://obsidian.md).
 
 One layout, applied across many notes, filled from each note's own data — or
 free-typed. Recipe cards, character sheets, project dashboards, magazine spreads.
 
-> **Status: 1.0.** The renderer, the layout library and a form-based editor all work.
+> **Status: 2.0.** The renderer, the layout library and a form-based editor all work.
 > Blocks are moved with buttons; drag-and-drop editing is not built yet.
 
 ![The layout editor: blocks, settings and a live preview](docs/anvil-layouts-editor.jpg)
