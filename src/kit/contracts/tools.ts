@@ -1,4 +1,4 @@
-// Generated from anvil-kit 0.4.0. Do not edit: change anvil-kit, then run its `npm run sync`.
+// Generated from anvil-kit 0.5.0. Do not edit: change anvil-kit, then run its `npm run sync`.
 /**
  * What Anvil-Tools offers the rest of the suite.
  *
@@ -28,6 +28,28 @@ export interface FontFaceSummary {
 export interface FontFamilySummary {
 	family: string;
 	faces: FontFaceSummary[];
+}
+
+/** A font file for the Fonts tool to install, with what it is. */
+export interface FontToInstall {
+	family: string;
+	/** "400", or "100 900" for a variable font. */
+	weight: string;
+	style: "normal" | "italic";
+	/** What its licence allows, if known: installable, editable, preview, restricted. */
+	embedding?: string;
+	/** A name for the file, such as "Lora-Bold.woff2". */
+	fileName: string;
+	data: ArrayBuffer;
+}
+
+/** What installFonts did, by family. */
+export interface InstalledFonts {
+	added: string[];
+	/** Already installed under that name from a different file: left as it was. */
+	kept: string[];
+	/** Not fonts Obsidian can use. */
+	unusable: string[];
 }
 
 /** See AnvilToolsApi.propertiesOnOpen. */
@@ -70,6 +92,15 @@ export interface AnvilToolsApi extends AnvilApi {
 	 * no longer exists to the one it became, so a plugin naming it can follow.
 	 */
 	onFontsChanged(callback: (renamed: Record<string, string>) => void, owner: Component): void;
+
+	/**
+	 * Installs fonts, as importing them in the Fonts tool would: a face already
+	 * installed from the same file is skipped, and one installed from a different file
+	 * is kept as it is, never replaced. Null while the Fonts tool is off.
+	 *
+	 * Optional: Anvil-Tools 0.1.0 doesn't have it.
+	 */
+	installFonts?(fonts: FontToInstall[]): Promise<InstalledFonts | null>;
 
 	/** Calls back when a module is switched on or off, or its settings change. */
 	onModulesChanged(callback: () => void, owner: Component): void;

@@ -22,10 +22,12 @@ export interface PresetContext {
 	save: (preset: CustomPreset) => void;
 	remove: (field: string, label: string) => void;
 	/**
-	 * Values the vault itself supplies for a field, as [value, label] — imported fonts,
-	 * for Font. Listed in their own group, between the builtins and the user's presets.
+	 * Values the vault itself supplies for a field, as [value, label] — Anvil-Tools'
+	 * fonts, for Font. Listed in their own group, between the builtins and the user's presets.
 	 */
 	extras?: (field: string) => Array<[string, string]>;
+	/** Font only: opens the font picker, which hands back the value to write. */
+	chooseFont?: (apply: (value: string) => void) => void;
 	/** Redraw after a preset is applied: the field's value changed. */
 	refresh: () => void;
 	/** Redraw after a preset is saved or forgotten, which changes no layout. */
@@ -133,6 +135,21 @@ export function addPresetIcon(
 						})
 				);
 			}
+		}
+
+		const chooseFont = ctx.chooseFont;
+		if (field === "fontFamily" && chooseFont) {
+			menu.addItem((item) =>
+				item
+					.setTitle("Choose any font…")
+					.setIcon("type")
+					.onClick(() =>
+						chooseFont((value) => {
+							io.write(value);
+							ctx.refresh();
+						})
+					)
+			);
 		}
 
 		if (saved.length > 0) {

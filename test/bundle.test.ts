@@ -3,13 +3,12 @@ import {
 	BUNDLE_FORMAT,
 	buildBundle,
 	collectDependencies,
-	fontsUsedBy,
+	familiesNamedBy,
 	imageRefsIn,
 	parseBundle,
 	planImport,
 	remapImageRefs,
 } from "../src/bundle";
-import { FontEntry } from "../src/fonts";
 import { Block, LayoutTemplate } from "../src/types";
 import { layout, nested, text } from "./support/layouts";
 
@@ -106,20 +105,16 @@ describe("planImport", () => {
 	});
 });
 
-describe("fontsUsedBy", () => {
-	const font = (family: string, weight = "400") =>
-		({ family, weight, style: "normal", path: `Fonts/${family}-${weight}.woff2`, embedding: "installable" }) as FontEntry;
-	const fonts = [font("Inter"), font("Inter", "700"), font("Lora"), font("Unused")];
-
-	it("carries every face of each family a block names", () => {
+describe("familiesNamedBy", () => {
+	it("lists each family a block names", () => {
 		const templates = [layout("a", [text("t", { style: { fontFamily: `"Inter", sans-serif` } })])];
-		expect(fontsUsedBy(templates, fonts).map((f) => f.weight)).toEqual(["400", "700"]);
+		expect([...familiesNamedBy(templates)]).toEqual(["inter", "sans-serif"]);
 	});
 
-	it("includes families named by a layout's own CSS and by saved styles", () => {
-		const templates = [layout("a", [text("t")], { styles: { heading: "Lora, serif" } })];
+	it("includes families named by a layout's own CSS, its fallback, and saved styles", () => {
+		const templates = [layout("a", [text("t")], { styles: { heading: "Lora, serif" }, fallbackFont: "Georgia" })];
 		const styles = [{ id: "s", name: "S", style: { fontFamily: "Inter" } }];
-		expect(fontsUsedBy(templates, fonts, styles).map((f) => f.family).sort()).toEqual(["Inter", "Inter", "Lora"]);
+		expect([...familiesNamedBy(templates, styles)].sort()).toEqual(["georgia", "inter", "lora", "serif"]);
 	});
 });
 

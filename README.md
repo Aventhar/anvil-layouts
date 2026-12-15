@@ -59,7 +59,7 @@ Requires Obsidian 1.14.0 or newer.
 
 > **Mobile support is still in the works.** Anvil-Layouts can be installed on phones
 > and tablets, but so far it has been tested on desktop only. Drawing layouts, the
-> editor, font import and installing the samples may not work well on mobile yet.
+> editor and installing the samples may not work well on mobile yet.
 > Please report anything that goes wrong there.
 
 ### Community plugins
@@ -581,66 +581,45 @@ separate Print command, so print from the PDF.
 
 ## Fonts
 
-A layout can use a font you import into the vault, and the font goes with it — to
-every device the vault syncs to, and inside an export.
+Fonts belong to [Anvil-Tools](https://github.com/Aventhar/anvil-tools): its **Fonts**
+tool imports font files into the vault, keeps them, and loads them in every window,
+so any layout, theme or CSS snippet can use them. Anvil-Layouts names fonts; it
+doesn't keep them.
 
-### Importing a font
+### Choosing one
 
-Settings → Anvil-Layouts → Custom fonts → **Choose files…**, and pick one or more font files:
-WOFF2, WOFF, TTF or OTF.
-
-Each file is read for what it calls itself — family, weight, italic — and shown with a
-line of sample text, so you can check before anything is saved. Correct anything that
-is wrong. Files of one family should share a family name: that is how bold and italic
-text inside a block finds the bold and italic files, rather than the browser faking
-them. A variable font covers its whole weight range in one file.
-
-Older fonts often name each weight as a family of its own — "Testament I Medium",
-claiming to be a regular weight — so a weight word at the end of a family name is
-taken as the weight: Testament I, Medium. Fonts made for the web sometimes have their
-names stripped out entirely; for those the name is guessed from the file name —
-`Inter-SemiBoldItalic.woff2` and `InterSemiBoldItalic.woff2` both become Inter,
-Semibold, Italic. Worth a check.
-
-The files are saved in `Anvil-Layouts/Fonts/` (the folder can be changed in settings)
-and listed under Fonts, each family drawn in itself.
-
-- **Edit…** corrects a family's files after the fact: family, weight and style, with
-  a sample of each. **Guess again** refills them from the file names. Giving files
-  the same family name merges them into one family; renaming a family renames it in
-  every layout that uses it.
-- **Delete** removes a family and moves its files to the trash.
-
-### Using one
-
-Select a block, open the bookmark beside **Font**, and your fonts are listed there,
-each in its own face. Choosing one writes `"Inter", var(--font-text)` — your font,
-falling back to the reading font wherever it is missing.
+Select a block, open the bookmark beside **Font**: Anvil-Tools' fonts are listed there,
+each in its own face. **Choose any font…** opens the font picker, which also offers
+Obsidian's own font settings (so a block can follow your text font), every font loaded
+in Obsidian, your computer's fonts, and any name you type.
 
 **Font Weight** and **Italic**, just below, choose among the family's files. Bold and
 italic markdown inside the block reach the bold and italic files by themselves; Font
 Weight is how the weights in between — Medium, Semibold — are reached at all.
 
-The weight list says what you will actually get from the files you have. A weight the
-family has no file for reads, for instance, **Light (shows as 400)**: the browser
-uses the nearest file instead. A bold with only lighter files to draw from reads
-**(faked from 400)** — the browser thickens the regular file, which rarely looks as
-good as a real bold. **Italic** reads **(slanted)** when the family has no italic
-file, for the same reason. Fonts installed on your computer, rather than imported,
-show the plain list, since their files cannot be seen.
+For one of Anvil-Tools' fonts, the weight list says what you will actually get. A
+weight the family has no file for reads, for instance, **Light (shows as 400)**: the
+browser uses the nearest file instead. A bold with only lighter files to draw from
+reads **(faked from 400)**. **Italic** reads **(slanted)** when the family has no
+italic file. Fonts installed on your computer show the plain list, since their files
+cannot be seen.
 
-An imported font is registered with Obsidian itself, so it can also be named in your
-own CSS snippets: `font-family: "Inter"`.
+### A font that isn't installed
 
-### Licences
+A layout keeps the names of the fonts it uses. Where one isn't installed — a layout
+from another vault, say — it's drawn in the layout's **fallback font** until it is,
+then switches by itself. The editor marks such a font as not installed under
+**Font**.
 
-Fonts are licensed, and many commercial ones may not be passed on — which is what
-exporting does. Free fonts such as those under the SIL Open Font License (most of
-Google Fonts) are fine to share.
+Each layout chooses its fallback under **Fallback font**, at the top of the editor:
+the note's text font unless you pick another.
 
-A font file records what its maker allows. One that says it must not be embedded is
-marked in the font list, and exporting a layout that uses it asks first. A file whose
-licence cannot be read is yours to know.
+### From Anvil-Layouts 1.x
+
+Anvil-Layouts 1.x imported fonts itself. Those are listed under Settings →
+Anvil-Layouts → Files and fonts until you **Hand over to Anvil-Tools**: its Fonts tool
+installs them, and their old files go the way of any deleted file. Until then, layouts
+show them in their fallback font.
 
 ---
 
@@ -740,12 +719,13 @@ block and then discarding the edit must not have rewritten your notes in between
 Layouts are portable text. Under Settings → Anvil-Layouts → Layouts:
 
 - **Export** on any layout copies it to the clipboard, **with any layouts it nests,
-  the saved styles its blocks use, any imported fonts it uses and the pictures it
-  names**, so it never arrives broken. A nested layout can also be exported on its
+  the saved styles its blocks use and the pictures it names**, so it never arrives
+  broken. Fonts don't travel in a layout export: the export says which of Anvil-Tools'
+  fonts the layouts use, and Anvil-Tools exports them as a font package. A nested layout can also be exported on its
   own — the parent is not dragged along.
 - **Export selected layouts** picks several at once, and can **Copy** them or **Save
-  to vault** as a `.layout.json` file in `Anvil-Layouts/Exports/`. A layout carrying
-  fonts or pictures can run to a few hundred kilobytes or more — the dialog says how
+  to vault** as a `.layout.json` file in `Anvil/Layouts/`. A layout carrying
+  pictures can run to a few hundred kilobytes or more — the dialog says how
   much the pictures add — which is easier to send as a file than to paste.
 - **Import layouts** takes a single layout or a whole package, pasted or from
   **Choose file…**. A layout you already have, unchanged, is skipped, so
@@ -757,10 +737,10 @@ Layouts are portable text. Under Settings → Anvil-Layouts → Layouts:
   (imported)", and the imported layouts use that one — your own style, which other
   layouts may use, is left alone. A style that only shares a name with yours is added
   as it is, so you may see two of that name.
-- Fonts in an import are added to your Custom fonts. A font you already have is
-  never replaced: if the import carries a different file under the same name and
-  style, yours is kept and the notice says so.
-- Pictures in an import go into `Anvil-Layouts/Images/`, and the imported layouts are
+- An export made with Anvil-Layouts 1.x may carry fonts. They're handed to
+  Anvil-Tools' Fonts tool, which installs them; a font it already has is never
+  replaced. Without it, they're skipped and the notice names them.
+- Pictures in an import go into `Anvil/Images/`, and the imported layouts are
   pointed at them. A picture your vault already has at the place the layout names is
   used where it is, so re-importing your own backup writes nothing. A different
   picture with the same file name is never replaced: the new one is saved under a
@@ -773,7 +753,7 @@ stays behind. Web addresses travel as they are: when an import brings layouts th
 load pictures from the web, a notice names the sites, since each note showing one
 contacts that site.
 
-An export without fonts, saved styles or pictures can be imported by any version of
+An export without saved styles or pictures can be imported by any version of
 Anvil-Layouts. One with any of them needs a version that knows them; an older one
 refuses it with a message rather than importing half. A damaged export is refused
 whole too: everything in it is checked before anything is saved.
@@ -806,16 +786,10 @@ Every setting below turns up in Obsidian's settings search.
 
 **Layouts**
 
-- *Fold properties in notes with a layout* — off by default. On, a note that uses a
-  layout opens with its properties folded, since they can run long and sit above
-  the layout they feed. Click **Properties** to unfold them; a note you unfold stays
-  that way until you open it again. Other notes are left as they are. With
-  [Anvil-Tools](https://github.com/Aventhar/anvil-tools)' *Fold properties on open*
-  switched on, any note it folds or keeps open is left to it.
 - **New layout**, export selected layouts and import layouts. Under **Your layouts**,
   a row per layout with **Edit**, **Export** and **Delete**.
 - *Sample layouts* — **Install…** downloads the worked examples from GitHub and puts
-  them in a folder you choose: four layouts, a note using each, and their pictures.
+  them in a folder you choose, `Anvil/Samples` unless you pick another: four layouts, a note using each, and their pictures.
   A file already in that folder by the same name is kept, and a layout you have
   changed is kept beside the sample rather than replaced; the sample notes then use
   the sample. The download is checked against the samples published with your
@@ -827,8 +801,12 @@ place, and **Delete**.
 **Colors** — **Add color**, and a row per color: its name, the color (a picker, or
 any CSS color typed in), where it is used, and **Delete**.
 
-**Custom fonts** — import font files, the folder Anvil-Layouts writes into, and a row
-per font family with **Delete**.
+**Files and fonts** — the *Anvil folder*, shared by every Anvil plugin (`Anvil` unless
+you change it), and where fonts are now: any imported before 2.0 are listed, with
+**Hand over to Anvil-Tools**.
+
+Folding properties as a note opens is now
+[Anvil-Tools](https://github.com/Aventhar/anvil-tools)' *Fold properties on open*.
 
 **Configuration** — export and import presets and preferences. Under **Saved
 presets**, each preset you saved on a field in the editor, with a button to forget it.
@@ -874,10 +852,11 @@ note updates rewrites block names and the block list; and installing the samples
 adds new notes. Each write goes through Obsidian's own locked read-modify-write, so
 an edit made meanwhile is not overwritten.
 
-It creates files in one folder, `Anvil-Layouts/` unless you change it: imported fonts
-in `Fonts/`, pictures that arrive with an import in `Images/`, and exports you save to
-the vault in `Exports/`. Installing the samples also writes them into the folder you
-choose for them.
+It creates files in the Anvil folder, `Anvil/` unless you change it: pictures that
+arrive with an import in `Images/`, and exports you save to the vault in `Layouts/`.
+Installing the samples writes them into the folder you choose, `Samples/` unless you
+pick another. Handing fonts over to Anvil-Tools sends their old files to the trash,
+as any deleted file goes, once Anvil-Tools has its own copies.
 
 An imported layout is **data, not code** — it cannot run anything. It does carry
 markdown that gets rendered and styling applied to its own blocks, so treat a layout
@@ -899,9 +878,8 @@ npm run lint    # Obsidian's own lint rules and CSS check, as its plugin review 
 npm run samples # zip examples/ into anvil-layouts-examples.zip
 ```
 
-The tests in `test/` cover what runs without Obsidian: reading fonts (with tiny
-TrueType, WOFF and WOFF2 files built in memory, so no font files are shipped),
-font matching, export and import, saved styles, copying styles, background CSS and
+The tests in `test/` cover what runs without Obsidian: font names and matching,
+settings from earlier versions, export and import, saved styles, copying styles, background CSS and
 the starter layouts, and the sample layouts as they ship. `test/support/obsidian.ts`
 stands in for the `obsidian` module.
 
@@ -943,6 +921,4 @@ form-based layout editor — but is TTRPG-specific.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). The released `main.js` includes a WOFF2 decoder under
-its own MIT and Apache 2.0 licences; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
-The sample layouts' credits are in [examples/README.md](examples/README.md).
+MIT — see [LICENSE](LICENSE). The sample layouts' credits are in [examples/README.md](examples/README.md).

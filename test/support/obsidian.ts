@@ -20,3 +20,4 @@ export const Platform = { isMobile: false, isDesktopApp: true };
 export const parseYaml = (text: string): unknown => parse(text);
 export const stringifyYaml = (value: unknown): string => stringify(value);
 export const normalizePath = (path: string): string => path;
+export class SuggestModal {}

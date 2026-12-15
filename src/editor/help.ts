@@ -860,15 +860,13 @@ export const HELP = {
 		css: "font-family",
 		summary:
 			"Any CSS font stack. The bookmark beside the field name offers Obsidian's own " +
-			"font variables, which respect whatever fonts the reader has chosen, and every " +
-			"font imported into this vault.",
+			"font variables, which respect whatever fonts the reader has chosen, every font " +
+			"Anvil-Tools has installed, and Choose any font… for the rest.",
 		details: [
-			"Import a font under Settings → Anvil-Layouts → Custom fonts. It is saved in the vault, " +
-				"so it works on every device the vault syncs to, and a layout using it " +
-				"carries the font file when exported.",
-			"A font named but not imported is a gamble on the reader having it installed — " +
-				"always end a custom stack with a generic family so there is something to " +
-				"fall back to.",
+			"Fonts are imported with Anvil-Tools' Fonts tool. They are saved in the vault, " +
+				"so they work on every device the vault syncs to.",
+			"A font that isn't installed where the note is read shows in the layout's " +
+				"fallback font, chosen at the top of the editor, until it is.",
 		],
 		examples: [
 			{ code: "var(--font-text)", note: "The reading font" },

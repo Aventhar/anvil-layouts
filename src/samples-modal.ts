@@ -1,5 +1,5 @@
 import { AbstractInputSuggest, App, Modal, Notice, Setting, TFolder } from "obsidian";
-import { SAMPLES_ROOT, cleanFolder } from "./samples";
+import { cleanFolder } from "./samples";
 
 export interface SampleReport {
 	/** Notes and pictures written. */
@@ -15,6 +15,8 @@ export interface SampleReport {
 
 export interface SampleInstaller {
 	installSamples(folder: string): Promise<SampleReport>;
+	/** Where samples are offered to go: Samples in the Anvil folder. */
+	samplesFolder(): string;
 	manifest: { version: string };
 }
 
@@ -48,7 +50,7 @@ class FolderSuggest extends AbstractInputSuggest<TFolder> {
 }
 
 export class SamplesModal extends Modal {
-	private folder = SAMPLES_ROOT;
+	private folder: string;
 	private busy = false;
 
 	constructor(
@@ -57,6 +59,7 @@ export class SamplesModal extends Modal {
 		private onDone: () => void
 	) {
 		super(app);
+		this.folder = plugin.samplesFolder();
 	}
 
 	onOpen(): void {

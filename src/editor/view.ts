@@ -25,7 +25,8 @@ import {
 } from "../note-sync";
 import { blockListPlan, syncBlockList } from "../reorder";
 import { addPreset, removePreset } from "../presets";
-import { fontFamilyValue } from "../fonts";
+import { fontFamilyValue } from "../font-names";
+import { FontPickerModal, fontLabel, loadedFamilies } from "../kit";
 import { Block, BlockType, InstanceSpec, LayoutTemplate } from "../types";
 import { ChooseLayoutModal, PickLayoutModal } from "./choose-layout";
 import { renderInspector } from "./inspector";
@@ -605,6 +606,40 @@ export class LayoutEditor extends Component {
 				})
 			);
 
+		const fallback = new Setting(el)
+			.setName("Fallback font")
+			.setDesc(
+				(this.draft.fallbackFont ? `${fontLabel(this.draft.fallbackFont)}. ` : "The note's text font. ") +
+					"Shown for any font this layout names that isn't installed where it's viewed."
+			)
+			.addButton((btn) =>
+				btn.setButtonText("Choose…").onClick(() =>
+					this.chooseFont((value) => {
+						if (!this.draft) return;
+						this.draft.fallbackFont = value;
+						this.recordChange(true);
+						this.markDirty();
+						this.renderHeader();
+						void this.renderPreview();
+					})
+				)
+			);
+		if (this.draft.fallbackFont) {
+			fallback.addExtraButton((btn) =>
+				btn
+					.setIcon("rotate-ccw")
+					.setTooltip("Use the note's text font")
+					.onClick(() => {
+						if (!this.draft) return;
+						delete this.draft.fallbackFont;
+						this.recordChange(true);
+						this.markDirty();
+						this.renderHeader();
+						void this.renderPreview();
+					})
+			);
+		}
+
 		const savedHere = this.plugin.get(this.draft.id) !== undefined;
 		const layoutId = this.draft.id;
 		new Setting(el)
@@ -1063,6 +1098,22 @@ export class LayoutEditor extends Component {
 			?.scrollIntoView({ block: "nearest" });
 	}
 
+	/** The shared font picker, offering Anvil-Tools' fonts first. Gives back a family or var(). */
+	private chooseFont(apply: (value: string) => void): void {
+		new FontPickerModal(
+			this.app,
+			() => this.plugin.installedFonts().map((f) => f.family),
+			apply
+		).open();
+	}
+
+	/** Lower-cased names of the fonts this device is known to have. */
+	private knownFamilies(): Set<string> {
+		const names = new Set(loadedFamilies(this.contentEl.doc).map((f) => f.toLowerCase()));
+		for (const f of this.plugin.installedFonts()) names.add(f.family.toLowerCase());
+		return names;
+	}
+
 	private structuralChange(): void {
 		this.recordChange(true);
 		this.markDirty();
@@ -1329,7 +1380,9 @@ export class LayoutEditor extends Component {
 				this.structuralChange();
 			},
 			advanced: this.plugin.data.showAdvancedFields,
-			fonts: () => this.plugin.data.fonts,
+			fonts: () =>
+				this.plugin.installedFonts().flatMap((f) => f.faces.map((face) => ({ family: f.family, ...face }))),
+			knownFamilies: () => this.knownFamilies(),
 			savedStyles: {
 				all: () => this.plugin.data.savedStyles,
 				get: (id) => this.plugin.savedStyle(id),
@@ -1365,11 +1418,13 @@ export class LayoutEditor extends Component {
 				},
 				extras: (field) => {
 					if (field !== "fontFamily") return [];
-					const families = Array.from(new Set(this.plugin.data.fonts.map((f) => f.family)));
-					return families
+					return this.plugin
+						.installedFonts()
+						.map((f) => f.family)
 						.sort((a, b) => a.localeCompare(b))
 						.map((family) => [fontFamilyValue(family), family]);
 				},
+				chooseFont: (apply) => this.chooseFont((value) => apply(fontFamilyValue(value))),
 			},
 		};
 		renderInspector(body, block, ctx);

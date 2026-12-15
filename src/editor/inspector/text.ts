@@ -1,4 +1,4 @@
-import { WEIGHT_NAMES, importedFamilyIn, matchFace } from "../../fonts";
+import { WEIGHT_NAMES, importedFamilyIn, matchFace, unknownFamiliesIn } from "../../font-names";
 import { Block, BlockStyle } from "../../types";
 import { InspectorContext } from "./context";
 import { choiceField, colorField, countField, sectionHeading, shows, styleTextField } from "./fields";
@@ -203,6 +203,18 @@ export function renderTextFields(
 	// Always shown, not only under All settings: a font imported into the vault is
 	// chosen here, and someone who has just imported one should not have to hunt.
 	styleTextField(el, ctx, style, "Font", "fontFamily", "var(--font-text)", undefined, false);
+	// A family this device doesn't seem to have is drawn in the layout's fallback: said
+	// here, so a layout that looks different from where it was made says why.
+	const missing = ctx.knownFamilies ? unknownFamiliesIn(style.fontFamily, ctx.knownFamilies()) : [];
+	if (missing.length > 0) {
+		el.createDiv({
+			cls: "al-field-note al-warning",
+			text:
+				`Not installed here: ${missing.join(", ")}. Shown in the layout's fallback font until ` +
+				"it is: install it with Anvil-Tools' Fonts tool. (A font on this computer that " +
+				"Obsidian hasn't loaded yet is listed too.)",
+		});
+	}
 
 	// Empty inherits the note's own size rather than defaulting to a number.
 	styleTextField(el, ctx, style, "Font Size", "fontSize", "inherit");

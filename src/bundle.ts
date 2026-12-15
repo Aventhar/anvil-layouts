@@ -6,10 +6,13 @@
  */
 
 import { Block, BlockStyle, LayoutTemplate, MAX_TEMPLATE_DEPTH } from "./types";
-import { Embedding, FontEntry, FontStyle, familiesIn } from "./fonts";
+import { Embedding, FontStyle, familiesIn } from "./font-names";
 import { SavedStyle } from "./saved-styles";
 
-/** A font file carried inside an export, so the layouts using it arrive styled. */
+/**
+ * A font file carried inside an export made before 2.0. Exports no longer carry
+ * fonts, which belong to Anvil-Tools; an import hands any it finds over to it.
+ */
 export interface BundledFont {
 	family: string;
 	weight: string;
@@ -43,7 +46,7 @@ export interface TemplateBundle {
 	/** The layout the bundle was built for. Empty when it is an export-everything. */
 	primary: string;
 	templates: Record<string, LayoutTemplate>;
-	/** Since format 2. */
+	/** Since format 2, until Anvil-Layouts 2.0, which no longer writes them. */
 	fonts?: BundledFont[];
 	/** Since format 3: the saved styles these layouts' blocks use. */
 	styles?: SavedStyle[];
@@ -52,8 +55,8 @@ export interface TemplateBundle {
 }
 
 /**
- * 1: layouts only. 2: layouts and the fonts they use. 3: and the saved styles.
- * 4: and the pictures.
+ * 1: layouts only. 2: layouts and the fonts they use (no longer written). 3: and the
+ * saved styles. 4: and the pictures.
  *
  * Each bundle is written with the lowest number that holds what it carries, so a
  * vault on an older version of the plugin can still import whatever it could read —
@@ -138,6 +141,10 @@ export function parseBundle(json: string): TemplateBundle {
 	) {
 		throw new Error("The layouts in this export are not in a form this version can read.");
 	}
+	// A fallback font is written into CSS: anything but text is dropped.
+	for (const template of Object.values(parsed.templates)) {
+		if (template.fallbackFont !== undefined && typeof template.fallbackFont !== "string") delete template.fallbackFont;
+	}
 	if (
 		parsed.fonts !== undefined &&
 		(!Array.isArray(parsed.fonts) ||
@@ -175,37 +182,26 @@ export function parseBundle(json: string): TemplateBundle {
 }
 
 /**
- * The imported fonts these layouts name, every weight and style of each family.
- *
- * By family rather than by the exact face a block asks for: bold or italic markdown
- * inside a block reaches for the family's other faces, and without them the browser
- * fakes them.
+ * The font families these layouts name, lower-cased: in their blocks, their own
+ * styles, their fallback font, and the saved styles they use. An export lists them,
+ * since the fonts themselves don't travel with it.
  */
-export function fontsUsedBy(
-	templates: LayoutTemplate[],
-	fonts: FontEntry[],
-	styles: SavedStyle[] = []
-): FontEntry[] {
+export function familiesNamedBy(templates: LayoutTemplate[], styles: SavedStyle[] = []): Set<string> {
 	const named = new Set<string>();
+	const add = (css: string | undefined): void => {
+		if (css) for (const name of familiesIn(css)) named.add(name);
+	};
 	const walk = (block: Block): void => {
-		if (block.style?.fontFamily) {
-			for (const name of familiesIn(block.style.fontFamily)) named.add(name);
-		}
+		add(block.style?.fontFamily);
 		for (const child of block.children ?? []) walk(child);
 	};
-	// A font named only by a saved style still has to travel with the layouts using it.
-	for (const style of styles) {
-		if (style.style.fontFamily) {
-			for (const name of familiesIn(style.style.fontFamily)) named.add(name);
-		}
-	}
+	for (const style of styles) add(style.style.fontFamily);
 	for (const template of templates) {
 		walk(template.root);
-		for (const value of Object.values(template.styles ?? {})) {
-			for (const name of familiesIn(value)) named.add(name);
-		}
+		add(template.fallbackFont);
+		for (const value of Object.values(template.styles ?? {})) add(value);
 	}
-	return fonts.filter((font) => named.has(font.family.toLowerCase()));
+	return named;
 }
 
 /** Web addresses and inline pictures travel as they are; only vault files need carrying. */

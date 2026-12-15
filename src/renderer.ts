@@ -1,4 +1,5 @@
 import { SavedStyle, resolveStyle } from "./saved-styles";
+import { fontFamilyValue, withFallback } from "./font-names";
 import { matchRule, styleWithRule } from "./by-value";
 import { readPath } from "./property-path";
 import { withoutLayoutBlocks } from "./fences";
@@ -411,6 +412,8 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 				return;
 			}
 
+			// A fallback since taken off the layout must not linger from the last draw.
+			root.style.removeProperty("--al-fallback-font");
 			this.applyTemplateStyles(root, template);
 			await this.renderBlock(template.root, root, pass, 0, new Set([template.id]));
 			this.applyPageAlign(root, template.root.style?.pageAlign);
@@ -441,6 +444,9 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 
 	/** Layout styles travel with the template, injected as scoped custom properties. */
 	private applyTemplateStyles(el: HTMLElement, template: LayoutTemplate): void {
+		// The font for any this layout names that the device lacks. A nested layout with
+		// none of its own keeps the one around it.
+		if (template.fallbackFont) el.style.setProperty("--al-fallback-font", fontFamilyValue(template.fallbackFont));
 		if (!template.styles) return;
 		for (const [key, value] of Object.entries(template.styles)) {
 			el.style.setProperty(key.startsWith("--") ? key : `--${key}`, value);
@@ -1040,7 +1046,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (style.border) s.border = style.border;
 		if (style.borderRadius) s.borderRadius = style.borderRadius;
 		if (style.fontSize) s.fontSize = style.fontSize;
-		if (style.fontFamily) s.fontFamily = style.fontFamily;
+		if (style.fontFamily) s.fontFamily = withFallback(style.fontFamily);
 		// Marked as well as set: Obsidian gives every heading its own weight and style,
 		// which beats anything inherited — so headings inside need telling to follow
 		// the block. See .al-set-weight in styles.css.

@@ -31,8 +31,5 @@
 	},
 	"allowScripts": {
 		"esbuild@0.28.2": true
-	},
-	"dependencies": {
-		"brotli": "^2.2.0"
 	}
 }

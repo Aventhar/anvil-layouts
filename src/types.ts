@@ -327,6 +327,12 @@ export interface LayoutTemplate {
 	dependencies?: string[];
 	/** Styles travel WITH the layout. Never put layout styling in styles.css. */
 	styles?: Record<string, string>;
+	/**
+	 * The font shown for any font this layout names that isn't installed on the
+	 * device: a family, or one of Obsidian's font settings as var(--font-text). Unset,
+	 * it's the note's text font.
+	 */
+	fallbackFont?: string;
 	root: Block;
 }
 

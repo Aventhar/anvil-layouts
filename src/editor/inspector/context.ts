@@ -1,6 +1,6 @@
 import { BlockStyle } from "../../types";
 import { SavedStyle } from "../../saved-styles";
-import { FontEntry } from "../../fonts";
+import { FaceLike } from "../../font-names";
 import { PaletteColor } from "../../palette";
 import { App, TFile } from "obsidian";
 import { CustomPreset } from "../../presets";
@@ -52,9 +52,15 @@ export interface InspectorContext {
 		save: (preset: CustomPreset) => void;
 		remove: (field: string, label: string) => void;
 		extras?: (field: string) => Array<[string, string]>;
+		chooseFont?: (apply: (value: string) => void) => void;
 	};
-	/** Fonts imported into the vault, for saying which weights a family really has. */
-	fonts?: () => FontEntry[];
+	/** Anvil-Tools' fonts, face by face, for saying which weights a family really has. */
+	fonts?: () => FaceLike[];
+	/**
+	 * Lower-cased names of the fonts this device is known to have: Anvil-Tools' and
+	 * those loaded in Obsidian. A family not among them is marked as maybe missing.
+	 */
+	knownFamilies?: () => Set<string>;
 	/** The vault's saved styles, and the means to change them. */
 	savedStyles?: {
 		all: () => SavedStyle[];

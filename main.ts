@@ -4,7 +4,6 @@ import {
 	Editor,
 	Events,
 	MarkdownPostProcessorContext,
-	MarkdownView,
 	Modal,
 	Notice,
 	Platform,
@@ -33,29 +32,19 @@ import { HELP, HelpKey } from "./src/editor/help";
 import { planSamples, readZip, samplesUrl } from "./src/samples";
 import { SampleReport, SamplesModal } from "./src/samples-modal";
 import {
-	BUNDLE_FORMAT_WITH_FONTS,
 	BUNDLE_FORMAT_WITH_IMAGES,
 	BUNDLE_FORMAT_WITH_STYLES,
 	BundledFont,
 	BundledImage,
 	buildBundle,
-	fontsUsedBy,
+	familiesNamedBy,
 	imageRefsIn,
 	parseBundle,
 	planImport,
 	remapImageRefs,
 } from "./src/bundle";
-import {
-	FontEntry,
-	FontInfo,
-	FontLibrary,
-	cleanFamily,
-	describeFace,
-	fromBase64,
-	renameFamilyIn,
-	sameBytes,
-	toBase64,
-} from "./src/fonts";
+import { FontEntry, renameFamilyIn } from "./src/font-names";
+import { fromBase64, sameBytes, toBase64 } from "./src/bytes";
 import { CopiedStyle } from "./src/editor/style-copy";
 import {
 	SavedStyle,
@@ -72,7 +61,7 @@ import { fillableBlocks } from "./src/fill-in";
 import { attachInlineEditing } from "./src/inline-edit";
 import { PickLayoutModal } from "./src/editor/choose-layout";
 import { isImageFile } from "./src/editor/image-picker";
-import { FontEditModal, chooseFiles, importFontFiles } from "./src/font-import";
+import { chooseFiles } from "./src/choose-files";
 import { blockListPlan } from "./src/reorder";
 import {
 	PaletteColor,
@@ -83,7 +72,7 @@ import {
 	paletteDeclarations,
 	refreshFallbacks,
 } from "./src/palette";
-import { FENCE_HINT, layoutIdsIn, relinkLayouts } from "./src/fences";
+import { layoutIdsIn, relinkLayouts } from "./src/fences";
 import { FoldOutcome, NEEDS_TEXT_FALLBACK, foldSections } from "./src/fold";
 import {
 	CustomPreset,
@@ -103,7 +92,17 @@ import {
 } from "./src/renderer";
 import { Block, BlockStyle, InstanceSpec, LayoutTemplate } from "./src/types";
 import { createLayoutsApi } from "./src/api";
-import { AnvilToolsApi, TOOLS_API_VERSION, TOOLS_PLUGIN_ID, getApi, publishApi } from "./src/kit";
+import {
+	AnvilToolsApi,
+	FontFamilySummary,
+	FontToInstall,
+	TOOLS_API_VERSION,
+	TOOLS_MODULES,
+	TOOLS_PLUGIN_ID,
+	onApi,
+	publishApi,
+} from "./src/kit";
+import { DEFAULT_ANVIL_FOLDER, anvilFolder, migrateData as migrateSaved } from "./src/settings-data";
 
 // Deliberately not shortened to "lf": a two-letter language is far more likely to
 // collide with another plugin's code block, and the loser of that race renders nothing.
@@ -131,10 +130,18 @@ interface AnvilLayoutsData {
 	savedStyles: SavedStyle[];
 	/** Named values the user saved on individual fields. */
 	presets: CustomPreset[];
-	/** Fonts imported into the vault. The files live under `folder`/Fonts. */
+	/**
+	 * Fonts imported by Anvil-Layouts 1.x. Fonts belong to Anvil-Tools now: these are
+	 * kept only until they're handed over to it, then emptied.
+	 */
 	fonts: FontEntry[];
-	/** Vault folder for what the plugin writes: imported fonts, and saved exports. */
+	/**
+	 * The Anvil folder, shared by every Anvil plugin. Anvil-Layouts writes into its
+	 * Layouts (saved exports), Images (pictures from imports) and Samples folders.
+	 */
 	folder: string;
+	/** The one-time notice about fonts moving to Anvil-Tools has been shown. */
+	fontsNoticeShown: boolean;
 	/** Layout id -> path of the note its editor preview takes data from ("Preview with…"). */
 	previewNotes: Record<string, string>;
 	/**
@@ -147,8 +154,6 @@ interface AnvilLayoutsData {
 	starterIds: string[];
 	/** Named colours any colour field can use. See src/palette.ts. */
 	palette: PaletteColor[];
-	/** Fold the properties block when a note with a layout opens. */
-	foldLayoutProperties: boolean;
 	/** Which shape this file is in. See migrateData. */
 	dataVersion: number;
 }
@@ -157,22 +162,15 @@ interface AnvilLayoutsData {
  * The shape of the settings file. Raise it, and add a step to migrateData, whenever a
  * saved setting changes meaning or moves. Adding a setting with a default needs neither.
  */
-const DATA_VERSION = 1;
+const DATA_VERSION = 2;
 
 type SavedData = Partial<AnvilLayoutsData>;
 
-/**
- * Brings settings saved by an earlier version up to date. Each step runs for a file
- * older than it, as `if (from < 2) { … }`; the new number is written with the next
- * save. Version 1 is the first, so there are no steps yet.
- *
- * A file from a newer version keeps its number, so going back to an older version and
- * forward again does not run steps twice. Settings the older version does not know are
- * kept, since the saved object is what gets written back.
- */
+
+
+/** Brings settings saved by an earlier version up to date. See src/settings-data.ts. */
 function migrateData(data: AnvilLayoutsData, saved: SavedData | null): void {
-	const from = saved?.dataVersion ?? DATA_VERSION;
-	data.dataVersion = Math.max(from, DATA_VERSION);
+	migrateSaved(data as unknown as Record<string, unknown>, saved, DATA_VERSION);
 }
 
 /*
@@ -191,12 +189,12 @@ function defaultData(): AnvilLayoutsData {
 		savedStyles: [],
 		presets: [],
 		fonts: [],
-		folder: "Anvil-Layouts",
+		folder: DEFAULT_ANVIL_FOLDER,
+		fontsNoticeShown: false,
 		previewNotes: {},
 		rescuedDraft: null,
 		starterIds: [],
 		palette: [],
-		foldLayoutProperties: false,
 		dataVersion: DATA_VERSION,
 	};
 }
@@ -216,8 +214,8 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	/** How the next editor tab to open should start. Read once, by that tab. */
 	private nextEditorStart: EditorStart = "note";
 
-	/** Imported fonts, registered with every open window. */
-	readonly fonts = new FontLibrary(this.app, () => this.data.fonts);
+	/** Anvil-Tools' API while it's running, for the fonts it installs. */
+	tools: AnvilToolsApi | null = null;
 
 	/**
 	 * A block's style, copied in one editor to paste in another — or in the same one
@@ -238,11 +236,6 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 					"Update it to be sure everything they hold is understood."
 			);
 		}
-
-		// Both: opening a note in a new tab while the same note is already active elsewhere
-		// changes the tab but not the active file, so file-open alone would miss it.
-		this.registerEvent(this.app.workspace.on("file-open", () => void this.foldPropertiesOnOpen()));
-		this.registerEvent(this.app.workspace.on("active-leaf-change", () => void this.foldPropertiesOnOpen()));
 
 		const drawBlock = (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
 			let spec: InstanceSpec | null = null;
@@ -364,7 +357,8 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 
 		this.addSettingTab(this.settingTab);
 
-		this.setUpFonts();
+		this.setUpFiles();
+		this.setUpTools();
 		this.setUpPalette();
 
 		// Last, so another Anvil plugin told of it finds everything ready.
@@ -396,14 +390,10 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		}
 
 		this.repaint();
-		await this.fonts.reload();
 		if (this.settingTab.containerEl.isShown()) this.settingTab.update();
 	}
 
 	onunload(): void {
-		for (const timer of this.foldTimers) window.clearTimeout(timer);
-		this.foldTimers.clear();
-		this.fonts.clear();
 		for (const doc of this.paletteDocs) this.applyPalette(doc, []);
 	}
 
@@ -507,28 +497,12 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		};
 	}
 
-	/**
-	 * Registers imported fonts with every window, and keeps them in step with their
-	 * files: a font renamed or moved in the vault follows, and one deleted or synced in
-	 * later is noticed.
-	 */
-	private setUpFonts(): void {
+	/** The editor's chosen preview notes follow their notes, folders included. */
+	private setUpFiles(): void {
 		const { workspace, vault } = this.app;
-
-		this.registerEvent(workspace.on("window-open", (_, win) => this.fonts.attach(win.document)));
-		this.registerEvent(workspace.on("window-close", (_, win) => this.fonts.detach(win.document)));
-
 		// Vault events fire for every file while the vault first loads, so they are only
 		// listened to once that is over.
-		workspace.onLayoutReady(async () => {
-			this.fonts.attach(activeDocument);
-			workspace.iterateAllLeaves((leaf) => this.fonts.attach(leaf.view.containerEl.doc));
-			await this.fonts.reload();
-
-			const isFont = (path: string): boolean =>
-				this.data.fonts.some((font) => font.path === path);
-
-			// The editor's chosen preview notes follow their notes, folders included.
+		workspace.onLayoutReady(() => {
 			this.registerEvent(
 				vault.on("rename", (file, oldPath) => {
 					let changed = false;
@@ -553,108 +527,140 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 					if (Object.keys(this.data.previewNotes).length !== before) void this.save();
 				})
 			);
-
-			// Paths are updated the moment each rename arrives, but the files are reread
-			// once, after the burst: moving a folder renames every file in it in turn.
-			this.registerEvent(
-				vault.on("rename", (file, oldPath) => {
-					if (!isFont(oldPath)) return;
-					for (const font of this.data.fonts) {
-						if (font.path === oldPath) font.path = file.path;
-					}
-					void this.save();
-					this.fonts.scheduleReload();
-				})
-			);
-			for (const event of ["create", "modify", "delete"] as const) {
-				this.registerEvent(
-					vault.on(event as "create", (file) => {
-						if (isFont(file.path)) this.fonts.scheduleReload();
-					})
-				);
-			}
 		});
-	}
-
-	/** Where imported fonts are written. */
-	fontFolder(): string {
-		return normalizePath(`${this.data.folder}/Fonts`);
 	}
 
 	/** Where pictures arriving with an import are written. */
 	imageFolder(): string {
-		return normalizePath(`${this.data.folder}/Images`);
+		return normalizePath(`${anvilFolder(this.data.folder)}/Images`);
 	}
 
 	/** Where exports saved to the vault are written. */
 	exportFolder(): string {
-		return normalizePath(`${this.data.folder}/Exports`);
+		return normalizePath(`${anvilFolder(this.data.folder)}/Layouts`);
+	}
+
+	/** Where sample layouts are offered to go. */
+	samplesFolder(): string {
+		return normalizePath(`${anvilFolder(this.data.folder)}/Samples`);
 	}
 
 	/**
-	 * Saves a font file into the vault and adds it to the library.
-	 *
-	 * A face the library already has — same family, weight and style — is replaced in
-	 * the library, but its old file is left where it is: deleting a file the user may
-	 * still want is not this function's call to make.
+	 * Fonts belong to Anvil-Tools. While it runs, its fonts are offered in the editor,
+	 * a family renamed there is renamed in every layout, and fonts this plugin kept
+	 * before 2.0 are dropped from its list once Anvil-Tools has them all.
 	 */
-	async addFont(
-		fileName: string,
-		bytes: ArrayBuffer,
-		info: FontInfo
-	): Promise<{ entry: FontEntry; replaced: boolean }> {
-		const path = await this.writeUnique(this.fontFolder(), fileName, bytes);
-		const entry: FontEntry = { ...info, path };
-
-		const index = this.data.fonts.findIndex(
-			(f) =>
-				f.family.toLowerCase() === info.family.toLowerCase() &&
-				f.weight === info.weight &&
-				f.style === info.style
-		);
-		if (index === -1) this.data.fonts.push(entry);
-		else this.data.fonts[index] = entry;
-
-		await this.save();
-		return { entry, replaced: index !== -1 };
+	private setUpTools(): void {
+		onApi<AnvilToolsApi>(this, TOOLS_PLUGIN_ID, TOOLS_API_VERSION, (api) => {
+			this.tools = api;
+			if (this.settingTab.containerEl.isShown()) this.settingTab.update();
+			if (!api) return;
+			api.onFontsChanged((renamed) => {
+				void this.followRenamedFonts(renamed).then(() => this.forgetHandedOverFonts());
+				if (this.settingTab.containerEl.isShown()) this.settingTab.update();
+			}, this);
+			void this.forgetHandedOverFonts();
+		});
+		this.app.workspace.onLayoutReady(() => {
+			// Said once: layouts are drawn in a fallback font until their fonts are installed.
+			if (this.data.fonts.length === 0 || this.data.fontsNoticeShown) return;
+			const fontsOn = this.tools?.isOn(TOOLS_MODULES.fonts) === true;
+			new Notice(
+				"Anvil-Layouts 2.0: fonts now belong to Anvil-Tools. " +
+					(fontsOn
+						? "Hand your imported fonts over to it in Settings → Anvil-Layouts → Files and fonts."
+						: "Install Anvil-Tools and turn on its Fonts tool, then hand your imported fonts " +
+							"over in Settings → Anvil-Layouts → Files and fonts. Until then, layouts show them in " +
+							"their fallback font."),
+				20000
+			);
+			this.data.fontsNoticeShown = true;
+			void this.save();
+		});
 	}
 
-	/**
-	 * Saves corrected names, weights and styles for fonts already imported.
-	 *
-	 * A family that disappears because every face of it was renamed is renamed in the
-	 * layouts too, so they keep finding it. Its faces may have gone to different
-	 * families — Bold into the main family as weight 700, say — so it follows the
-	 * first; the block keeps the name, and any weight it needs is set separately.
-	 */
-	async updateFonts(updates: Array<{ path: string; info: FontInfo }>): Promise<string[]> {
-		const before = new Set(this.data.fonts.map((f) => f.family));
-		const movedTo = new Map<string, string>();
+	/** Anvil-Tools' installed font families, or none without it. */
+	installedFonts(): FontFamilySummary[] {
+		return this.tools?.fonts() ?? [];
+	}
 
-		for (const { path, info } of updates) {
-			const font = this.data.fonts.find((f) => f.path === path);
-			if (!font) continue;
-			if (font.family !== info.family && !movedTo.has(font.family)) {
-				movedTo.set(font.family, info.family);
-			}
-			Object.assign(font, info);
-		}
-
-		const after = new Set(this.data.fonts.map((f) => f.family));
-		const renamed: string[] = [];
-		for (const [from, to] of movedTo) {
-			if (!before.has(from) || after.has(from)) continue;
+	/** Families renamed in Anvil-Tools, renamed in every layout and saved style naming them. */
+	private async followRenamedFonts(renamed: Record<string, string>): Promise<void> {
+		let changed = false;
+		for (const [from, to] of Object.entries(renamed)) {
 			for (const template of this.data.templates) {
-				if (this.renameFamilyInLayout(template, from, to)) {
-					this.notifyTemplateChanged(template.id);
-					if (!renamed.includes(template.name)) renamed.push(template.name);
+				if (this.renameFamilyInLayout(template, from, to)) changed = true;
+			}
+			for (const style of this.data.savedStyles) {
+				const value = style.style.fontFamily;
+				if (!value) continue;
+				const next = renameFamilyIn(value, from, to);
+				if (next !== value) {
+					style.style.fontFamily = next;
+					changed = true;
 				}
 			}
 		}
-
+		if (!changed) return;
 		await this.save();
-		await this.fonts.reload();
-		return renamed;
+		for (const template of this.data.templates) this.notifyTemplateChanged(template.id);
+	}
+
+	/** Fonts kept before 2.0 that Anvil-Tools now has, by family, weight and style. */
+	private handedOver(): FontEntry[] {
+		const installed = new Set(
+			this.installedFonts().flatMap((f) =>
+				f.faces.map((face) => `${f.family.toLowerCase()}|${face.weight}|${face.style}`)
+			)
+		);
+		return this.data.fonts.filter((f) => installed.has(`${f.family.toLowerCase()}|${f.weight}|${f.style}`));
+	}
+
+	private async forgetHandedOverFonts(): Promise<void> {
+		const done = new Set(this.handedOver());
+		if (done.size === 0) return;
+		this.data.fonts = this.data.fonts.filter((f) => !done.has(f));
+		await this.save();
+	}
+
+	/**
+	 * Hands the fonts this plugin kept before 2.0 to Anvil-Tools' Fonts tool. Once
+	 * installed there, their files here go the way of any deleted file: Anvil-Tools
+	 * keeps its own copies. A face it has from a different file stays listed here.
+	 * Null when Anvil-Tools can't take them: missing, too old, or its Fonts tool off.
+	 */
+	async handOverFonts(): Promise<{ added: string[]; kept: string[]; missing: string[] } | null> {
+		const tools = this.tools;
+		if (!tools?.installFonts) return null;
+		const fonts: FontToInstall[] = [];
+		const files = new Map<FontToInstall, TFile>();
+		const missing: string[] = [];
+		for (const font of this.data.fonts) {
+			const file = this.app.vault.getFileByPath(font.path);
+			if (!file) {
+				missing.push(font.path);
+				continue;
+			}
+			const item: FontToInstall = {
+				family: font.family,
+				weight: font.weight,
+				style: font.style,
+				embedding: font.embedding,
+				fileName: file.name,
+				data: await this.app.vault.readBinary(file),
+			};
+			fonts.push(item);
+			files.set(item, file);
+		}
+		const result = await tools.installFonts(fonts);
+		if (!result) return null;
+		const kept = new Set(result.kept.map((f) => f.toLowerCase()));
+		for (const [item, file] of files) {
+			if (!kept.has(item.family.toLowerCase())) await this.trash(file);
+		}
+		this.data.fonts = this.data.fonts.filter((f) => kept.has(f.family.toLowerCase()) || missing.includes(f.path));
+		await this.save();
+		return { added: result.added, kept: result.kept, missing };
 	}
 
 	private renameFamilyInLayout(template: LayoutTemplate, from: string, to: string): boolean {
@@ -672,19 +678,6 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		};
 		walk(template.root);
 		return changed;
-	}
-
-	/** Takes a family out of the library, and moves its files to the trash. */
-	async removeFontFamily(family: string): Promise<void> {
-		const going = this.data.fonts.filter((f) => f.family === family);
-		this.data.fonts = this.data.fonts.filter((f) => f.family !== family);
-		await this.save();
-
-		for (const font of going) {
-			const file = this.app.vault.getAbstractFileByPath(font.path);
-			if (file instanceof TFile) await this.trash(file);
-		}
-		await this.fonts.reload();
 	}
 
 	/**
@@ -926,54 +919,6 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		});
 	}
 
-	/**
-	 * The note each tab last folded properties for. A note is folded when it opens in a
-	 * tab, not every time the tab comes back into view: one unfolded on purpose stays
-	 * open until it is opened again.
-	 */
-	private foldedOpen = new WeakMap<WorkspaceLeaf, string>();
-
-	/** "Fold properties in notes with a layout": folds them as such a note opens. */
-	private async foldPropertiesOnOpen(): Promise<void> {
-		if (!this.data.foldLayoutProperties) return;
-		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-		const file = view?.file;
-		if (!view || !file || file.extension !== "md") return;
-		if (this.foldedOpen.get(view.leaf) === file.path) return;
-		this.foldedOpen.set(view.leaf, file.path);
-		if (!FENCE_HINT.test(await this.app.vault.cachedRead(file))) return;
-
-		// The properties are drawn a moment after the note opens. Cleared on unload, so a
-		// disabled plugin does nothing more.
-		const timer = window.setTimeout(() => {
-			this.foldTimers.delete(timer);
-			void this.foldDrawnProperties(view, file);
-		}, 150);
-		this.foldTimers.add(timer);
-	}
-
-	private async foldDrawnProperties(view: MarkdownView, file: TFile): Promise<void> {
-		if (view.file !== file) return;
-		// One owner per job: when Anvil-Tools folds this note's properties, it is left
-		// to that, so the user never sees it done twice; and when Anvil-Tools keeps them
-		// open (the note's own fold-properties: false, say), they stay open here too.
-		// Asked now, once the view the note opened in is settled.
-		const tools = getApi<AnvilToolsApi>(this.app, TOOLS_PLUGIN_ID, TOOLS_API_VERSION);
-		if (tools && (await tools.propertiesOnOpen(file.path))) return;
-		if (view.file !== file) return;
-		const reading = view.getMode() === "preview";
-		const shown = view.containerEl.querySelector<HTMLElement>(
-			reading ? ".markdown-reading-view .metadata-container" : ".markdown-source-view .metadata-container"
-		);
-		// Only ever folds: properties already folded, or not shown at all, are left be.
-		if (!shown || shown.hasClass("is-collapsed")) return;
-		// The header's own click, as a person folds them: the same in either view.
-		shown.querySelector<HTMLElement>(".metadata-properties-heading")?.click();
-	}
-
-	/** Folds waiting for a note's properties to be drawn. */
-	private foldTimers = new Set<number>();
-
 	/** Clicking a block's own text in Live Preview edits it in place. */
 	private addInlineEditing(
 		drawn: HTMLElement,
@@ -1177,31 +1122,13 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	}
 
 	/**
-	 * The chosen layouts as one file. Nested dependencies come along once, and so does
-	 * every imported font they name — or the layouts arrive in the other vault in
-	 * whatever font it falls back to.
+	 * The chosen layouts as one file. Nested dependencies come along once, and so do
+	 * the saved styles and pictures they use. Fonts don't: they belong to Anvil-Tools,
+	 * which exports them as font packages. A layout names its fonts, and shows its
+	 * fallback until they're installed.
 	 */
 	async exportLayouts(ids: string[], primary = ""): Promise<string> {
 		const bundle = buildBundle(ids, (t) => this.get(t), primary);
-		const fonts: BundledFont[] = [];
-
-		for (const font of this.fontsFor(ids)) {
-			const bytes = this.fonts.read(font.path);
-			if (!bytes) continue;
-			fonts.push({
-				family: font.family,
-				weight: font.weight,
-				style: font.style,
-				file: font.path.split("/").pop() ?? font.path,
-				embedding: font.embedding,
-				data: toBase64(bytes),
-			});
-		}
-
-		if (fonts.length > 0) {
-			bundle.formatVersion = BUNDLE_FORMAT_WITH_FONTS;
-			bundle.fonts = fonts;
-		}
 		const styles = stylesUsedBy(Object.values(bundle.templates), this.data.savedStyles);
 		if (styles.length > 0) {
 			bundle.formatVersion = BUNDLE_FORMAT_WITH_STYLES;
@@ -1253,38 +1180,22 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		return file instanceof TFile && isImageFile(file) ? file : null;
 	}
 
-	/** The imported fonts that exporting these layouts would carry. */
-	fontsFor(ids: string[]): FontEntry[] {
+	/**
+	 * Anvil-Tools' fonts these layouts use, by family name as installed: the other
+	 * vault needs them too, and they don't travel in the export.
+	 */
+	fontsNamedBy(ids: string[]): string[] {
 		const bundle = buildBundle(ids, (t) => this.get(t));
 		const templates = Object.values(bundle.templates);
-		return fontsUsedBy(templates, this.data.fonts, stylesUsedBy(templates, this.data.savedStyles));
+		const named = familiesNamedBy(templates, stylesUsedBy(templates, this.data.savedStyles));
+		return this.installedFonts()
+			.map((f) => f.family)
+			.filter((family) => named.has(family.toLowerCase()));
 	}
 
 	/**
-	 * Asks before exporting a font whose maker forbids passing it on. True to go ahead.
-	 *
-	 * Asked rather than refused: the person exporting may hold a licence that allows
-	 * it, or be exporting only to their own other vault.
-	 */
-	confirmFontLicences(ids: string[], win: Window = window): boolean {
-		const restricted = Array.from(
-			new Set(
-				this.fontsFor(ids)
-					.filter((f) => f.embedding === "restricted")
-					.map((f) => f.family)
-			)
-		);
-		if (restricted.length === 0) return true;
-		return win.confirm(
-			`${restricted.join(", ")}: the font's licence says it must not be embedded or ` +
-				"passed on, and exporting puts a copy of the font file in the export.\n\n" +
-				"Export anyway? Only share it if your licence allows."
-		);
-	}
-
-	/**
-	 * Saves an export into the vault rather than the clipboard: a layout carrying fonts
-	 * is too large to paste comfortably, and a file can be sent as it is.
+	 * Saves an export into the vault rather than the clipboard: a layout carrying
+	 * pictures is too large to paste comfortably, and a file can be sent as it is.
 	 */
 	async saveExport(json: string, name: string): Promise<string> {
 		const safe = name.replace(/[\\/:*?"<>|#^[\]]/g, "").trim() || "Layouts";
@@ -1307,6 +1218,8 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		renamed: string[];
 		fontsAdded: string[];
 		fontsKept: string[];
+		/** Families an older export carried that Anvil-Tools wasn't there to install. */
+		fontsSkipped: string[];
 		stylesAdded: string[];
 		imagesAdded: number;
 		colorsAdded: string[];
@@ -1326,7 +1239,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 			}
 		}
 		const plan = planImport(this.allTemplates(), bundle);
-		const { added: fontsAdded, kept: fontsKept } = await this.importFonts(bundle.fonts ?? []);
+		const { added: fontsAdded, kept: fontsKept, skipped: fontsSkipped } = await this.importFonts(bundle.fonts ?? []);
 
 		// Styles before layouts: a style kept under a new id has to be followed by the
 		// layouts that use it.
@@ -1362,6 +1275,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 			remoteHosts: remoteHostsIn([...plan.add, ...styles.add]),
 			fontsAdded,
 			fontsKept,
+			fontsSkipped,
 			stylesAdded: styles.add.map((s) => s.name),
 			imagesAdded,
 			colorsAdded: colors.map((c) => c.name),
@@ -1487,50 +1401,35 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	}
 
 	/**
-	 * Adds the fonts an export carried.
-	 *
-	 * A face this vault already has is never overwritten — the same file is simply
-	 * skipped, and a different one under the same name is reported as kept. Replacing
-	 * someone's font because a layout arrived wanting another file by that name is the
-	 * font equivalent of overwriting their layout.
+	 * Fonts an export made before 2.0 carried: handed to Anvil-Tools' Fonts tool, which
+	 * installs them unless it has them already, and never over a font of its own.
+	 * Without it, they're skipped, and the import names them.
 	 */
-	private async importFonts(fonts: BundledFont[]): Promise<{ added: string[]; kept: string[] }> {
-		const added = new Set<string>();
-		const kept = new Set<string>();
-
-		for (const font of fonts) {
-			const bytes = fromBase64(font.data);
-			const existing = this.data.fonts.find(
-				(f) =>
-					f.family.toLowerCase() === (cleanFamily(font.family) || "Imported font").toLowerCase() &&
-					f.weight === font.weight &&
-					f.style === font.style
-			);
-			if (existing) {
-				const current = this.fonts.read(existing.path);
-				if (!current || !sameBytes(current, bytes)) kept.add(font.family);
-				continue;
-			}
-
-			// Cleaned as a family typed in here would be: it is written into CSS.
-			const family = cleanFamily(font.family) || "Imported font";
-			const fileName = safeFileName(font.file || `${family}.woff2`) || `${family}.woff2`;
-			await this.addFont(fileName, bytes, {
-				family,
-				weight: font.weight,
-				style: font.style === "italic" ? "italic" : "normal",
-				embedding: font.embedding ?? "unknown",
-			});
-			added.add(font.family);
-		}
-
-		if (added.size > 0) await this.fonts.reload();
-		return { added: Array.from(added), kept: Array.from(kept) };
+	private async importFonts(
+		fonts: BundledFont[]
+	): Promise<{ added: string[]; kept: string[]; skipped: string[] }> {
+		const families = Array.from(new Set(fonts.map((f) => f.family)));
+		if (fonts.length === 0) return { added: [], kept: [], skipped: [] };
+		const tools = this.tools;
+		const result = tools?.installFonts
+			? await tools.installFonts(
+					fonts.map((font) => ({
+						family: font.family,
+						weight: font.weight,
+						style: font.style === "italic" ? "italic" : "normal",
+						embedding: font.embedding,
+						fileName: font.file || `${font.family}.woff2`,
+						data: fromBase64(font.data),
+					}))
+				)
+			: null;
+		if (!result) return { added: [], kept: [], skipped: families };
+		return { added: result.added, kept: result.kept, skipped: [] };
 	}
 }
 
 /** The plugin settings a plain control edits, by key. */
-type ControlKey = "editorMode" | "autoUpdateNotes" | "foldLayoutProperties" | "folder";
+type ControlKey = "editorMode" | "autoUpdateNotes" | "folder";
 
 /**
  * Settings, described as definitions so that Obsidian can draw them and find them
@@ -1540,8 +1439,8 @@ type ControlKey = "editorMode" | "autoUpdateNotes" | "foldLayoutProperties" | "f
  */
 /**
  * Marks each settings group as a card, bordered as in every Anvil plugin's settings.
- * A group with no heading continues the one above it (the font list under Custom
- * fonts), so it is marked to sit close to it.
+ * A group with no heading continues the one above it, so it is marked to sit close
+ * to it.
  */
 function asCards(items: SettingDefinitionItem[]): SettingDefinitionItem[] {
 	return items.map((item) =>
@@ -1569,11 +1468,8 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 			case "autoUpdateNotes":
 				data.autoUpdateNotes = value === true;
 				break;
-			case "foldLayoutProperties":
-				data.foldLayoutProperties = value === true;
-				break;
 			case "folder":
-				data.folder = normalizePath(String(value).trim() || "Anvil-Layouts");
+				data.folder = anvilFolder(String(value));
 				break;
 		}
 		await this.plugin.save();
@@ -1615,15 +1511,6 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 				type: "group",
 				heading: "Layouts",
 				items: [
-					{
-						name: "Fold properties in notes with a layout",
-						desc:
-							"The properties a layout reads can run long, and sit above the layout they " +
-							"feed. On, they are folded when such a note opens; click Properties to " +
-							"unfold them. Other notes are left as they are. With Anvil-Tools' Fold " +
-							"properties on open switched on, the notes it folds or keeps open are left to it.",
-						control: { type: "toggle", key: "foldLayoutProperties" },
-					},
 					{
 						name: "New layout",
 						desc: "Opens the editor on a new layout, blank or from a starter. It is saved when you press Save.",
@@ -1710,38 +1597,47 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 			},
 			{
 				type: "group",
-				heading: "Custom fonts",
+				heading: "Files and fonts",
 				items: [
 					{
-						name: "Import fonts",
+						name: "Anvil folder",
 						desc:
-							"Adds font files (WOFF2, WOFF, TTF or OTF) to this vault. They can then be " +
-							"chosen under Font in the editor, and used in your own CSS snippets by " +
-							"name. A layout that uses one carries it when exported.",
+							"Shared by every Anvil plugin. Anvil-Layouts saves exported layouts in its " +
+							"Layouts folder, pictures that come with imported layouts in Images, and " +
+							"offers Samples for the sample layouts. Files already saved stay where they are.",
+						control: { type: "folder", key: "folder", placeholder: DEFAULT_ANVIL_FOLDER, includeRoot: false },
+					},
+					{
+						name: "Fonts",
+						desc: this.fontsDesc(),
 						render: (setting) => {
+							if (this.plugin.data.fonts.length === 0) return;
 							setting.addButton((btn) =>
-								btn.setButtonText("Choose files…").onClick(() => {
-									void importFontFiles(this.app, this.plugin, setting.settingEl.doc, () =>
-										this.update()
-									);
-								})
+								btn
+									.setButtonText("Hand over to Anvil-Tools")
+									.setCta()
+									.setDisabled(!this.plugin.tools?.installFonts || !this.plugin.tools.isOn(TOOLS_MODULES.fonts))
+									.onClick(async () => {
+										btn.setDisabled(true);
+										const result = await this.plugin.handOverFonts();
+										if (!result) {
+											new Notice("Anvil-Tools' Fonts tool needs to be on to take the fonts.");
+										} else {
+											const parts = [
+												result.added.length ? `Anvil-Tools now has ${result.added.join(", ")}` : "",
+												result.kept.length
+													? `it already has a different ${result.kept.join(", ")}, so those files stay here`
+													: "",
+												result.missing.length ? `${result.missing.length} file(s) weren't found` : "",
+											].filter(Boolean);
+											new Notice(parts.length ? `${parts.join("; ")}.` : "Nothing to hand over.", 10000);
+										}
+										this.update();
+									})
 							);
 						},
 					},
-					{
-						name: "Anvil-Layouts folder",
-						desc:
-							"Where imported fonts are saved (in Fonts), pictures that come with " +
-							"imported layouts (in Images), and exports are written (in Exports). " +
-							"Files already saved stay where they are.",
-						control: { type: "text", key: "folder", placeholder: "Anvil-Layouts" },
-					},
 				],
-			},
-			{
-				type: "list",
-				emptyState: "No fonts imported yet.",
-				items: this.fontFamilyRows(),
 			},
 			{
 				type: "group",
@@ -1802,17 +1698,15 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 				setting.addButton((btn) =>
 					btn
 						.setButtonText("Export")
-						.setTooltip("Copy this layout to the clipboard, with any layouts, fonts and pictures it uses")
+						.setTooltip("Copy this layout to the clipboard, with any layouts and pictures it uses")
 						.onClick(async () => {
-							if (!this.plugin.confirmFontLicences([template.id], setting.settingEl.win)) return;
 							await navigator.clipboard.writeText(await this.plugin.exportBundle(template.id));
-							const extras = [
-								fontNames(this.plugin.fontsFor([template.id])),
-								pictureCount(this.plugin.imagesFor([template.id]).length),
-							].filter(Boolean);
+							const pictures = pictureCount(this.plugin.imagesFor([template.id]).length);
+							const fonts = nameList(this.plugin.fontsNamedBy([template.id]));
 							new Notice(
 								`Copied "${template.name}" to the clipboard` +
-									(extras.length ? `, with ${extras.join(" and ")}.` : ".")
+									(pictures ? `, with ${pictures}.` : ".") +
+									(fonts ? ` It uses ${fonts}: the other vault needs them in Anvil-Tools' Fonts tool.` : "")
 							);
 						})
 				);
@@ -1936,75 +1830,26 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 		};
 	}
 
-	/**
-	 * Each imported font family with what it holds. A family's name is drawn in the
-	 * family itself, so the list doubles as a preview.
-	 */
-	private fontFamilyRows(): SettingDefinition[] {
-		const families = new Map<string, FontEntry[]>();
-		for (const font of this.plugin.data.fonts) {
-			const list = families.get(font.family) ?? [];
-			list.push(font);
-			families.set(font.family, list);
-		}
-
-		return Array.from(families, ([family, faces]): SettingDefinition => {
-			const missing = faces.filter((f) => this.plugin.fonts.isMissing(f.path));
-			const restricted = faces.some((f) => f.embedding === "restricted");
-			const desc = createFragment((frag) => {
-				frag.appendText(
-					faces
-						.slice()
-						.sort((a, b) => a.weight.localeCompare(b.weight) || a.style.localeCompare(b.style))
-						.map(describeFace)
-						.join(", ")
-				);
-				if (restricted) {
-					frag.createDiv({
-						cls: "al-warning",
-						text: "Its licence restricts sharing: you will be asked before exporting it.",
-					});
-				}
-				if (missing.length > 0) {
-					frag.createDiv({
-						cls: "al-warning",
-						text: `File not found: ${missing.map((f) => f.path).join(", ")}`,
-					});
-				}
+	/** What the Fonts row says: where fonts are now, and any kept from before 2.0. */
+	private fontsDesc(): DocumentFragment {
+		const kept = this.plugin.data.fonts;
+		const families = Array.from(new Set(kept.map((f) => f.family)));
+		return createFragment((frag) => {
+			frag.appendText(
+				"Fonts belong to Anvil-Tools: import them with its Fonts tool, and choose them " +
+					"under Font in the editor. A layout names its fonts and shows its fallback font " +
+					"until they're installed."
+			);
+			if (families.length === 0) return;
+			frag.createDiv({
+				cls: "al-warning",
+				text:
+					`Imported here before 2.0: ${families.join(", ")}. ` +
+					(this.plugin.tools?.installFonts
+						? "Hand them over so Anvil-Tools keeps them; their files here then go to the trash."
+						: "Install Anvil-Tools 0.2 or later and turn on its Fonts tool to hand them over. " +
+							"Until then, layouts show them in their fallback font."),
 			});
-
-			return {
-				name: family,
-				desc,
-				render: (setting) => {
-					setting.nameEl.addClass("al-font-family-name");
-					setting.nameEl.style.fontFamily = `"${family}"`;
-
-					setting.addButton((btn) =>
-						btn
-							.setButtonText("Edit…")
-							.setTooltip("Correct the name, weight or style of this family's files")
-							.onClick(() => {
-								new FontEditModal(this.app, this.plugin, faces, () => this.update()).open();
-							})
-					);
-
-					setting.addButton((btn) =>
-						btn
-							.setButtonText("Delete")
-							.setDestructive()
-							.onClick(async () => {
-								const ok = setting.settingEl.win.confirm(
-									`Remove ${family} from the vault? Its ${faces.length} file(s) go to the ` +
-										"trash, and layouts using it fall back to the reading font."
-								);
-								if (!ok) return;
-								await this.plugin.removeFontFamily(family);
-								this.update();
-							})
-					);
-				},
-			};
 		});
 	}
 
@@ -2078,8 +1923,9 @@ function megabytes(bytes: number): string {
 		: `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-function fontNames(fonts: FontEntry[]): string {
-	const names = Array.from(new Set(fonts.map((f) => f.family)));
+/** "A", "A and B", "A, B and C". */
+function nameList(list: string[]): string {
+	const names = Array.from(new Set(list));
 	if (names.length <= 1) return names.join("");
 	return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
@@ -2332,7 +2178,6 @@ class ExportModal extends Modal {
 					.setTooltip(`Writes a .layout.json file into ${this.plugin.exportFolder()}`)
 					.onClick(async () => {
 						const ids = chosenIds();
-						if (!this.plugin.confirmFontLicences(ids, this.contentEl.win)) return;
 						const name =
 							ids.length === 1
 								? this.plugin.get(ids[0])?.name ?? ids[0]
@@ -2357,7 +2202,6 @@ class ExportModal extends Modal {
 					.setCta()
 					.onClick(async () => {
 						const ids = chosenIds();
-						if (!this.plugin.confirmFontLicences(ids, this.contentEl.win)) return;
 						await navigator.clipboard.writeText(await this.plugin.exportLayouts(ids));
 						new Notice(`Copied ${ids.length} layout(s) to the clipboard.`);
 						this.close();
@@ -2372,19 +2216,20 @@ class ExportModal extends Modal {
 			copy.setDisabled(count === 0);
 			save.setDisabled(count === 0);
 
-			const fonts = fontNames(this.plugin.fontsFor(chosenIds()));
+			const fonts = nameList(this.plugin.fontsNamedBy(chosenIds()));
 			const images = this.plugin.imagesFor(chosenIds());
 			const size = images.reduce((sum, image) => sum + image.file.stat.size, 0);
-			const carried = [
-				fonts ? `the fonts they use: ${fonts}` : "",
-				images.length ? `${pictureCount(images.length)} (${megabytes(size)})` : "",
+			const notes = [
+				images.length
+					? `Includes ${pictureCount(images.length)} (${megabytes(size)}), which make an export ` +
+						"large, so saving it to the vault may be easier than copying it."
+					: "",
+				fonts
+					? `Uses ${fonts}. Fonts don't travel in a layout export: export them from ` +
+						"Anvil-Tools' Fonts tool for the other vault."
+					: "",
 			].filter(Boolean);
-			fontsNote.setText(
-				carried.length
-					? `Includes ${carried.join(", and ")}. These make an export large, so ` +
-							"saving it to the vault may be easier than copying it."
-					: ""
-			);
+			fontsNote.setText(notes.join(" "));
 		};
 		update();
 	}
@@ -2448,6 +2293,7 @@ class ImportModal extends Modal {
 								renamed,
 								fontsAdded,
 								fontsKept,
+								fontsSkipped,
 								stylesAdded,
 								imagesAdded,
 								colorsAdded,
@@ -2458,7 +2304,9 @@ class ImportModal extends Modal {
 							if (renamed.length) {
 								parts.push(`renamed to avoid collisions: ${renamed.join(", ")}`);
 							}
-							if (fontsAdded.length) parts.push(`added fonts: ${fontsAdded.join(", ")}`);
+							if (fontsAdded.length) {
+								parts.push(`added fonts to Anvil-Tools: ${fontsAdded.join(", ")}`);
+							}
 							if (stylesAdded.length) {
 								parts.push(`added saved styles: ${stylesAdded.join(", ")}`);
 							}
@@ -2476,6 +2324,14 @@ class ImportModal extends Modal {
 								);
 							}
 							new Notice(`${parts.join(" — ")}.`);
+							if (fontsSkipped.length) {
+								new Notice(
+									`This export carries fonts (${fontsSkipped.join(", ")}), which Anvil-Tools' ` +
+										"Fonts tool installs. With it on, import the export again to install them. " +
+										"Until then, these layouts show their fallback font.",
+									15000
+								);
+							}
 							if (remoteHosts.length) {
 								new Notice(
 									`These layouts load pictures from the web (${remoteHosts.join(", ")}). ` +
