@@ -1,7 +1,7 @@
 // Generated from anvil-kit 0.5.0. Do not edit: change anvil-kit, then run its `npm run sync`.
 /**
  * Choosing a font from everywhere one can come from: Obsidian's font settings, the
- * Fonts tool, fonts loaded in Obsidian (its own, themes', snippets', other plugins'),
+ * Import fonts tool, fonts loaded in Obsidian (its own, themes', snippets', other plugins'),
  * the computer's own on request, or any name typed. Each is shown in itself.
  *
  * Shared by the Anvil plugins, so a font is chosen the same way everywhere. Its
@@ -67,7 +67,7 @@ function canAskForComputerFonts(win: Window): boolean {
 export class FontPickerModal extends SuggestModal<FontChoice> {
 	constructor(
 		app: App,
-		/** Families of Anvil-Tools' Fonts tool, labelled as such. Empty without it. */
+		/** Families of Anvil-Tools' Import fonts tool, labelled as such. Empty without it. */
 		private anvilFamilies: () => string[],
 		private onPick: (value: string) => void,
 		private initialQuery = ""
@@ -89,7 +89,7 @@ export class FontPickerModal extends SuggestModal<FontChoice> {
 		const anvil = new Set(this.anvilFamilies());
 		const choices: FontChoice[] = [...OBSIDIAN_FONT_SETTINGS];
 		for (const family of [...anvil].sort((a, b) => a.localeCompare(b))) {
-			choices.push({ value: family, label: family, source: "Fonts tool" });
+			choices.push({ value: family, label: family, source: "Import fonts tool" });
 		}
 		const listed = new Set(anvil);
 		for (const family of loadedFamilies(this.modalEl.doc)) {

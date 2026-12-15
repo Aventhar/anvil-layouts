@@ -1,6 +1,6 @@
 /**
  * Font names, as layouts write them in CSS. Fonts themselves belong to Anvil-Tools'
- * Fonts tool: a layout names a family, and draws it once the font is installed, in
+ * Import fonts tool: a layout names a family, and draws it once the font is installed, in
  * the layout's fallback font until then.
  */
 

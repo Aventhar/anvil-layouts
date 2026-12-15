@@ -863,7 +863,7 @@ export const HELP = {
 			"font variables, which respect whatever fonts the reader has chosen, every font " +
 			"Anvil-Tools has installed, and Choose any font… for the rest.",
 		details: [
-			"Fonts are imported with Anvil-Tools' Fonts tool. They are saved in the vault, " +
+			"Fonts are imported with Anvil-Tools' Import fonts tool. They are saved in the vault, " +
 				"so they work on every device the vault syncs to.",
 			"A font that isn't installed where the note is read shows in the layout's " +
 				"fallback font, chosen at the top of the editor, until it is.",

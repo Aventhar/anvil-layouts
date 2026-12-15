@@ -211,7 +211,7 @@ export function renderTextFields(
 			cls: "al-field-note al-warning",
 			text:
 				`Not installed here: ${missing.join(", ")}. Shown in the layout's fallback font until ` +
-				"it is: install it with Anvil-Tools' Fonts tool. (A font on this computer that " +
+				"it is: install it with Anvil-Tools' Import fonts tool. (A font on this computer that " +
 				"Obsidian hasn't loaded yet is listed too.)",
 		});
 	}

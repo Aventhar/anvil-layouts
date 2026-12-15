@@ -24,13 +24,13 @@ export interface FontFaceSummary {
 	style: "normal" | "italic";
 }
 
-/** A font family in the Fonts tool's library, every face of it. */
+/** A font family in the Import fonts tool's library, every face of it. */
 export interface FontFamilySummary {
 	family: string;
 	faces: FontFaceSummary[];
 }
 
-/** A font file for the Fonts tool to install, with what it is. */
+/** A font file for the Import fonts tool to install, with what it is. */
 export interface FontToInstall {
 	family: string;
 	/** "400", or "100 900" for a variable font. */
@@ -82,8 +82,8 @@ export interface AnvilToolsApi extends AnvilApi {
 	propertiesOnOpen(path: string): Promise<PropertiesOnOpen | undefined>;
 
 	/**
-	 * The font families the Fonts tool has installed, registered in every window so any
-	 * CSS can name them. Empty while the Fonts tool is off.
+	 * The font families the Import fonts tool has installed, registered in every window so any
+	 * CSS can name them. Empty while the Import fonts tool is off.
 	 */
 	fonts(): FontFamilySummary[];
 
@@ -94,9 +94,9 @@ export interface AnvilToolsApi extends AnvilApi {
 	onFontsChanged(callback: (renamed: Record<string, string>) => void, owner: Component): void;
 
 	/**
-	 * Installs fonts, as importing them in the Fonts tool would: a face already
+	 * Installs fonts, as importing them in the Import fonts tool would: a face already
 	 * installed from the same file is skipped, and one installed from a different file
-	 * is kept as it is, never replaced. Null while the Fonts tool is off.
+	 * is kept as it is, never replaced. Null while the Import fonts tool is off.
 	 *
 	 * Optional: Anvil-Tools 0.1.0 doesn't have it.
 	 */

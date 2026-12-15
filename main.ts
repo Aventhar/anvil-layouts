@@ -569,7 +569,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 				"Anvil-Layouts 2.0: fonts now belong to Anvil-Tools. " +
 					(fontsOn
 						? "Hand your imported fonts over to it in Settings → Anvil-Layouts → Files and fonts."
-						: "Install Anvil-Tools and turn on its Fonts tool, then hand your imported fonts " +
+						: "Install Anvil-Tools and turn on its Import fonts tool, then hand your imported fonts " +
 							"over in Settings → Anvil-Layouts → Files and fonts. Until then, layouts show them in " +
 							"their fallback font."),
 				20000
@@ -624,10 +624,10 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	}
 
 	/**
-	 * Hands the fonts this plugin kept before 2.0 to Anvil-Tools' Fonts tool. Once
+	 * Hands the fonts this plugin kept before 2.0 to Anvil-Tools' Import fonts tool. Once
 	 * installed there, their files here go the way of any deleted file: Anvil-Tools
 	 * keeps its own copies. A face it has from a different file stays listed here.
-	 * Null when Anvil-Tools can't take them: missing, too old, or its Fonts tool off.
+	 * Null when Anvil-Tools can't take them: missing, too old, or its Import fonts tool off.
 	 */
 	async handOverFonts(): Promise<{ added: string[]; kept: string[]; missing: string[] } | null> {
 		const tools = this.tools;
@@ -1401,7 +1401,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	}
 
 	/**
-	 * Fonts an export made before 2.0 carried: handed to Anvil-Tools' Fonts tool, which
+	 * Fonts an export made before 2.0 carried: handed to Anvil-Tools' Import fonts tool, which
 	 * installs them unless it has them already, and never over a font of its own.
 	 * Without it, they're skipped, and the import names them.
 	 */
@@ -1621,7 +1621,7 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 										btn.setDisabled(true);
 										const result = await this.plugin.handOverFonts();
 										if (!result) {
-											new Notice("Anvil-Tools' Fonts tool needs to be on to take the fonts.");
+											new Notice("Anvil-Tools' Import fonts tool needs to be on to take the fonts.");
 										} else {
 											const parts = [
 												result.added.length ? `Anvil-Tools now has ${result.added.join(", ")}` : "",
@@ -1706,7 +1706,7 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 							new Notice(
 								`Copied "${template.name}" to the clipboard` +
 									(pictures ? `, with ${pictures}.` : ".") +
-									(fonts ? ` It uses ${fonts}: the other vault needs them in Anvil-Tools' Fonts tool.` : "")
+									(fonts ? ` It uses ${fonts}: the other vault needs them in Anvil-Tools' Import fonts tool.` : "")
 							);
 						})
 				);
@@ -1836,7 +1836,7 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 		const families = Array.from(new Set(kept.map((f) => f.family)));
 		return createFragment((frag) => {
 			frag.appendText(
-				"Fonts belong to Anvil-Tools: import them with its Fonts tool, and choose them " +
+				"Fonts belong to Anvil-Tools: import them with its Import fonts tool, and choose them " +
 					"under Font in the editor. A layout names its fonts and shows its fallback font " +
 					"until they're installed."
 			);
@@ -1847,7 +1847,7 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 					`Imported here before 2.0: ${families.join(", ")}. ` +
 					(this.plugin.tools?.installFonts
 						? "Hand them over so Anvil-Tools keeps them; their files here then go to the trash."
-						: "Install Anvil-Tools 0.2 or later and turn on its Fonts tool to hand them over. " +
+						: "Install Anvil-Tools 0.2 or later and turn on its Import fonts tool to hand them over. " +
 							"Until then, layouts show them in their fallback font."),
 			});
 		});
@@ -2226,7 +2226,7 @@ class ExportModal extends Modal {
 					: "",
 				fonts
 					? `Uses ${fonts}. Fonts don't travel in a layout export: export them from ` +
-						"Anvil-Tools' Fonts tool for the other vault."
+						"Anvil-Tools' Import fonts tool for the other vault."
 					: "",
 			].filter(Boolean);
 			fontsNote.setText(notes.join(" "));
@@ -2327,7 +2327,7 @@ class ImportModal extends Modal {
 							if (fontsSkipped.length) {
 								new Notice(
 									`This export carries fonts (${fontsSkipped.join(", ")}), which Anvil-Tools' ` +
-										"Fonts tool installs. With it on, import the export again to install them. " +
+										"Import fonts tool installs. With it on, import the export again to install them. " +
 										"Until then, these layouts show their fallback font.",
 									15000
 								);

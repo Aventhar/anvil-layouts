@@ -627,7 +627,7 @@ the note's text font unless you pick another.
 ### From Anvil-Layouts 1.x
 
 Anvil-Layouts 1.x imported fonts itself. Those are listed under Settings →
-Anvil-Layouts → Files and fonts until you **Hand over to Anvil-Tools**: its Fonts tool
+Anvil-Layouts → Files and fonts until you **Hand over to Anvil-Tools**: its Import fonts tool
 installs them, and their old files go the way of any deleted file. Until then, layouts
 show them in their fallback font.
 
@@ -748,7 +748,7 @@ Layouts are portable text. Under Settings → Anvil-Layouts → Layouts:
   layouts may use, is left alone. A style that only shares a name with yours is added
   as it is, so you may see two of that name.
 - An export made with Anvil-Layouts 1.x may carry fonts. They're handed to
-  Anvil-Tools' Fonts tool, which installs them; a font it already has is never
+  Anvil-Tools' Import fonts tool, which installs them; a font it already has is never
   replaced. Without it, they're skipped and the notice names them.
 - Pictures in an import go into `Anvil/Images/`, and the imported layouts are
   pointed at them. A picture your vault already has at the place the layout names is
@@ -816,7 +816,7 @@ you change it), and where fonts are now: any imported before 2.0 are listed, wit
 **Hand over to Anvil-Tools**.
 
 Folding properties as a note opens is now
-[Anvil-Tools](https://github.com/Aventhar/anvil-tools)' *Fold properties on open*.
+[Anvil-Tools](https://github.com/Aventhar/anvil-tools)' *Fold properties*.
 
 **Configuration** — export and import presets and preferences. Under **Saved
 presets**, each preset you saved on a field in the editor, with a button to forget it.
