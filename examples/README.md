@@ -6,12 +6,12 @@ images they use.
 ## Installing them
 
 In Obsidian: Settings → Anvil-Layouts → Sample layouts → **Install…**, and choose a
-folder. The plugin downloads these files from the GitHub release for your version,
+folder. The plugin downloads these files from this repository, as tagged for your version,
 points every picture path at the folder you chose, imports the four layouts and adds
 the notes. Files already in that folder by the same name are kept.
 
-To install by hand instead, download `anvil-layouts-examples.zip` from the release,
-extract it at the **root of your vault** — the layouts refer to their images by vault
+To install by hand instead, copy the `Anvil-Layouts Examples` folder to the
+**root of your vault** — the layouts refer to their images by vault
 path, so another place means editing those references — then import each file in
 `Anvil-Layouts Examples/Layout Imports/` with Settings → Anvil-Layouts → **Import…**.
 

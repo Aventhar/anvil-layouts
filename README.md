@@ -805,8 +805,8 @@ Every setting below turns up in Obsidian's settings search.
   them in a folder you choose, `Anvil/Samples` unless you pick another: four layouts, a note using each, and their pictures.
   A file already in that folder by the same name is kept, and a layout you have
   changed is kept beside the sample rather than replaced; the sample notes then use
-  the sample. The download is checked against the samples published with your
-  version, and refused if it differs.
+  the sample. Each file is checked against the samples your version was built
+  with, and nothing is installed if one differs.
 
 **Saved styles** — a row per saved style, with how many blocks use it, rename in
 place, and **Delete**.
@@ -857,8 +857,8 @@ it. The common causes:
 ## What it touches
 
 Anvil-Layouts itself makes one network request, and only when you ask for it:
-**Install…** under *Sample layouts* downloads `anvil-layouts-examples.zip` from this
-repository's GitHub release for the version you have (about 1 MB). It sends nothing
+**Install…** under *Sample layouts* downloads the sample files in `examples/` from this
+repository on GitHub, as tagged for the version you have (31 files, about 1 MB). It sends nothing
 about you or your vault, and what arrives is notes, pictures and layouts — data, not
 code. It has no telemetry and no remote code, and it writes nothing outside your
 vault. The only other thing it reads from outside is a file you pick yourself, with
@@ -920,7 +920,6 @@ npm run build   # typecheck + production bundle
 npm run check   # typecheck only
 npm test        # run the tests
 npm run lint    # Obsidian's own lint rules and CSS check, as its plugin review runs them
-npm run samples # zip examples/ into anvil-layouts-examples.zip
 ```
 
 The tests in `test/` cover what runs without Obsidian: font names and matching,
@@ -934,8 +933,7 @@ also fails on any Obsidian API newer than `minAppVersion` in `manifest.json`, so
 version promised there is checked, not just hoped for. It then runs `npm run lint:css`,
 the review's check of `styles.css` for browser features Obsidian only partly supports.
 Like the review, it ignores stylelint-disable comments, so a flagged feature is written
-another way. The one exception, drop caps' `initial-letter`, is listed in
-`stylelint.config.mjs`, and the review still reports it. Both should report nothing.
+another way. Both should report nothing.
 
 Clone into `<vault>/.obsidian/plugins/anvil-layouts/`. A fresh clone has no `main.js`
 until you build. Pair with [Hot Reload](https://github.com/pjeby/hot-reload) and add
@@ -945,7 +943,7 @@ Release with `npm version patch|minor|major`, which carries the new number into
 `manifest.json` and `versions.json` and tags the bare version — `0.2.0`, not
 `v0.2.0`, which Obsidian will not match. Pushing the tag (`git push origin 0.2.0`)
 runs the tests, builds, and leaves a draft GitHub release with `main.js`,
-`manifest.json`, `styles.css` and `anvil-layouts-examples.zip` attached and the tag's message as its notes;
+`manifest.json` and `styles.css` attached and the tag's message as its notes;
 publish it from GitHub once it reads right.
 
 ## Design

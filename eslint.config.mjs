@@ -11,6 +11,7 @@ export default defineConfig([
 		"version-bump.mjs",
 		"vitest.config.mjs",
 		"stylelint.config.mjs",
+		"scripts",
 		"examples",
 		"release-archive",
 	]),

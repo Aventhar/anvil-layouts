@@ -1176,12 +1176,17 @@ body {
 	margin-inline-start: var(--al-indent);
 }
 
-/* A drop cap: the first letter of the first paragraph, sunk a set number of lines. */
+/*
+ * A drop cap: the first letter of the first paragraph, sunk a set number of lines.
+ * A float rather than initial-letter, which the review's CSS check flags. Its box is
+ * exactly N lines tall, so N lines wrap beside it, and its size sets the capital's
+ * height (about 0.7em in most fonts) from the first line's cap height down to the
+ * last line's baseline, which is where initial-letter puts it.
+ */
 .al-block.al-drop-cap > p:first-of-type::first-letter {
-	-webkit-initial-letter: var(--al-drop-lines);
-	/* The review's CSS check flags this as partly supported. Obsidian's Chromium
-	   supports it, and nothing else sinks a letter into the lines beside it. */
-	initial-letter: var(--al-drop-lines);
+	float: inline-start;
+	font-size: calc((var(--al-drop-lines) - 1) * 1lh / 0.7 + 1em);
+	line-height: calc(var(--al-drop-lines) * 1lh);
 	margin-inline-end: 0.1em;
 }
 
@@ -1718,24 +1723,29 @@ button.al-palette-swatch:focus-visible {
 /* Settings: each group a bordered card, as in every Anvil plugin's settings */
 
 .setting-group.al-settings-card .setting-items,
+.setting-group.al-settings-card-joined .setting-items,
 .setting-group.al-settings-card-continued .setting-items {
 	border: 1px solid var(--anvil-border);
 }
 
 .setting-group.al-settings-card + .setting-group.al-settings-card,
-.setting-group.al-settings-card-continued + .setting-group.al-settings-card {
+.setting-group.al-settings-card + .setting-group.al-settings-card-joined,
+.setting-group.al-settings-card-continued + .setting-group.al-settings-card,
+.setting-group.al-settings-card-continued + .setting-group.al-settings-card-joined {
 	margin-top: var(--anvil-space-7);
 }
 
 /*
  * A group continuing the one above (the font list under Custom fonts) joins it as one
- * card: no gap, square corners where they meet, and one border line between.
+ * card: no gap, square corners where they meet, and one border line between. The
+ * card above is marked as joined when the settings are described, since the review
+ * discourages selectors that look ahead to a later sibling.
  */
-.setting-group.al-settings-card + .setting-group.al-settings-card-continued {
+.setting-group.al-settings-card-joined + .setting-group.al-settings-card-continued {
 	margin-top: 0;
 }
 
-.setting-group.al-settings-card:has(+ .al-settings-card-continued) .setting-items {
+.setting-group.al-settings-card-joined .setting-items {
 	border-bottom-width: 0;
 	border-bottom-left-radius: 0;
 	border-bottom-right-radius: 0;

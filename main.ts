@@ -30,7 +30,7 @@ import {
 	LayoutEditorView,
 } from "./src/editor/view";
 import { HELP, HelpKey } from "./src/editor/help";
-import { planSamples, readZip, samplesUrl } from "./src/samples";
+import { SampleFile, planSamples, sampleFileUrl, sha256Hex } from "./src/samples";
 import { SampleReport, SamplesModal } from "./src/samples-modal";
 import {
 	BUNDLE_FORMAT_WITH_IMAGES,
@@ -114,10 +114,10 @@ import { DEFAULT_ANVIL_FOLDER, anvilFolder, migrateData as migrateSaved } from "
 const BLOCK_LANGUAGE = "anvil-layouts";
 
 /**
- * SHA-256 of the samples zip published with this build, set by esbuild for a
- * release; empty in a development build, which has no published samples to check.
+ * Every sample file this build was made with, as [path from examples/, SHA-256],
+ * written in by esbuild from the source (scripts/sample-files.mjs).
  */
-declare const SAMPLES_SHA256: string;
+declare const SAMPLE_FILES: Array<[string, string]>;
 
 interface AnvilLayoutsData {
 	templates: LayoutTemplate[];
@@ -1433,30 +1433,28 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	}
 
 	/**
-	 * Downloads the sample layouts published with this version and installs them:
+	 * Downloads the sample layouts this version was built with and installs them:
 	 * pictures into the chosen folder, then the layouts, then the notes that use
 	 * them. A file already at a path is kept, and the layouts go through the ordinary
 	 * import, so a layout you changed is never overwritten.
 	 */
 	async installSamples(folder: string): Promise<SampleReport> {
-		const url = samplesUrl(this.manifest.version);
-		const response = await requestUrl({ url, throw: false });
-		if (response.status === 404) {
-			throw new Error(`no samples are published for version ${this.manifest.version}.`);
-		}
-		if (response.status >= 400) {
-			throw new Error(`GitHub answered with status ${response.status}.`);
-		}
-		// Checked against the samples this very build was made with, so a file swapped
-		// on the release page after publishing is refused rather than installed.
-		if (SAMPLES_SHA256) {
-			const digest = await crypto.subtle.digest("SHA-256", response.arrayBuffer);
-			const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
-			if (hex !== SAMPLES_SHA256) {
-				throw new Error("the samples downloaded don't match the ones published with this version, so nothing was installed.");
-			}
-		}
-		const plan = planSamples(await readZip(response.arrayBuffer), folder);
+		const version = this.manifest.version;
+		if (SAMPLE_FILES.length === 0) throw new Error("this build has no samples to install.");
+		// Checked against the fingerprints this very build took, so a file that isn't
+		// the one published with this version is refused, and nothing is installed.
+		const entries = await Promise.all(
+			SAMPLE_FILES.map(async ([path, hash]): Promise<SampleFile> => {
+				const response = await requestUrl({ url: sampleFileUrl(version, path), throw: false });
+				if (response.status === 404) throw new Error(`no samples are published for version ${version}.`);
+				if (response.status >= 400) throw new Error(`GitHub answered with status ${response.status}.`);
+				if ((await sha256Hex(response.arrayBuffer)) !== hash) {
+					throw new Error("the samples downloaded don't match the ones published with this version, so nothing was installed.");
+				}
+				return { path, data: new Uint8Array(response.arrayBuffer) };
+			})
+		);
+		const plan = planSamples(entries, folder);
 
 		const report: SampleReport = {
 			written: 0,
@@ -1590,14 +1588,18 @@ type ControlKey = "editorMode" | "autoUpdateNotes" | "folder";
 /**
  * Marks each settings group as a card, bordered as in every Anvil plugin's settings.
  * A group with no heading continues the one above it, so it is marked to sit close
- * to it.
+ * to it, and the one above is marked as joined to it.
  */
 function asCards(items: SettingDefinitionItem[]): SettingDefinitionItem[] {
-	return items.map((item) =>
-		"type" in item && (item.type === "group" || item.type === "list")
-			? { ...item, cls: item.heading ? "al-settings-card" : "al-settings-card-continued" }
-			: item
-	);
+	const isGroup = (item: SettingDefinitionItem | undefined): item is SettingDefinitionItem & { type: "group" | "list"; heading?: string } =>
+		item !== undefined && "type" in item && (item.type === "group" || item.type === "list");
+	return items.map((item, index) => {
+		if (!isGroup(item)) return item;
+		if (!item.heading) return { ...item, cls: "al-settings-card-continued" };
+		const next = items[index + 1];
+		const joined = isGroup(next) && !next.heading;
+		return { ...item, cls: joined ? "al-settings-card-joined" : "al-settings-card" };
+	});
 }
 
 class AnvilLayoutsSettingTab extends PluginSettingTab {

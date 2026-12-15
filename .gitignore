@@ -4,7 +4,6 @@ node_modules/
 # Build output — attached to GitHub releases rather than committed
 main.js
 *.js.map
-anvil-layouts-examples.zip
 
 # Plugin user data (saved layouts) — local to whichever vault this is installed in.
 # The glob matters: hand-made backups are the same user data under another name.

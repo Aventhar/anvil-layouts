@@ -1058,7 +1058,6 @@ export const HELP = {
 
 	dropCap: {
 		title: "Drop Cap",
-		css: "initial-letter",
 		summary:
 			"Sets the first letter of the first paragraph large, sunk into the lines " +
 			"beside it.",

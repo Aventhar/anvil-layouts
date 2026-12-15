@@ -1,67 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, readdirSync, statSync } from "fs";
 import { join, relative } from "path";
-import { deflateRawSync } from "zlib";
-import { SAMPLES_ROOT, ZipEntry, cleanFolder, planSamples, readZip } from "../src/samples";
+import { createHash } from "crypto";
+import { SAMPLES_ROOT, SampleFile, cleanFolder, planSamples, sampleFileUrl, sha256Hex } from "../src/samples";
+import { SAMPLES_ROOT as BUILD_ROOT, sampleFiles } from "../scripts/sample-files.mjs";
 import { parseBundle } from "../src/bundle";
 
-/** A zip built in memory: each file stored or deflated, CRCs left at zero (unread). */
-function zip(files: Array<{ path: string; text: string; deflate?: boolean }>): ArrayBuffer {
-	const locals: Buffer[] = [];
-	const centrals: Buffer[] = [];
-	let offset = 0;
-	for (const file of files) {
-		const name = Buffer.from(file.path, "utf8");
-		const raw = Buffer.from(file.text, "utf8");
-		const data = file.deflate ? deflateRawSync(raw) : raw;
-		const local = Buffer.alloc(30);
-		local.writeUInt32LE(0x04034b50, 0);
-		local.writeUInt16LE(file.deflate ? 8 : 0, 8);
-		local.writeUInt32LE(data.length, 18);
-		local.writeUInt32LE(raw.length, 22);
-		local.writeUInt16LE(name.length, 26);
-		const central = Buffer.alloc(46);
-		central.writeUInt32LE(0x02014b50, 0);
-		central.writeUInt16LE(file.deflate ? 8 : 0, 10);
-		central.writeUInt32LE(data.length, 20);
-		central.writeUInt32LE(raw.length, 24);
-		central.writeUInt16LE(name.length, 28);
-		central.writeUInt32LE(offset, 42);
-		locals.push(local, name, data);
-		centrals.push(central, name);
-		offset += local.length + name.length + data.length;
-	}
-	const directory = Buffer.concat(centrals);
-	const end = Buffer.alloc(22);
-	end.writeUInt32LE(0x06054b50, 0);
-	end.writeUInt16LE(files.length, 8);
-	end.writeUInt16LE(files.length, 10);
-	end.writeUInt32LE(directory.length, 12);
-	end.writeUInt32LE(offset, 16);
-	const all = Buffer.concat([...locals, directory, end]);
-	return all.buffer.slice(all.byteOffset, all.byteOffset + all.byteLength);
-}
+const text = (entry: SampleFile): string => new TextDecoder().decode(entry.data);
 
-const text = (entry: ZipEntry): string => new TextDecoder().decode(entry.data);
-
-describe("readZip", () => {
-	it("reads stored and deflated files, and leaves folders out", async () => {
-		const entries = await readZip(
-			zip([
-				{ path: "A/", text: "" },
-				{ path: "A/one.md", text: "plain" },
-				{ path: "A/two.md", text: "squeezed ".repeat(50), deflate: true },
-			])
+describe("sample downloads", () => {
+	it("come from the repository as tagged for the version", () => {
+		expect(sampleFileUrl("2.2.0", `${SAMPLES_ROOT}/Attachments/photos/moon.jpg`)).toBe(
+			"https://raw.githubusercontent.com/Aventhar/anvil-layouts/2.2.0/examples/Anvil-Layouts%20Examples/Attachments/photos/moon.jpg"
 		);
-		expect(entries.map((e) => e.path)).toEqual(["A/one.md", "A/two.md"]);
-		expect(text(entries[0])).toBe("plain");
-		expect(text(entries[1])).toBe("squeezed ".repeat(50));
 	});
 
-	it("refuses something that is not a zip", async () => {
-		await expect(readZip(new TextEncoder().encode("<html>Not found</html>").buffer)).rejects.toThrow(
-			/not a readable zip/
-		);
+	it("are checked by SHA-256, as the build writes it", async () => {
+		const data = new TextEncoder().encode("abc");
+		expect(await sha256Hex(data.buffer)).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
 	});
 });
 
@@ -74,7 +30,7 @@ describe("cleanFolder", () => {
 });
 
 describe("planSamples", () => {
-	const entries = (): ZipEntry[] =>
+	const entries = (): SampleFile[] =>
 		[
 			[`${SAMPLES_ROOT}/Note.md`, `image: ${SAMPLES_ROOT}/Attachments/a.svg\n[[Other]]`],
 			[`${SAMPLES_ROOT}/Attachments/a.svg`, `<svg/>`],
@@ -112,12 +68,22 @@ describe("the published samples", () => {
 			const path = join(dir, name);
 			return statSync(path).isDirectory() ? walk(path) : [path];
 		});
-	const files = walk(root).filter((path) => !path.endsWith(".DS_Store"));
-	const entries: ZipEntry[] = files.map((path) => ({
+	const files = walk(root).filter((path) => !path.split(/[\\/]/).pop()?.startsWith("."));
+	const entries: SampleFile[] = files.map((path) => ({
 		path: `${SAMPLES_ROOT}/${relative(root, path).split("\\").join("/")}`,
 		data: new Uint8Array(readFileSync(path)),
 	}));
 	const notes = entries.filter((e) => e.path.endsWith(".md"));
+
+	it("are each fingerprinted by the build, in a fixed order", () => {
+		const built = sampleFiles(join(__dirname, "..", "examples")) as Array<[string, string]>;
+		expect(BUILD_ROOT).toBe(SAMPLES_ROOT);
+		expect(built.map(([path]) => path)).toEqual(entries.map((e) => e.path).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+		const byPath = new Map(built);
+		for (const entry of entries) {
+			expect(byPath.get(entry.path)).toBe(createHash("sha256").update(entry.data).digest("hex"));
+		}
+	});
 	const layouts = entries.filter((e) => e.path.endsWith(".layout.json"));
 
 	it("open each layout block on a line of its own", () => {

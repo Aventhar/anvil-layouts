@@ -36,10 +36,6 @@ jobs:
       # Obsidian's own rules, as its plugin review runs them, and a check that nothing
       # newer than minAppVersion is called.
       - run: npm run lint
-      # The sample layouts the plugin installs from Settings, fetched from this release.
-      # Before the build, which writes the zip's hash into main.js so the plugin can
-      # tell it from any other.
-      - run: npm run samples
       - run: npm run build
 
       - name: Check the tag matches the manifest
@@ -56,7 +52,6 @@ jobs:
             main.js
             manifest.json
             styles.css
-            anvil-layouts-examples.zip
 
       - name: Create the draft release
         env:
@@ -68,4 +63,4 @@ jobs:
             --draft \
             --title "$GITHUB_REF_NAME" \
             --notes-file notes.md \
-            main.js manifest.json styles.css anvil-layouts-examples.zip
+            main.js manifest.json styles.css
