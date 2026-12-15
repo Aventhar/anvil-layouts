@@ -1538,6 +1538,19 @@ type ControlKey = "editorMode" | "autoUpdateNotes" | "foldLayoutProperties" | "f
  * a change that adds or removes rows, `update()` draws the tab again. Rows in the
  * lists carry their item's id, since two layouts or colors can share a name.
  */
+/**
+ * Marks each settings group as a card, bordered as in every Anvil plugin's settings.
+ * A group with no heading continues the one above it (the font list under Custom
+ * fonts), so it is marked to sit close to it.
+ */
+function asCards(items: SettingDefinitionItem[]): SettingDefinitionItem[] {
+	return items.map((item) =>
+		"type" in item && (item.type === "group" || item.type === "list")
+			? { ...item, cls: item.heading ? "al-settings-card" : "al-settings-card-continued" }
+			: item
+	);
+}
+
 class AnvilLayoutsSettingTab extends PluginSettingTab {
 	constructor(app: App, private plugin: AnvilLayoutsPlugin) {
 		super(app, plugin);
@@ -1567,7 +1580,7 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 	}
 
 	getSettingDefinitions(): SettingDefinitionItem[] {
-		return [
+		return asCards([
 			{
 				type: "group",
 				heading: "Editor",
@@ -1769,7 +1782,7 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 					"style field to save its current value.",
 				items: this.presetRows(),
 			},
-		];
+		]);
 	}
 
 	/** A layout, with Edit, Export and Delete. */

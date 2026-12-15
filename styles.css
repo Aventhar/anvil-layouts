@@ -6,6 +6,56 @@
  * with an export and the layout would arrive unstyled in another vault.
  */
 
+/* anvil-kit:tokens:start */
+/*
+ * Anvil suite design tokens. Every Anvil plugin carries this same block, so their
+ * chrome (editors, panels, dialogs, settings) shares one rhythm.
+ *
+ * Tokens are for a plugin's own interface, never for what a user's content draws:
+ * that must look the same in a vault without the theme it was made in.
+ *
+ * Colours are never set here. They come from Obsidian's theme variables, so every
+ * Anvil plugin follows the user's theme, light and dark alike.
+ *
+ * Several plugins define these on body, and the last stylesheet loaded wins. So a
+ * token's value changes only with care, and a token is never removed: an older
+ * plugin may still read it.
+ */
+body {
+	/* Spacing, on a 2px grid. */
+	--anvil-space-1: 2px;
+	--anvil-space-2: 4px;
+	--anvil-space-3: 6px;
+	--anvil-space-4: 8px;
+	--anvil-space-5: 12px;
+	--anvil-space-6: 16px;
+	--anvil-space-7: 24px;
+
+	/* Corners follow the theme. */
+	--anvil-radius-s: var(--radius-s);
+	--anvil-radius-m: var(--radius-m);
+	--anvil-radius-l: var(--radius-l);
+
+	/* Interface text follows the user's interface font size. */
+	--anvil-text-smaller: var(--font-ui-smaller);
+	--anvil-text-small: var(--font-ui-small);
+	--anvil-text-medium: var(--font-ui-medium);
+
+	/* Roles, named for what they do, mapped to the theme. */
+	--anvil-border: var(--background-modifier-border);
+	--anvil-border-focus: var(--background-modifier-border-focus);
+	--anvil-hover: var(--background-modifier-hover);
+	--anvil-panel: var(--background-secondary);
+	--anvil-muted: var(--text-muted);
+	--anvil-faint: var(--text-faint);
+	--anvil-accent: var(--interactive-accent);
+	--anvil-error: var(--text-error);
+	--anvil-warning: var(--text-warning);
+
+	--anvil-transition: 120ms ease-in-out;
+}
+/* anvil-kit:tokens:end */
+
 .anvil-layouts {
 	width: 100%;
 }
@@ -1661,4 +1711,21 @@ button.al-palette-swatch:focus-visible {
 
 .anvil-layouts .al-image-align-right {
 	margin-left: auto;
+}
+
+/* Settings: each group a bordered card, as in every Anvil plugin's settings */
+
+.setting-group.al-settings-card .setting-items,
+.setting-group.al-settings-card-continued .setting-items {
+	border: 1px solid var(--anvil-border);
+}
+
+.setting-group.al-settings-card + .setting-group.al-settings-card,
+.setting-group.al-settings-card-continued + .setting-group.al-settings-card {
+	margin-top: var(--anvil-space-7);
+}
+
+/* A group continuing the one above (the font list under Custom fonts) sits close to it. */
+.setting-group.al-settings-card + .setting-group.al-settings-card-continued {
+	margin-top: var(--anvil-space-2);
 }
