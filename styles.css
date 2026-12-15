@@ -1725,7 +1725,24 @@ button.al-palette-swatch:focus-visible {
 	margin-top: var(--anvil-space-7);
 }
 
-/* A group continuing the one above (the font list under Custom fonts) sits close to it. */
+/*
+ * A group continuing the one above (the font list under Custom fonts) joins it as one
+ * card: no gap, square corners where they meet, and one border line between.
+ */
 .setting-group.al-settings-card + .setting-group.al-settings-card-continued {
-	margin-top: var(--anvil-space-2);
+	margin-top: 0;
+}
+
+.setting-group.al-settings-card:has(+ .al-settings-card-continued) .setting-items {
+	border-bottom-width: 0;
+	border-bottom-left-radius: 0;
+	border-bottom-right-radius: 0;
+	margin-bottom: 0;
+	padding-bottom: 0;
+}
+
+.setting-group.al-settings-card-continued .setting-items {
+	border-top-left-radius: 0;
+	border-top-right-radius: 0;
+	margin-top: 0;
 }
