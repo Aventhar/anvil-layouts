@@ -858,7 +858,7 @@ it. The common causes:
 
 Anvil-Layouts itself makes one network request, and only when you ask for it:
 **Install…** under *Sample layouts* downloads the sample files in `examples/` from this
-repository on GitHub, as tagged for the version you have (31 files, about 1 MB). It sends nothing
+repository on GitHub, as tagged for the version you have (30 files, about 1 MB). It sends nothing
 about you or your vault, and what arrives is notes, pictures and layouts — data, not
 code. It has no telemetry and no remote code, and it writes nothing outside your
 vault. The only other thing it reads from outside is a file you pick yourself, with
