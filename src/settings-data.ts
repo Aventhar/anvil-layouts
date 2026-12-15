@@ -3,17 +3,14 @@
  * Plain code, so the tests can run it without Obsidian.
  */
 
+import { DEFAULT_ANVIL_FOLDER, cleanAnvilFolder } from "./kit/folders";
+
 /** The folder every Anvil plugin keeps its files under, unless the user moves it. */
-export const DEFAULT_ANVIL_FOLDER = "Anvil";
+export { DEFAULT_ANVIL_FOLDER };
 
 /** The Anvil folder as saved, typed loosely: "Anvil" when it's empty. */
 export function anvilFolder(folder: string | undefined): string {
-	const clean = (folder ?? "")
-		.trim()
-		.replace(/\\/g, "/")
-		.replace(/\/{2,}/g, "/")
-		.replace(/^\/+|\/+$/g, "");
-	return clean || DEFAULT_ANVIL_FOLDER;
+	return cleanAnvilFolder(folder);
 }
 
 /**

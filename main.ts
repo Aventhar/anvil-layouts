@@ -15,6 +15,7 @@ import {
 	TFile,
 	TFolder,
 	ToggleComponent,
+	Vault,
 	WorkspaceLeaf,
 	debounce,
 	normalizePath,
@@ -41,8 +42,10 @@ import {
 	imageRefsIn,
 	parseBundle,
 	planImport,
+	followRenamedImages,
 	remapImageRefs,
 } from "./src/bundle";
+import { freePath, movedPath, nested } from "./src/anvil-folder";
 import { FontEntry, renameFamilyIn } from "./src/font-names";
 import { fromBase64, sameBytes, toBase64 } from "./src/bytes";
 import { CopiedStyle } from "./src/editor/style-copy";
@@ -93,12 +96,14 @@ import {
 import { Block, BlockStyle, InstanceSpec, LayoutTemplate } from "./src/types";
 import { createLayoutsApi } from "./src/api";
 import {
+	ANVIL_SUBFOLDERS,
 	AnvilToolsApi,
 	FontFamilySummary,
 	FontToInstall,
 	TOOLS_API_VERSION,
 	TOOLS_MODULES,
 	TOOLS_PLUGIN_ID,
+	anvilSubfolderOf,
 	onApi,
 	publishApi,
 } from "./src/kit";
@@ -137,9 +142,13 @@ interface AnvilLayoutsData {
 	fonts: FontEntry[];
 	/**
 	 * The Anvil folder, shared by every Anvil plugin. Anvil-Layouts writes into its
-	 * Layouts (saved exports), Images (pictures from imports) and Samples folders.
+	 * Exports, Images (pictures from imports) and Samples folders. While following
+	 * Anvil-Tools, this is Anvil-Tools' folder as last heard, so it holds while
+	 * Anvil-Tools is off.
 	 */
 	folder: string;
+	/** Use Anvil-Tools' Anvil folder, and set it from here. */
+	useToolsFolder: boolean;
 	/** The one-time notice about fonts moving to Anvil-Tools has been shown. */
 	fontsNoticeShown: boolean;
 	/** Layout id -> path of the note its editor preview takes data from ("Preview with…"). */
@@ -190,6 +199,7 @@ function defaultData(): AnvilLayoutsData {
 		presets: [],
 		fonts: [],
 		folder: DEFAULT_ANVIL_FOLDER,
+		useToolsFolder: true,
 		fontsNoticeShown: false,
 		previewNotes: {},
 		rescuedDraft: null,
@@ -203,6 +213,9 @@ function defaultData(): AnvilLayoutsData {
  * A popout opens at roughly the size the editor needs: three panes side by side are
  * cramped in whatever a default window happens to be.
  */
+/** How long after the Anvil folder stops changing its files move, so typing a name moves them once. */
+const MOVE_SETTLE_MS = 1500;
+
 const EDITOR_WINDOW_SIZE = { width: 1280, height: 860 };
 
 export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup {
@@ -394,6 +407,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	}
 
 	onunload(): void {
+		window.clearTimeout(this.moveTimer);
 		for (const doc of this.paletteDocs) this.applyPalette(doc, []);
 	}
 
@@ -505,7 +519,9 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		workspace.onLayoutReady(() => {
 			this.registerEvent(
 				vault.on("rename", (file, oldPath) => {
-					let changed = false;
+					// Pictures named by path follow, so a layout doesn't lose one moved or renamed.
+					const images = followRenamedImages(this.data.templates, this.data.savedStyles, oldPath, file.path);
+					let changed = images;
 					for (const [id, path] of Object.entries(this.data.previewNotes)) {
 						if (path === oldPath) this.data.previewNotes[id] = file.path;
 						else if (path.startsWith(`${oldPath}/`)) {
@@ -514,6 +530,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 						changed = true;
 					}
 					if (changed) void this.save();
+					if (images) for (const template of this.data.templates) this.notifyTemplateChanged(template.id);
 				})
 			);
 			this.registerEvent(
@@ -532,17 +549,132 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 
 	/** Where pictures arriving with an import are written. */
 	imageFolder(): string {
-		return normalizePath(`${anvilFolder(this.data.folder)}/Images`);
+		return normalizePath(anvilSubfolderOf(this.data.folder, "images"));
 	}
 
-	/** Where exports saved to the vault are written. */
+	/** Where exports saved to the vault are written: beside every Anvil plugin's. */
 	exportFolder(): string {
-		return normalizePath(`${anvilFolder(this.data.folder)}/Layouts`);
+		return normalizePath(anvilSubfolderOf(this.data.folder, "exports"));
 	}
 
 	/** Where sample layouts are offered to go. */
 	samplesFolder(): string {
-		return normalizePath(`${anvilFolder(this.data.folder)}/Samples`);
+		return normalizePath(anvilSubfolderOf(this.data.folder, "samples"));
+	}
+
+	/** Why Anvil-Tools' folder can't be followed now, or null when it can. */
+	toolsFolderUnavailable(): string | null {
+		if (!this.tools) return "Anvil-Tools isn't installed, or is turned off.";
+		if (!this.tools.anvilFolder || !this.tools.setAnvilFolder) return "Needs Anvil-Tools 1.0 or later.";
+		return null;
+	}
+
+	/** Whether the Anvil folder is Anvil-Tools' one now. */
+	followsTools(): boolean {
+		return this.data.useToolsFolder && this.toolsFolderUnavailable() === null;
+	}
+
+	/**
+	 * Sets the Anvil folder from these settings. Following Anvil-Tools, it's set there,
+	 * for every plugin, and comes back here as a change; otherwise it's this plugin's.
+	 */
+	async setAnvilFolder(value: unknown): Promise<void> {
+		// Typed in the settings tab: it's drawing the new value already, so isn't redrawn.
+		this.typingFolder = true;
+		try {
+			if (this.followsTools() && this.tools?.setAnvilFolder) {
+				await this.tools.setAnvilFolder(anvilFolder(String(value)));
+			} else {
+				await this.adoptAnvilFolder(anvilFolder(String(value)), true);
+			}
+		} finally {
+			this.typingFolder = false;
+		}
+	}
+
+	/** Set while the folder is being typed here, so the settings tab isn't redrawn under the cursor. */
+	private typingFolder = false;
+
+	/** Turns following Anvil-Tools' folder on or off. On, its folder is taken up at once. */
+	async setUseToolsFolder(on: boolean): Promise<void> {
+		this.data.useToolsFolder = on;
+		await this.save();
+		if (on && this.followsTools() && this.tools?.anvilFolder) {
+			await this.adoptAnvilFolder(anvilFolder(this.tools.anvilFolder()), true);
+		}
+	}
+
+	/** Makes `folder` the Anvil folder; with `move`, this plugin's files go there too. */
+	private async adoptAnvilFolder(folder: string, move: boolean): Promise<void> {
+		const from = anvilFolder(this.data.folder);
+		if (folder === from) return;
+		this.data.folder = folder;
+		await this.save();
+		if (move) this.anvilFolderMoved(from);
+		if (!this.typingFolder && this.settingTab.containerEl.isShown()) this.settingTab.update();
+	}
+
+	/** Where the Anvil folder was before a change still settling, while typing. */
+	private movingFrom: string | null = null;
+	private moveTimer = 0;
+
+	/** Waits for typing to stop, then moves Images and Samples from the folder first left. */
+	private anvilFolderMoved(from: string): void {
+		this.movingFrom ??= from;
+		window.clearTimeout(this.moveTimer);
+		this.moveTimer = window.setTimeout(() => {
+			const start = this.movingFrom;
+			this.movingFrom = null;
+			if (start) void this.moveOwnFiles(start, anvilFolder(this.data.folder));
+		}, MOVE_SETTLE_MS);
+	}
+
+	/**
+	 * Moves this plugin's folders, Images and Samples, from one Anvil folder to
+	 * another, with Obsidian's own rename, so links to them follow. Into an empty
+	 * place the folder moves whole; where one is already, file by file, a name taken
+	 * there getting " 2". Exports stay: they were made for taking elsewhere.
+	 */
+	private async moveOwnFiles(fromRoot: string, toRoot: string): Promise<void> {
+		if (fromRoot === toRoot) return;
+		const { vault, fileManager } = this.app;
+		const moved: string[] = [];
+		for (const kind of ["images", "samples"] as const) {
+			const from = normalizePath(anvilSubfolderOf(fromRoot, kind));
+			const to = normalizePath(anvilSubfolderOf(toRoot, kind));
+			const folder = vault.getFolderByPath(from);
+			if (!folder || nested(from, to)) continue;
+			try {
+				if (!vault.getAbstractFileByPath(to)) {
+					await this.ensureFolder(to.slice(0, to.lastIndexOf("/")));
+					await fileManager.renameFile(folder, to);
+				} else {
+					const files: TFile[] = [];
+					Vault.recurseChildren(folder, (child) => {
+						if (child instanceof TFile) files.push(child);
+					});
+					for (const file of files) {
+						const target = movedPath(file.path, from, to);
+						if (!target) continue;
+						await this.ensureFolder(target.slice(0, target.lastIndexOf("/")));
+						await fileManager.renameFile(file, freePath(target, (p) => vault.getAbstractFileByPath(p) !== null));
+					}
+					// The old folder goes, if moving left nothing in it.
+					let left = false;
+					Vault.recurseChildren(folder, (child) => {
+						if (child instanceof TFile) left = true;
+					});
+					if (!left) await fileManager.trashFile(folder);
+				}
+				moved.push(ANVIL_SUBFOLDERS[kind]);
+			} catch (error) {
+				console.error(`Anvil-Layouts: moving ${from} to ${to} failed`, error);
+				new Notice(`Anvil-Layouts couldn't move ${from} to ${to}. What's left is still in ${from}.`);
+			}
+		}
+		if (moved.length > 0) {
+			new Notice(`Anvil-Layouts moved its ${moved.join(" and ")} folders to ${toRoot}.`);
+		}
 	}
 
 	/**
@@ -555,6 +687,15 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 			this.tools = api;
 			if (this.settingTab.containerEl.isShown()) this.settingTab.update();
 			if (!api) return;
+			// Anvil-Tools' folder is the Anvil folder unless told otherwise. A change there
+			// moves this plugin's files too, unless it came by Sync with the files.
+			api.onAnvilFolderChanged?.((folder, _from, moved) => {
+				if (this.followsTools()) void this.adoptAnvilFolder(anvilFolder(folder), moved);
+			}, this);
+			// Changed while this plugin was off: catch up, once the vault is loaded.
+			this.app.workspace.onLayoutReady(() => {
+				if (this.followsTools() && api.anvilFolder) void this.adoptAnvilFolder(anvilFolder(api.anvilFolder()), true);
+			});
 			api.onFontsChanged((renamed) => {
 				void this.followRenamedFonts(renamed).then(() => this.forgetHandedOverFonts());
 				if (this.settingTab.containerEl.isShown()) this.settingTab.update();
@@ -1080,6 +1221,15 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		for (const layoutId of byLayout.keys()) this.notifyTemplateChanged(layoutId);
 	}
 
+	/** Saves the config into the Exports folder, dated: the path it was saved at. */
+	saveConfig(): Promise<string> {
+		return this.saveExport(
+			this.exportConfig(),
+			`Anvil-Layouts config ${new Date().toISOString().slice(0, 10)}`,
+			".config.json"
+		);
+	}
+
 	/** Presets and editor preferences, as a file that can be carried to another vault. */
 	exportConfig(): string {
 		return exportConfig(this.data.presets, {
@@ -1197,12 +1347,12 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	 * Saves an export into the vault rather than the clipboard: a layout carrying
 	 * pictures is too large to paste comfortably, and a file can be sent as it is.
 	 */
-	async saveExport(json: string, name: string): Promise<string> {
+	async saveExport(json: string, name: string, extension = ".layout.json"): Promise<string> {
 		const safe = name.replace(/[\\/:*?"<>|#^[\]]/g, "").trim() || "Layouts";
 		const bytes = new TextEncoder().encode(json);
 		return this.writeUnique(
 			this.exportFolder(),
-			`${safe}.layout.json`,
+			`${safe}${extension}`,
 			bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
 		);
 	}
@@ -1456,6 +1606,7 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 	}
 
 	getControlValue(key: string): unknown {
+		if (key === "folder") return anvilFolder(this.plugin.data.folder);
 		return this.plugin.data[key as ControlKey];
 	}
 
@@ -1469,8 +1620,9 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 				data.autoUpdateNotes = value === true;
 				break;
 			case "folder":
-				data.folder = anvilFolder(String(value));
-				break;
+				// Saved, and moved, by the plugin: perhaps in Anvil-Tools.
+				await this.plugin.setAnvilFolder(value);
+				return;
 		}
 		await this.plugin.save();
 	}
@@ -1600,11 +1752,31 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 				heading: "Files and fonts",
 				items: [
 					{
+						name: "Use Anvil folder location from Anvil-Tools settings",
+						desc: this.useToolsFolderDesc(),
+						render: (setting) => {
+							const unavailable = this.plugin.toolsFolderUnavailable();
+							setting.addToggle((toggle) =>
+								toggle
+									.setValue(this.plugin.data.useToolsFolder)
+									.setDisabled(unavailable !== null)
+									.onChange(async (on) => {
+										await this.plugin.setUseToolsFolder(on);
+										this.update();
+									})
+							);
+							if (unavailable) setting.settingEl.addClass("al-setting-unavailable");
+						},
+					},
+					{
 						name: "Anvil folder",
-						desc:
-							"Shared by every Anvil plugin. Anvil-Layouts saves exported layouts in its " +
-							"Layouts folder, pictures that come with imported layouts in Images, and " +
-							"offers Samples for the sample layouts. Files already saved stay where they are.",
+						desc: this.plugin.followsTools()
+							? "Anvil-Tools' folder, shared by every Anvil plugin that uses it: changing it here changes " +
+								"it there. Anvil-Layouts keeps exports in its Exports folder, pictures that come with " +
+								"imported layouts in Images, and samples in Samples. Changing it moves Images and Samples."
+							: "Anvil-Layouts keeps exports in its Exports folder, pictures that come with imported " +
+								"layouts in Images, and samples in Samples. Changing it moves Images and Samples. " +
+								"Files you put elsewhere stay there.",
 						control: { type: "folder", key: "folder", placeholder: DEFAULT_ANVIL_FOLDER, includeRoot: false },
 					},
 					{
@@ -1646,13 +1818,17 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 					{
 						name: "Export config",
 						desc:
-							"Copies your saved presets and editor preferences. Layouts are exported " +
-							"separately, above.",
+							"Saves your saved presets and editor preferences as a .config.json file in the " +
+							"Exports folder under the Anvil folder. Layouts are exported separately, above.",
 						render: (setting) => {
 							setting.addButton((btn) =>
-								btn.setButtonText("Copy config").onClick(async () => {
-									await navigator.clipboard.writeText(this.plugin.exportConfig());
-									new Notice("Config copied to the clipboard.");
+								btn.setButtonText("Save to vault").onClick(async () => {
+									try {
+										const path = await this.plugin.saveConfig();
+										new Notice(`Config saved to ${path}.`);
+									} catch (err) {
+										new Notice(`Could not save: ${err instanceof Error ? err.message : String(err)}`);
+									}
 								})
 							);
 						},
@@ -1828,6 +2004,15 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 				);
 			},
 		};
+	}
+
+	/** What the Anvil-Tools folder row says, with why it's greyed out when it is. */
+	private useToolsFolderDesc(): string {
+		const unavailable = this.plugin.toolsFolderUnavailable();
+		const base =
+			"On, Anvil-Layouts uses the Anvil folder set in Anvil-Tools, and changing it here changes it " +
+			"for every Anvil plugin. Off, Anvil-Layouts keeps a folder of its own.";
+		return unavailable ? `${base} ${unavailable} Until then, the folder below is used as it is.` : base;
 	}
 
 	/** What the Fonts row says: where fonts are now, and any kept from before 2.0. */
@@ -2062,8 +2247,8 @@ class ImportConfigModal extends Modal {
 		this.titleEl.setText("Import config");
 		this.contentEl.createEl("p", {
 			text:
-				"Paste a Anvil-Layouts config. Presets merge into yours, and a preset of the " +
-				"same name on the same field is updated rather than duplicated.",
+				"Choose a saved .config.json file, or paste a config. Presets merge into yours, " +
+				"and a preset of the same name on the same field is updated rather than duplicated.",
 		});
 
 		const input = this.contentEl.createEl("textarea", {
@@ -2072,25 +2257,34 @@ class ImportConfigModal extends Modal {
 		});
 		input.addEventListener("input", () => (this.value = input.value));
 
-		new Setting(this.contentEl).addButton((btn) =>
-			btn
-				.setButtonText("Import")
-				.setCta()
-				.onClick(async () => {
-					try {
-						const { added, replaced } = await this.plugin.importConfig(this.value);
-						new Notice(
-							`Imported ${added} new preset(s), updated ${replaced}.`
-						);
-						this.close();
-						this.onDone();
-					} catch (err) {
-						new Notice(
-							`Import failed: ${err instanceof Error ? err.message : String(err)}`
-						);
-					}
+		new Setting(this.contentEl)
+			.addButton((btn) =>
+				btn.setButtonText("Choose file…").onClick(async () => {
+					const [file] = await chooseFiles(this.contentEl.doc, ".json", false);
+					if (!file) return;
+					this.value = await file.text();
+					input.value = this.value;
 				})
-		);
+			)
+			.addButton((btn) =>
+				btn
+					.setButtonText("Import")
+					.setCta()
+					.onClick(async () => {
+						try {
+							const { added, replaced } = await this.plugin.importConfig(this.value);
+							new Notice(
+								`Imported ${added} new preset(s), updated ${replaced}.`
+							);
+							this.close();
+							this.onDone();
+						} catch (err) {
+							new Notice(
+								`Import failed: ${err instanceof Error ? err.message : String(err)}`
+							);
+						}
+					})
+			);
 	}
 
 	onClose(): void {

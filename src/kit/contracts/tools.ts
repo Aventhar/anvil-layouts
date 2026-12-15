@@ -1,4 +1,4 @@
-// Generated from anvil-kit 0.5.0. Do not edit: change anvil-kit, then run its `npm run sync`.
+// Generated from anvil-kit 0.5.1. Do not edit: change anvil-kit, then run its `npm run sync`.
 /**
  * What Anvil-Tools offers the rest of the suite.
  *
@@ -102,6 +102,28 @@ export interface AnvilToolsApi extends AnvilApi {
 	 */
 	installFonts?(fonts: FontToInstall[]): Promise<InstalledFonts | null>;
 
+	/**
+	 * The Anvil folder, as set in Anvil-Tools' settings: where every Anvil plugin keeps
+	 * the files it makes. Other plugins follow it unless the user turns that off.
+	 *
+	 * Optional, like the two below: Anvil-Tools before 1.0.0 doesn't have them.
+	 */
+	anvilFolder?(): string;
+	/**
+	 * Sets the Anvil folder, as changing it in Anvil-Tools' settings would: Anvil-Tools
+	 * moves its own files there, and onAnvilFolderChanged tells every follower, which
+	 * moves its own.
+	 */
+	setAnvilFolder?(folder: string): Promise<void>;
+	/**
+	 * Calls back when the Anvil folder changes, in these settings or from another
+	 * device, with where it was. `moved` is false for a change that came by Sync: the
+	 * files came with it, or will, so a follower should not move its own.
+	 */
+	onAnvilFolderChanged?(
+		callback: (folder: string, from: string, moved: boolean) => void,
+		owner: Component
+	): void;
 	/** Calls back when a module is switched on or off, or its settings change. */
 	onModulesChanged(callback: () => void, owner: Component): void;
 }

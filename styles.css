@@ -1105,6 +1105,11 @@ body {
 	color: var(--text-error);
 }
 
+/* A setting that can't be used now, such as one needing Anvil-Tools: greyed out. */
+.al-setting-unavailable .setting-item-name {
+	color: var(--text-faint);
+}
+
 /*
  * A block's Font Weight and Italic reach its headings too. Obsidian sets both on every
  * heading directly — font-weight: var(--font-weight), font-style: var(--h1-style) —

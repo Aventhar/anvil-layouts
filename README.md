@@ -734,7 +734,7 @@ Layouts are portable text. Under Settings → Anvil-Layouts → Layouts:
   fonts the layouts use, and Anvil-Tools exports them as a font package. A nested layout can also be exported on its
   own — the parent is not dragged along.
 - **Export selected layouts** picks several at once, and can **Copy** them or **Save
-  to vault** as a `.layout.json` file in `Anvil/Layouts/`. A layout carrying
+  to vault** as a `.layout.json` file in `Anvil/Exports/`, beside every Anvil plugin's exports. A layout carrying
   pictures can run to a few hundred kilobytes or more — the dialog says how
   much the pictures add — which is easier to send as a file than to paste.
 - **Import layouts** takes a single layout or a whole package, pasted or from
@@ -769,7 +769,9 @@ refuses it with a message rather than importing half. A damaged export is refuse
 whole too: everything in it is checked before anything is saved.
 
 **Export config** and **Import config** move your presets and editor preferences
-separately, so "my setup" and "this design" travel independently.
+separately, so "my setup" and "this design" travel independently. **Export config**
+saves a dated file, `Anvil-Layouts config 2026-12-15.config.json`, in `Exports` under
+the Anvil folder; **Import config** takes that file (**Choose file…**) or pasted text.
 
 ---
 
@@ -811,9 +813,22 @@ place, and **Delete**.
 **Colors** — **Add color**, and a row per color: its name, the color (a picker, or
 any CSS color typed in), where it is used, and **Delete**.
 
-**Files and fonts** — the *Anvil folder*, shared by every Anvil plugin (`Anvil` unless
-you change it), and where fonts are now: any imported before 2.0 are listed, with
-**Hand over to Anvil-Tools**.
+**Files and fonts** — where fonts are now (any imported before 2.0 are listed, with
+**Hand over to Anvil-Tools**), and the *Anvil folder*, shared by every Anvil plugin
+(`Anvil` unless you change it):
+
+- **Use Anvil folder location from Anvil-Tools settings** — on by default. Anvil-Layouts
+  then uses the folder set in [Anvil-Tools](https://github.com/Aventhar/anvil-tools),
+  and changing the folder here changes it there, for every Anvil plugin. Off,
+  Anvil-Layouts keeps a folder of its own. Greyed out while Anvil-Tools (1.0 or later)
+  isn't installed or is off; the folder last used stays in use meanwhile.
+- **Anvil folder** — changing it moves Anvil-Layouts' `Images` and `Samples` folders
+  there, with Obsidian's own rename, so links follow. Where a folder of that name is
+  already, files move in beside what's there, and a name taken gets " 2". Exports stay
+  where they were saved.
+
+A picture a layout names by its path follows it when it's renamed or moved, in the
+Anvil folder or anywhere else in the vault.
 
 Folding properties as a note opens is now
 [Anvil-Tools](https://github.com/Aventhar/anvil-tools)' *Fold properties*.
@@ -863,7 +878,9 @@ adds new notes. Each write goes through Obsidian's own locked read-modify-write,
 an edit made meanwhile is not overwritten.
 
 It creates files in the Anvil folder, `Anvil/` unless you change it: pictures that
-arrive with an import in `Images/`, and exports you save to the vault in `Layouts/`.
+arrive with an import in `Images/`, and exports you save to the vault, layouts and
+config, in `Exports/`.
+Changing the Anvil folder moves `Images/` and `Samples/` with it.
 Installing the samples writes them into the folder you choose, `Samples/` unless you
 pick another. Handing fonts over to Anvil-Tools sends their old files to the trash,
 as any deleted file goes, once Anvil-Tools has its own copies.

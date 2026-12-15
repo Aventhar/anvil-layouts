@@ -8,6 +8,8 @@
 import { Block, BlockStyle, LayoutTemplate, MAX_TEMPLATE_DEPTH } from "./types";
 import { Embedding, FontStyle, familiesIn } from "./font-names";
 import { SavedStyle } from "./saved-styles";
+import { movedPath } from "./anvil-folder";
+import { stripEmbedSyntax } from "./renderer";
 
 /**
  * A font file carried inside an export made before 2.0. Exports no longer carry
@@ -244,6 +246,30 @@ export function imageRefsIn(templates: LayoutTemplate[], styles: SavedStyle[] = 
 		if (value && !NOT_A_VAULT_FILE.test(value)) refs.add(get() as string);
 	});
 	return Array.from(refs);
+}
+
+/**
+ * After a file or folder in the vault is renamed: every picture reference naming it,
+ * or a file inside it, by its path, names the new path. A reference by bare name finds
+ * the file wherever it is, so it needs nothing. True if anything changed.
+ */
+export function followRenamedImages(
+	templates: LayoutTemplate[],
+	styles: SavedStyle[],
+	oldPath: string,
+	newPath: string
+): boolean {
+	let changed = false;
+	eachImageRef(templates, styles, (get, set) => {
+		const value = get();
+		if (!value) return;
+		const path = stripEmbedSyntax(value);
+		const next = movedPath(path, oldPath, newPath);
+		if (next === null) return;
+		set(value.replace(path, next));
+		changed = true;
+	});
+	return changed;
 }
 
 /** Points picture references at where the pictures were stored. Changes what it is given. */
