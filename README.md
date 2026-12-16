@@ -55,6 +55,7 @@ from the note's own section.</td>
 - [Showing only what a note has](#showing-only-what-a-note-has)
 - [Saving, and what it does to your notes](#saving-and-what-it-does-to-your-notes)
 - [Sharing layouts](#sharing-layouts)
+- [Better together](#better-together)
 - [Commands](#commands)
 - [Settings](#settings)
 - [When something will not render](#when-something-will-not-render)
@@ -775,6 +776,49 @@ saves a dated file, `Anvil-Layouts config 2026-12-15.config.json`, in `Exports` 
 the Anvil folder; **Import config** takes that file (**Choose file…**) or pasted text.
 
 ---
+
+## Better together
+
+Anvil-Layouts is part of the **Anvil suite**: plugins for Obsidian by the same author, built to work on their own and to work better side by side. They share one look, one folder and one set of habits, so moving between them feels like using one tool.
+
+| Plugin | What it does |
+|---|---|
+| [Anvil-Layouts](https://github.com/Aventhar/anvil-layouts) | Design a page once and reuse it across notes, filled from each note's properties or typed in place. |
+| [Anvil-Tools](https://github.com/Aventhar/anvil-tools) | Everyday helpers, each off until you want it: fonts, glyphs, folding, views, backups and more. |
+| Anvil-Landmarks *(in development)* | Turn any picture into a scene to explore: zoom, layers, measuring and travel time, and landmarks that link to notes. |
+
+What they share:
+
+- **One Anvil folder.** Everything the plugins make (exports, imported fonts,
+  pictures, icon sets, samples, backups) goes in one folder of your choosing, each
+  kind in its own subfolder. Anvil-Tools holds the setting. The other plugins follow
+  it by default, and changing it in any of them changes it for all.
+- **Your fonts, everywhere.** Anvil-Tools' Import fonts brings font files into the
+  vault. Every other Anvil plugin lists them in its font picker, each shown in itself,
+  and follows along when one is renamed.
+- **The same pickers.** Choosing a font, or a glyph (a font character, an emoji, an
+  icon or an SVG picture), opens the same window in every plugin. The glyph picker
+  remembers its size, folder and skin tone across them.
+- **One owner per job.** Where two plugins could do the same thing, one does it and
+  the other steps aside, so it never happens twice. Folding a note's properties as it
+  opens, for example, belongs to Anvil-Tools' Fold properties.
+- **They look and feel alike.** Settings, dialogs and wording follow the same rules,
+  colours always come from your theme, and everything works on phones and tablets
+  unless it says **Desktop only**.
+- **Each stands alone.** The plugins talk through small published interfaces, never
+  each other's insides. Install one, two or all of them in any order. When one is
+  missing, switched off or older, the others carry on with what they have.
+
+With Anvil-Layouts in particular:
+
+- **Fonts from Anvil-Tools** appear in the editor's font list. A layout export says
+  which of them it uses, and Anvil-Tools can pack those fonts so they travel with it.
+- **Fold properties** in Anvil-Tools can leave notes that hold a layout open, so the
+  properties a layout reads stay in view while you fill them in.
+- **Inline glyphs** in Anvil-Tools work inside layouts, so a statblock can show
+  action symbols from an icon font, or a recipe card its status markers.
+- **Anvil-Landmarks**, when it arrives, can show a landmark's note drawn with its
+  layout, so a place on a map pops up as a finished card.
 
 ## Commands
 

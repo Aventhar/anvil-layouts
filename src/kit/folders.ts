@@ -1,4 +1,4 @@
-// Generated from anvil-kit 1.1.0. Do not edit: change anvil-kit, then run its `npm run sync`.
+// Generated from anvil-kit 1.2.0. Do not edit: change anvil-kit, then run its `npm run sync`.
 /**
  * The Anvil folder: one folder in the vault that every Anvil plugin keeps the files it
  * makes in, each kind in a subfolder named for it. Anvil-Tools owns the setting; the
@@ -14,7 +14,9 @@ export const ANVIL_SUBFOLDERS = {
 	backups: "Backups",
 	/** Spelling list (Anvil-Tools). */
 	dictionary: "Dictionary",
-	/** Exports and packages of every plugin: layouts, fonts. */
+	/** Drawing layers of scenes, as SVG (Anvil-Landmarks). */
+	drawings: "Drawings",
+	/** Exports and packages of every plugin: layouts, fonts, scenes, units. */
 	exports: "Exports",
 	/** Font files (Anvil-Tools' Import fonts). */
 	fonts: "Fonts",

@@ -1,4 +1,4 @@
-// Generated from anvil-kit 1.1.0. Do not edit: change anvil-kit, then run its `npm run sync`.
+// Generated from anvil-kit 1.2.0. Do not edit: change anvil-kit, then run its `npm run sync`.
 /**
  * What Anvil-Tools offers the rest of the suite.
  *
@@ -6,6 +6,7 @@
  */
 
 import type { Component } from "obsidian";
+import type { GlyphListResult } from "../glyphs";
 import type { AnvilApi } from "../registry";
 
 export const TOOLS_PLUGIN_ID = "anvil-tools";
@@ -126,4 +127,14 @@ export interface AnvilToolsApi extends AnvilApi {
 	): void;
 	/** Calls back when a module is switched on or off, or its settings change. */
 	onModulesChanged(callback: () => void, owner: Component): void;
+
+	/**
+	 * Every character a font has, with the names the font gives them, for the glyph
+	 * picker (GlyphPickerModal): or why they can't be listed. `font` is a family name or
+	 * var(--font-…), as the font picker saves it; `doc` is the document the picker is
+	 * in, whose styles say which fonts are loaded.
+	 *
+	 * Optional: Anvil-Tools before 1.5.0 doesn't have it.
+	 */
+	glyphsOf?(font: string, doc: Document): Promise<GlyphListResult>;
 }
