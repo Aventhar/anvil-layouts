@@ -1,7 +1,7 @@
 import { BlockStyle } from "../../types";
 import { SavedStyle } from "../../saved-styles";
 import { FaceLike } from "../../font-names";
-import { PaletteColor } from "../../palette";
+import { PaletteStore } from "../../kit";
 import { App, TFile } from "obsidian";
 import { CustomPreset } from "../../presets";
 import { Block, LayoutTemplate } from "../../types";
@@ -11,8 +11,8 @@ import { Block, LayoutTemplate } from "../../types";
 export interface InspectorContext {
 	/** For opening help dialogs. */
 	app: App;
-	/** The vault's named colors, for color fields. */
-	palette?: () => PaletteColor[];
+	/** The suite's named colors, for color fields. */
+	palette?: PaletteStore | null;
 	/** The note the preview shows data from, for suggesting the names it uses. */
 	previewNote?: () => TFile | null;
 	/** All saved layouts, for the nested-layout picker. */

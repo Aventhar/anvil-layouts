@@ -66,15 +66,7 @@ import { PickLayoutModal } from "./src/editor/choose-layout";
 import { isImageFile } from "./src/editor/image-picker";
 import { chooseFiles } from "./src/choose-files";
 import { blockListPlan } from "./src/reorder";
-import {
-	PaletteColor,
-	bakeColor,
-	colorIdFor,
-	colorUses,
-	missingColors,
-	paletteDeclarations,
-	refreshFallbacks,
-} from "./src/palette";
+import { PaletteColor, bakeColor, colorUses, currentColorsIn, missingColors, refreshFallbacks } from "./src/palette";
 import { layoutIdsIn, relinkLayouts } from "./src/fences";
 import { FoldOutcome, NEEDS_TEXT_FALLBACK, foldSections } from "./src/fold";
 import {
@@ -103,7 +95,9 @@ import {
 	TOOLS_API_VERSION,
 	TOOLS_MODULES,
 	TOOLS_PLUGIN_ID,
+	PaletteStore,
 	anvilSubfolderOf,
+	drawPaletteRow,
 	onApi,
 	publishApi,
 } from "./src/kit";
@@ -161,8 +155,12 @@ interface AnvilLayoutsData {
 	rescuedDraft: LayoutTemplate | null;
 	/** Layouts offered as starting points in the New layout gallery, in the order added. */
 	starterIds: string[];
-	/** Named colors any color field can use. See src/palette.ts. */
-	palette: PaletteColor[];
+	/**
+	 * The palette as it was kept here before 2.3.0. It now lives in the Anvil folder,
+	 * shared by every Anvil plugin (anvil-kit's PaletteStore); what's found here is
+	 * moved in there and dropped. See movePaletteIn.
+	 */
+	palette?: PaletteColor[];
 	/** Which shape this file is in. See migrateData. */
 	dataVersion: number;
 }
@@ -204,7 +202,6 @@ function defaultData(): AnvilLayoutsData {
 		previewNotes: {},
 		rescuedDraft: null,
 		starterIds: [],
-		palette: [],
 		dataVersion: DATA_VERSION,
 	};
 }
@@ -368,11 +365,12 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 
 		this.addRibbonIcon("layout-grid", "Open layout editor", () => void this.openEditor());
 
+		// Before the settings tab, which lists the palette as soon as it's added.
+		this.setUpPalette();
 		this.addSettingTab(this.settingTab);
 
 		this.setUpFiles();
 		this.setUpTools();
-		this.setUpPalette();
 
 		// Last, so another Anvil plugin told of it finds everything ready.
 		publishApi(this, createLayoutsApi(this, this.manifest.version));
@@ -393,8 +391,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 
 		// Notes redraw for each layout that changed, arrived or went; for all of them
 		// when the styles or colors they may share changed.
-		const shared = (data: AnvilLayoutsData): string =>
-			JSON.stringify([data.savedStyles, data.palette]);
+		const shared = (data: AnvilLayoutsData): string => JSON.stringify(data.savedStyles);
 		const everything = shared(before) !== shared(next);
 		const oldText = new Map(before.templates.map((t) => [t.id, JSON.stringify(t)]));
 		const newText = new Map(next.templates.map((t) => [t.id, JSON.stringify(t)]));
@@ -402,87 +399,102 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 			if (everything || oldText.get(id) !== newText.get(id)) this.notifyTemplateChanged(id);
 		}
 
-		this.repaint();
+		// A device still on an earlier version saved its palette here: move it in too.
+		if (next.palette?.length) void this.movePaletteIn();
 		if (this.settingTab.containerEl.isShown()) this.settingTab.update();
 	}
 
 	onunload(): void {
 		window.clearTimeout(this.moveTimer);
-		for (const doc of this.paletteDocs) this.applyPalette(doc, []);
 	}
 
-	/** Documents the palette is defined on, and which colors each was given. */
-	private paletteDocs = new Set<Document>();
-	private paletteApplied = new WeakMap<Document, string[]>();
-
 	/**
-	 * Defines the palette's colors on every window, as CSS variables on the body, so a
-	 * color field naming one follows it — in notes, popouts and the editor alike.
+	 * The suite's palette: named colors any color field can use, kept in the Anvil
+	 * folder and shared with every Anvil plugin. The kit defines them on every window.
 	 */
+	palette!: PaletteStore;
+	/** The palette as last seen, to tell what a change changed. Null until it's first read. */
+	private knownColors: PaletteColor[] | null = null;
+
 	private setUpPalette(): void {
-		const { workspace } = this.app;
-		this.applyPalette(activeDocument);
-		this.registerEvent(workspace.on("window-open", (_, win) => this.applyPalette(win.document)));
-		workspace.onLayoutReady(() => {
-			workspace.iterateAllLeaves((leaf) => this.applyPalette(leaf.view.containerEl.doc));
+		this.palette = this.addChild(new PaletteStore(this.app, { folder: () => anvilFolder(this.data.folder) }));
+		this.register(this.palette.onChange((colors) => this.paletteChanged(colors)));
+		this.app.workspace.onLayoutReady(() => {
+			void this.palette.reload().then(() => this.movePaletteIn());
 		});
 	}
 
-	/** Sets the palette on one document, removing colors it no longer has. */
-	private applyPalette(doc: Document, palette = this.data.palette): void {
-		const declarations = paletteDeclarations(palette);
-		const keep = new Set(declarations.map(([name]) => name));
-		for (const name of this.paletteApplied.get(doc) ?? []) {
-			if (!keep.has(name)) doc.body.style.removeProperty(name);
+	/**
+	 * The palette changed, here or in another plugin or on another device. A color
+	 * deleted is written into whatever used it, and a color changed has its copies
+	 * brought up to date, neither changing how anything looks. Settings redraw when
+	 * the list itself changed, not while a color is being picked.
+	 */
+	private paletteChanged(colors: PaletteColor[]): void {
+		const before = this.knownColors;
+		this.knownColors = colors;
+		if (!before) return;
+		// No file is a palette not there yet (Sync, a folder moving), not one emptied.
+		const fileThere = this.app.vault.getFileByPath(this.palette.path) !== null;
+		const ids = new Set(colors.map((c) => c.id));
+		const changed = new Set<string>();
+		if (fileThere) {
+			for (const gone of before.filter((c) => !ids.has(c.id))) {
+				for (const id of bakeColor(this.data.templates, this.data.savedStyles, gone)) changed.add(id);
+			}
 		}
-		for (const [name, value] of declarations) doc.body.style.setProperty(name, value);
-		this.paletteApplied.set(doc, Array.from(keep));
-		this.paletteDocs.add(doc);
-	}
-
-	private repaint(): void {
-		for (const doc of this.paletteDocs) this.applyPalette(doc);
-	}
-
-	paletteColor(id: string): PaletteColor | undefined {
-		return this.data.palette.find((c) => c.id === id);
-	}
-
-	async addPaletteColor(name: string, value: string): Promise<PaletteColor> {
-		const color = { id: colorIdFor(name, this.data.palette), name, value };
-		this.data.palette.push(color);
-		this.repaint();
-		await this.save();
-		return color;
-	}
-
-	async renamePaletteColor(id: string, name: string): Promise<void> {
-		const color = this.paletteColor(id);
-		if (!color || !name.trim()) return;
-		color.name = name.trim();
-		await this.save();
+		if (changed.size > 0) {
+			void this.save();
+			for (const layoutId of changed) this.notifyTemplateChanged(layoutId);
+		}
+		const recolored = before.some((old) => colors.some((c) => c.id === old.id && c.value !== old.value));
+		if (recolored) this.settlePaletteValues();
+		const list = (cs: PaletteColor[]): string => JSON.stringify(cs.map((c) => [c.id, c.name]));
+		if (list(before) !== list(colors) && this.settingTab.containerEl.isShown()) this.settingTab.update();
 	}
 
 	/**
-	 * Changes a color. Every window shows it at once; the copies of its value kept in
-	 * layouts for export are brought up to date once the picking settles.
+	 * Moves the palette kept in data.json before 2.3.0 into the shared one. A color the
+	 * shared palette already has under the same id keeps the shared value, and the user
+	 * is told, as layouts using it now show that value.
 	 */
-	setPaletteValue(id: string, value: string): void {
-		const color = this.paletteColor(id);
-		if (!color || !value.trim()) return;
-		color.value = value.trim();
-		this.repaint();
-		this.settlePaletteValues();
+	private async movePaletteIn(): Promise<void> {
+		const own = this.data.palette;
+		if (!own?.length || this.palette.readOnly || this.movingPaletteIn) return;
+		this.movingPaletteIn = true;
+		try {
+			const { conflicts } = await this.palette.merge(own);
+			delete this.data.palette;
+			await this.save();
+			if (conflicts.length > 0) {
+				const names = conflicts.map((c) => `${c.theirs.name} (kept ${c.kept.value}, not ${c.theirs.value})`).join(", ");
+				new Notice(
+					`Anvil-Layouts moved its colors into the palette every Anvil plugin shares. ` +
+						`Some were there already with another value, which is kept: ${names}.`,
+					0
+				);
+			}
+		} catch (error) {
+			console.error("Anvil-Layouts: moving the palette into the Anvil folder failed", error);
+		} finally {
+			this.movingPaletteIn = false;
+		}
 	}
+	private movingPaletteIn = false;
 
+	/**
+	 * The copies of the palette's values kept in layouts for export, brought up to date
+	 * once picking settles. Every window already shows the new value.
+	 */
 	private settlePaletteValues = debounce(
 		() => {
 			const changed = new Set<string>();
-			for (const color of this.data.palette) {
+			for (const color of this.palette.colors()) {
 				for (const id of refreshFallbacks(this.data.templates, this.data.savedStyles, color)) {
 					changed.add(id);
 				}
 			}
+			if (changed.size === 0) return;
 			void this.save();
 			// The layouts look the same — the variable already changed — but their JSON
 			// did, so anything comparing it should hear.
@@ -492,15 +504,12 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		true
 	);
 
-	/** Deletes a color, writing its value into everything that used it. */
-	async deletePaletteColor(id: string): Promise<void> {
-		const color = this.paletteColor(id);
-		if (!color) return;
-		const changed = bakeColor(this.data.templates, this.data.savedStyles, color);
-		this.data.palette = this.data.palette.filter((c) => c.id !== id);
-		this.repaint();
-		await this.save();
-		for (const layoutId of changed) this.notifyTemplateChanged(layoutId);
+	/**
+	 * Brings a layout's or style's references to palette colors up to date as it's
+	 * saved: the suite's variable name, and the color as it is now.
+	 */
+	currentColors(templates: LayoutTemplate[], styles: SavedStyle[] = []): void {
+		currentColorsIn(templates, styles, this.palette.colors());
 	}
 
 	paletteColorUses(id: string): { settings: number; layouts: string[] } {
@@ -611,6 +620,8 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		this.data.folder = folder;
 		await this.save();
 		if (move) this.anvilFolderMoved(from);
+		// Moved by Sync, with its files: the palette is read from there.
+		else void this.palette.reload();
 		if (!this.typingFolder && this.settingTab.containerEl.isShown()) this.settingTab.update();
 	}
 
@@ -638,6 +649,12 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	private async moveOwnFiles(fromRoot: string, toRoot: string): Promise<void> {
 		if (fromRoot === toRoot) return;
 		const { vault, fileManager } = this.app;
+		// The palette is every Anvil plugin's: whichever notices first moves it.
+		try {
+			await this.palette.moveFolder(fromRoot, toRoot);
+		} catch (error) {
+			console.error("Anvil-Layouts: moving the palette failed", error);
+		}
 		const moved: string[] = [];
 		for (const kind of ["images", "samples"] as const) {
 			const from = normalizePath(anvilSubfolderOf(fromRoot, kind));
@@ -996,6 +1013,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 			name: name.trim() || "Untitled style",
 			style: JSON.parse(JSON.stringify(style)) as BlockStyle,
 		};
+		this.currentColors([], [saved]);
 		this.data.savedStyles.push(saved);
 		await this.save();
 		return saved;
@@ -1006,6 +1024,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		const saved = this.savedStyle(id);
 		if (!saved) return;
 		saved.style = JSON.parse(JSON.stringify(style)) as BlockStyle;
+		this.currentColors([], [saved]);
 		await this.save();
 		this.notifyStyleChanged(id);
 	}
@@ -1404,9 +1423,15 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 
 		// Palette colors the arriving layouts name and this vault lacks, from the
 		// colors they were made with.
-		const colors = missingColors(plan.add, styles.add, this.data.palette);
-		this.data.palette.push(...colors);
-		if (colors.length > 0) this.repaint();
+		const colors = missingColors(plan.add, styles.add, this.palette.colors());
+		if (colors.length > 0) {
+			try {
+				await this.palette.merge(colors);
+			} catch (error) {
+				// A palette from a newer version isn't written: the layouts show their fallbacks.
+				console.error("Anvil-Layouts: adding imported colors to the palette failed", error);
+			}
+		}
 
 		for (const template of plan.add) {
 			const index = this.data.templates.findIndex((t) => t.id === template.id);
@@ -1739,15 +1764,27 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 				type: "list",
 				heading: "Colors",
 				emptyState:
-					"Named colors every color field offers, at the top of its picker. Change one here " +
-					"and every layout using it follows.",
-				addItem: {
-					name: "Add color",
-					action: () => {
-						void this.plugin.addPaletteColor("New color", "#888888").then(() => this.update());
-					},
-				},
-				items: this.plugin.data.palette.map((color) => this.colorRow(color)),
+					"Named colors every color field offers, at the top of its picker, in every Anvil " +
+					"plugin. Change one here and everything using it follows.",
+				addItem: this.plugin.palette.readOnly
+					? undefined
+					: {
+							name: "Add color",
+							action: () => {
+								void this.plugin.palette.add("New color", "#888888").then(() => this.update());
+							},
+						},
+				items: [
+					...(this.plugin.palette.readOnly
+						? [
+								{
+									name: "Saved by a newer version",
+									desc: "An Anvil plugin newer than this one saved these colors. Update Anvil-Layouts to change them.",
+								},
+							]
+						: []),
+					...this.plugin.palette.colors().map((color) => this.colorRow(color)),
+				],
 			},
 			{
 				type: "group",
@@ -1965,45 +2002,15 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 					: `Used ${uses.settings} time${uses.settings === 1 ? "" : "s"}` +
 						(uses.layouts.length ? ` in ${uses.layouts.join(", ")}` : " in saved styles"),
 			render: (setting) => {
-				setting.addText((t) => {
-					t.setValue(color.name);
-					t.inputEl.setAttr("aria-label", "Color name");
-					t.inputEl.addEventListener("change", () => {
-						void this.plugin.renamePaletteColor(color.id, t.getValue()).then(() => this.update());
-					});
+				drawPaletteRow(setting, this.plugin.palette, color, {
+					confirmDelete: () =>
+						uses.settings === 0 ||
+						setting.settingEl.win.confirm(
+							`Delete the color “${color.name}”? Everything using it keeps its look: ` +
+								"the color is written into each setting instead."
+						),
+					changed: () => this.update(),
 				});
-				let valueBox: { setValue(v: string): unknown } | null = null;
-				setting.addColorPicker((picker) => {
-					// The native picker only knows #rrggbb; anything else stays in the box beside.
-					if (/^#[0-9a-f]{6}$/i.test(color.value)) picker.setValue(color.value);
-					picker.onChange((hex) => {
-						this.plugin.setPaletteValue(color.id, hex);
-						valueBox?.setValue(hex);
-					});
-				});
-				setting.addText((t) => {
-					valueBox = t;
-					t.setValue(color.value);
-					t.inputEl.setAttr("aria-label", "Color value");
-					t.inputEl.addClass("al-palette-value");
-					t.inputEl.addEventListener("change", () => this.plugin.setPaletteValue(color.id, t.getValue()));
-				});
-				setting.addButton((btn) =>
-					btn
-						.setButtonText("Delete")
-						.setDestructive()
-						.onClick(async () => {
-							if (uses.settings > 0) {
-								const ok = setting.settingEl.win.confirm(
-									`Delete the color “${color.name}”? Everything using it keeps its look: ` +
-										"the color is written into each setting instead."
-								);
-								if (!ok) return;
-							}
-							await this.plugin.deletePaletteColor(color.id);
-							this.update();
-						})
-				);
 			},
 		};
 	}

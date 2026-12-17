@@ -41,7 +41,7 @@
               "align": "center"
             },
             "style": {
-              "background": "var(--al-color-pf2e-crimson, #6d1414)",
+              "background": "var(--anvil-color-pf2e-crimson, #6d1414)",
               "padding": "9px 14px"
             },
             "children": [
@@ -50,7 +50,7 @@
                 "type": "image",
                 "style": {
                   "imageWidth": "24px",
-                  "imageRecolor": "var(--al-color-pf2e-cream, #f6ece0)",
+                  "imageRecolor": "var(--anvil-color-pf2e-cream, #f6ece0)",
                   "imageAlign": "center"
                 },
                 "content": {
@@ -66,7 +66,7 @@
                 "type": "heading",
                 "level": 2,
                 "style": {
-                  "color": "var(--al-color-pf2e-cream, #f6ece0)",
+                  "color": "var(--anvil-color-pf2e-cream, #f6ece0)",
                   "fontSize": "23px"
                 },
                 "content": {
@@ -80,7 +80,7 @@
                 "id": "level",
                 "type": "markdown",
                 "style": {
-                  "color": "var(--al-color-pf2e-cream, #f6ece0)",
+                  "color": "var(--anvil-color-pf2e-cream, #f6ece0)",
                   "fontSize": "16px",
                   "textAlign": "right"
                 },
@@ -336,7 +336,7 @@
             "id": "rule_1",
             "type": "divider",
             "style": {
-              "dividerColor": "var(--al-color-pf2e-ink, #2a2118)",
+              "dividerColor": "var(--anvil-color-pf2e-ink, #2a2118)",
               "dividerThickness": "1px",
               "dividerSpacing": "6px",
               "margin": "0 14px"
@@ -493,7 +493,7 @@
             "id": "rule_2",
             "type": "divider",
             "style": {
-              "dividerColor": "var(--al-color-pf2e-ink, #2a2118)",
+              "dividerColor": "var(--anvil-color-pf2e-ink, #2a2118)",
               "dividerThickness": "1px",
               "dividerSpacing": "6px",
               "margin": "0 14px"
@@ -575,8 +575,8 @@
               "placeholder": "Tactics, treasure, how it fits your game…"
             },
             "style": {
-              "color": "var(--al-color-pf2e-ink, #2a2118)",
-              "labelColor": "var(--al-color-pf2e-ink, #2a2118)",
+              "color": "var(--anvil-color-pf2e-ink, #2a2118)",
+              "labelColor": "var(--anvil-color-pf2e-ink, #2a2118)",
               "fontSize": "14px",
               "fontStyle": "italic",
               "margin": "0 14px 10px 14px",
@@ -610,7 +610,7 @@
       "name": "PF2e trait pill",
       "style": {
         "background": "#5c1f1f",
-        "color": "var(--al-color-pf2e-cream, #f6ece0)",
+        "color": "var(--anvil-color-pf2e-cream, #f6ece0)",
         "border": "1px solid #3d1010",
         "borderRadius": "3px",
         "padding": "3px 10px",
@@ -623,8 +623,8 @@
       "id": "pf2e-stat-line",
       "name": "PF2e stat line",
       "style": {
-        "color": "var(--al-color-pf2e-ink, #2a2118)",
-        "labelColor": "var(--al-color-pf2e-ink, #2a2118)",
+        "color": "var(--anvil-color-pf2e-ink, #2a2118)",
+        "labelColor": "var(--anvil-color-pf2e-ink, #2a2118)",
         "fontSize": "15px",
         "padding": "1px 0"
       }

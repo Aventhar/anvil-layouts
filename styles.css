@@ -966,8 +966,7 @@ button.anvil-color-swatch:focus-visible {
 
 /* Color swatches sit on a checkerboard, so a translucent color reads as translucent
    rather than as a slightly different flat color. */
-.al-swatch,
-.al-color-preview {
+.al-swatch {
 	background-image:
 		linear-gradient(45deg, var(--background-modifier-border) 25%, transparent 25%),
 		linear-gradient(-45deg, var(--background-modifier-border) 25%, transparent 25%),
@@ -995,27 +994,6 @@ button.anvil-color-swatch:focus-visible {
 .al-swatch-fill {
 	width: 100%;
 	height: 100%;
-}
-
-.al-color-preview {
-	height: 56px;
-	border-radius: 8px;
-	border: 1px solid var(--background-modifier-border);
-	overflow: hidden;
-	margin-bottom: var(--anvil-space-4);
-}
-
-.al-color-preview-fill {
-	width: 100%;
-	height: 100%;
-}
-
-.al-color-readout {
-	text-align: center;
-	font-family: var(--font-monospace);
-	font-size: 14px;
-	color: var(--text-muted);
-	margin-bottom: var(--anvil-space-4);
 }
 
 /* Image blocks. Block display so width and height behave predictably, and a ceiling
@@ -1785,42 +1763,6 @@ button.al-starter-card:focus-visible {
 		overflow: visible;
 		max-height: none;
 	}
-}
-
-/* --------------------------------------------------------------- palette -- */
-
-.al-palette-swatches {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--anvil-space-3);
-	justify-content: flex-end;
-}
-
-button.al-palette-swatch {
-	width: 28px;
-	height: 28px;
-	padding: 3px;
-	border-radius: 50%;
-	border: 1px solid var(--background-modifier-border);
-	background: var(--background-primary);
-	box-shadow: none;
-	cursor: pointer;
-}
-
-button.al-palette-swatch:hover,
-button.al-palette-swatch:focus-visible {
-	border-color: var(--interactive-accent);
-}
-
-.al-palette-swatch-fill {
-	width: 100%;
-	height: 100%;
-	border-radius: 50%;
-}
-
-.al-palette-value {
-	width: 9em;
-	font-family: var(--font-monospace);
 }
 
 /* -------------------------------------------------------------- contrast -- */

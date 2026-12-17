@@ -1,6 +1,6 @@
 import { Setting, setIcon, setTooltip } from "obsidian";
 import { Block, BlockStyle } from "../../types";
-import { ColorPickerModal, resolveColor } from "../color";
+import { ColorPickerModal, resolveColor } from "../../kit";
 import { HelpKey, addHelpIcon } from "../help";
 import { styleKeyApplies } from "../style-copy";
 import { PresetIO, addPresetIcon } from "../preset-menu";
@@ -183,7 +183,7 @@ export function colorField(
 				write(value);
 				ctx.onChange({ fields: true });
 			},
-			ctx.palette?.() ?? []
+			{ palette: ctx.palette, paletteHome: "Settings → Anvil-Layouts → Colors" }
 		).open();
 	};
 

@@ -1358,7 +1358,7 @@ export class LayoutEditor extends Component {
 
 		const ctx: InspectorContext = {
 			app: this.app,
-			palette: () => this.plugin.data.palette,
+			palette: this.plugin.palette,
 			previewNote: () => {
 				const file = this.previewPath ? this.app.vault.getAbstractFileByPath(this.previewPath) : null;
 				return file instanceof TFile ? file : null;
@@ -1698,6 +1698,8 @@ export class LayoutEditor extends Component {
 
 		const index = this.plugin.data.templates.findIndex((t) => t.id === this.draft?.id);
 		const copy = JSON.parse(JSON.stringify(this.draft)) as LayoutTemplate;
+		// References to palette colors are brought up to date as a layout is saved.
+		this.plugin.currentColors([copy]);
 		if (index === -1) this.plugin.data.templates.push(copy);
 		else this.plugin.data.templates[index] = copy;
 

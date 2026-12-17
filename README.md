@@ -554,15 +554,27 @@ first, so nothing changes how it looks. Copying a block's style (see
 
 Name the colors you use — "Accent", "Ink", "Paper" — under Settings → Anvil-Layouts →
 Colors, and every color field offers them as **Your colors**, at the top of its
-picker. Picking one links the setting to it: change the color in settings and every
+picker. A color being picked can be saved there too, with **Save to your colors**.
+Picking one links the setting to it: change the color in settings and every
 layout using it changes too, in every note.
 
-A linked setting is written as `var(--al-color-accent, #b33)` — the color's name,
+Your colors are shared by every Anvil plugin: a color named here is offered in
+Anvil-Landmarks too, and changing it in either changes it in both. They're kept in
+`Palettes/palette.json` in the Anvil folder, so they sync with the vault and move
+with the folder.
+
+A linked setting is written as `var(--anvil-color-accent, #b33)` — the color's name,
 and the color itself to fall back on. So a layout exported to another vault still
 shows the right color there, and importing it adds the colors it uses to that vault's
 list. Deleting a color writes its value into each setting that used it, so nothing
-changes how it looks. The colors are ordinary CSS variables, so your own CSS snippets
-can use them too.
+changes how it looks, whichever Anvil plugin it was deleted in. The colors are
+ordinary CSS variables, so your own CSS snippets can use them too.
+
+Before 2.3.0 the colors were Anvil-Layouts' own, written `var(--al-color-accent, …)`.
+They move into the shared palette by themselves. Old references keep working, and
+are rewritten as their layout or style is next saved. Where the shared palette
+already had a color by that name with another value, it keeps its own, and a notice
+says which.
 
 ### Hard-to-read text
 
@@ -796,8 +808,10 @@ What they share:
 - **Your fonts, everywhere.** Anvil-Tools' Import fonts brings font files into the
   vault. Every other Anvil plugin lists them in its font picker, each shown in itself,
   and follows along when one is renamed.
-- **The same pickers.** Choosing a font, or a glyph (a font character, an emoji, an
-  icon or an SVG picture), opens the same window in every plugin. The glyph picker
+- **Your colors, everywhere.** The named colors you keep are one palette for every
+  Anvil plugin: name a color in one, pick it in another, and changing it changes both.
+- **The same pickers.** Choosing a color, a font, or a glyph (a font character, an
+  emoji, an icon or an SVG picture), opens the same window in every plugin. The glyph picker
   remembers its size, folder and skin tone across them.
 - **One owner per job.** Where two plugins could do the same thing, one does it and
   the other steps aside, so it never happens twice. Folding a note's properties as it
@@ -855,8 +869,9 @@ Every setting below turns up in Obsidian's settings search.
 **Saved styles** — a row per saved style, with how many blocks use it, rename in
 place, and **Delete**.
 
-**Colors** — **Add color**, and a row per color: its name, the color (a picker, or
-any CSS color typed in), where it is used, and **Delete**.
+**Colors** — the colors every Anvil plugin shares. **Add color**, and a row per
+color: its name, the color (a picker, or any CSS color typed in), where Anvil-Layouts
+uses it, and **Delete**.
 
 **Files and fonts** — where fonts are now (any imported before 2.0 are listed, with
 **Hand over to Anvil-Tools**), and the *Anvil folder*, shared by every Anvil plugin
@@ -867,8 +882,8 @@ any CSS color typed in), where it is used, and **Delete**.
   and changing the folder here changes it there, for every Anvil plugin. Off,
   Anvil-Layouts keeps a folder of its own. Grayed out while Anvil-Tools (1.0 or later)
   isn't installed or is off; the folder last used stays in use meanwhile.
-- **Anvil folder** — changing it moves Anvil-Layouts' `Images` and `Samples` folders
-  there, with Obsidian's own rename, so links follow. Where a folder of that name is
+- **Anvil folder** — changing it moves Anvil-Layouts' `Images` and `Samples` folders,
+  and the shared `Palettes/palette.json`, there, with Obsidian's own rename, so links follow. Where a folder of that name is
   already, files move in beside what's there, and a name taken gets " 2". Exports stay
   where they were saved.
 
@@ -926,8 +941,9 @@ meanwhile is not overwritten.
 
 It creates files in the Anvil folder, `Anvil/` unless you change it: pictures that
 arrive with an import in `Images/`, and exports you save to the vault, layouts and
-config, in `Exports/`.
-Changing the Anvil folder moves `Images/` and `Samples/` with it.
+config, in `Exports/`. Your colors are kept in `Palettes/palette.json` there,
+shared with the other Anvil plugins.
+Changing the Anvil folder moves `Images/`, `Samples/` and the palette with it.
 Installing the samples writes them into the folder you choose, `Samples/` unless you
 pick another. Handing fonts over to Anvil-Tools sends their old files to the trash,
 as any deleted file goes, once Anvil-Tools has its own copies.

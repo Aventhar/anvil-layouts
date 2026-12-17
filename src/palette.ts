@@ -1,96 +1,29 @@
 import { BlockStyle, LayoutTemplate, Block } from "./types";
 import { SavedStyle } from "./saved-styles";
+import {
+	PaletteColor,
+	bakeReferences,
+	colorReferencesIn,
+	currentReferences,
+	missingColors as missingIn,
+	paletteReference,
+	rewriteReferences,
+} from "./kit";
 
 /**
- * The palette: named colors kept with the vault's settings, that any color field can
- * use. Change one and everything using it follows.
+ * Anvil-Layouts' side of the suite's palette: the colors are anvil-kit's, kept in the
+ * Anvil folder for every Anvil plugin (kit palette.ts and palette-store.ts). What's here
+ * is where Layouts keeps references to them, in its layouts and saved styles.
  *
- * A block stores `var(--al-color-accent, #b33)`: the variable, which the plugin defines
- * on every window from the palette, and the color as it was, as the fallback. The
- * fallback is kept up to date, so a layout exported to a vault without this palette
- * still shows the color it was designed with — and importing it there recreates the
- * palette entry from it.
+ * A setting stores `var(--anvil-color-accent, #b33)`: the variable, which the kit
+ * defines on every window, and the color as it was, as the fallback. Fallbacks are
+ * kept up to date, so a layout exported to a vault without this palette still shows
+ * the colors it was designed with, and importing it there adds them back. Before
+ * 2.3.0 references were `var(--al-color-…)`; they still work, and are brought up to
+ * date as their layout or style is next saved.
  */
-export interface PaletteColor {
-	/** Stable, so renaming a color leaves every reference to it alone. */
-	id: string;
-	name: string;
-	/** Any CSS color. */
-	value: string;
-}
 
-const PREFIX = "--al-color-";
-
-export function cssVariable(id: string): string {
-	return `${PREFIX}${id}`;
-}
-
-/** What a color field stores for a palette color. */
-export function paletteReference(color: PaletteColor): string {
-	return `var(${cssVariable(color.id)}, ${color.value})`;
-}
-
-/** A readable id unique among `existing`: "Deep ink" → "deep-ink". */
-export function colorIdFor(name: string, existing: PaletteColor[]): string {
-	const base =
-		name
-			.toLowerCase()
-			.replace(/[^a-z0-9]+/g, "-")
-			.replace(/^-+|-+$/g, "") || "color";
-	const taken = new Set(existing.map((c) => c.id));
-	let id = base;
-	for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
-	return id;
-}
-
-export interface ColorReference {
-	id: string;
-	fallback?: string;
-	start: number;
-	/** One past the closing parenthesis. */
-	end: number;
-}
-
-/**
- * The palette references in a CSS value. Read with a scanner rather than a regular
- * expression, because a fallback can hold parentheses of its own: rgba(0, 0, 0, 0.5).
- */
-export function colorReferencesIn(value: string): ColorReference[] {
-	const found: ColorReference[] = [];
-	const opener = new RegExp(`var\\(\\s*${PREFIX}([a-z0-9-]+)\\s*`, "g");
-	let match: RegExpExecArray | null;
-	while ((match = opener.exec(value))) {
-		let at = match.index + match[0].length;
-		let fallback: string | undefined;
-		if (value[at] === ",") {
-			let depth = 0;
-			const from = at + 1;
-			for (; at < value.length; at++) {
-				const ch = value[at];
-				if (ch === "(") depth++;
-				else if (ch === ")") {
-					if (depth === 0) break;
-					depth--;
-				}
-			}
-			fallback = value.slice(from, at).trim() || undefined;
-		}
-		if (value[at] !== ")") continue;
-		found.push({ id: match[1], fallback, start: match.index, end: at + 1 });
-		opener.lastIndex = at + 1;
-	}
-	return found;
-}
-
-/** Replaces each reference to `id` with what `replace` returns for it. */
-function rewrite(value: string, id: string, replace: (ref: ColorReference) => string): string {
-	const refs = colorReferencesIn(value).filter((ref) => ref.id === id);
-	let out = value;
-	for (const ref of refs.reverse()) {
-		out = out.slice(0, ref.start) + replace(ref) + out.slice(ref.end);
-	}
-	return out;
-}
+export type { PaletteColor };
 
 /**
  * Calls `visit` with every string setting a color could be in: blocks' styles, saved
@@ -131,6 +64,18 @@ function eachStyleValue(
 	for (const saved of styles) inStyle(saved.style);
 }
 
+/** Rewrites every value with `change`, returning the layouts that changed. */
+function rewriteAll(templates: LayoutTemplate[], styles: SavedStyle[], change: (value: string) => string): string[] {
+	const changed = new Set<string>();
+	eachStyleValue(templates, styles, (value, set, layoutId) => {
+		const next = change(value);
+		if (next === value) return;
+		set(next);
+		if (layoutId) changed.add(layoutId);
+	});
+	return Array.from(changed);
+}
+
 /** How many settings use a color, and in which layouts — for the settings list. */
 export function colorUses(
 	templates: LayoutTemplate[],
@@ -149,62 +94,39 @@ export function colorUses(
 }
 
 /**
- * Brings every reference's fallback up to date with the color's value, so exports
- * carry the color as it is now. Returns the ids of the layouts that changed.
+ * Brings the references to one color up to date with its value, so exports carry the
+ * color as it is now. Returns the ids of the layouts that changed.
  */
 export function refreshFallbacks(templates: LayoutTemplate[], styles: SavedStyle[], color: PaletteColor): string[] {
-	const changed = new Set<string>();
-	eachStyleValue(templates, styles, (value, set, layoutId) => {
-		const next = rewrite(value, color.id, () => paletteReference(color));
-		if (next === value) return;
-		set(next);
-		if (layoutId) changed.add(layoutId);
-	});
-	return Array.from(changed);
+	return rewriteAll(templates, styles, (value) =>
+		rewriteReferences(value, (ref) => (ref.id === color.id ? paletteReference(color) : null))
+	);
 }
 
 /**
- * Writes a color's value in place of every reference to it. What deleting a color
- * does, so nothing using it changes how it looks. Returns the layouts that changed.
+ * Writes a color's value in place of every reference to it. What a color deleted from
+ * the palette, here or in another plugin, does, so nothing using it changes how it
+ * looks. Returns the layouts that changed.
  */
 export function bakeColor(templates: LayoutTemplate[], styles: SavedStyle[], color: PaletteColor): string[] {
-	const changed = new Set<string>();
-	eachStyleValue(templates, styles, (value, set, layoutId) => {
-		const next = rewrite(value, color.id, () => color.value);
-		if (next === value) return;
-		set(next);
-		if (layoutId) changed.add(layoutId);
-	});
-	return Array.from(changed);
+	return rewriteAll(templates, styles, (value) => bakeReferences(value, color));
 }
 
 /**
- * Palette colors that imported layouts and styles name but this vault lacks, made from
- * their fallbacks. A color already here keeps its own value: the imported layout then
- * follows this vault's palette, as a layout made here would.
+ * Brings every reference in some layouts and styles up to date: today's variable name,
+ * today's value. What saving a layout or style does to it, never a sweep of them all.
  */
-export function missingColors(
-	templates: LayoutTemplate[],
-	styles: SavedStyle[],
-	existing: PaletteColor[]
-): PaletteColor[] {
-	const have = new Set(existing.map((c) => c.id));
-	const added = new Map<string, PaletteColor>();
-	eachStyleValue(templates, styles, (value) => {
-		for (const ref of colorReferencesIn(value)) {
-			if (have.has(ref.id) || added.has(ref.id) || !ref.fallback) continue;
-			const words = ref.id.replace(/-+/g, " ");
-			added.set(ref.id, {
-				id: ref.id,
-				name: words.charAt(0).toUpperCase() + words.slice(1),
-				value: ref.fallback,
-			});
-		}
-	});
-	return Array.from(added.values());
+export function currentColorsIn(templates: LayoutTemplate[], styles: SavedStyle[], palette: PaletteColor[]): string[] {
+	return rewriteAll(templates, styles, (value) => currentReferences(value, palette));
 }
 
-/** The declarations that define the palette on a page: "--al-color-accent: #b33". */
-export function paletteDeclarations(palette: PaletteColor[]): Array<[string, string]> {
-	return palette.map((color) => [cssVariable(color.id), color.value]);
+/**
+ * Palette colors that imported layouts and styles name but the palette lacks, made from
+ * their fallbacks. A color already there keeps its own value: the imported layout then
+ * follows this vault's palette, as a layout made here would.
+ */
+export function missingColors(templates: LayoutTemplate[], styles: SavedStyle[], existing: PaletteColor[]): PaletteColor[] {
+	const values: string[] = [];
+	eachStyleValue(templates, styles, (value) => values.push(value));
+	return missingIn(values, existing);
 }

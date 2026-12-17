@@ -266,25 +266,34 @@ layout), so exports have to make up for it.
 
 ## The palette
 
-Named colors any color field can use (`src/palette.ts`). A field stores
-`var(--al-color-<id>, <color>)`: the variable, which the plugin defines on every
-window, and the color as it was as the fallback, kept up to date so an exported
-layout shows its colors anywhere and importing it recreates missing entries.
-Deleting a color bakes its value into every layout and saved style using it.
+Named colors any color field can use: since 2.3.0 the suite's palette, one for every
+Anvil plugin, kept by anvil-kit (`PaletteStore`) in the Anvil folder
+(`Palettes/palette.json`; see anvil-kit's SUITE.md, Data). The color picker is the
+kit's too (`ColorPickerModal`), as is the settings row (`drawPaletteRow`).
+`src/palette.ts` is Layouts' side: where its layouts and saved styles keep references.
 
-**Planned (2.3.0): the suite's palette.** The palette becomes one for every Anvil
-plugin, kept by anvil-kit 1.4.0 in the Anvil folder (`Palettes/palette.json`; see
-SUITE.md, Data), and the color picker moves to the kit.
-- **Moving over**: on first load, the palette in data.json is merged into the file,
-  matched by id; an id the file already has with another value keeps the file's and
-  the user is told. data.json then drops it.
+A field stores `var(--anvil-color-<id>, <color>)`: the variable, which the kit
+defines on every window, and the color as it was as the fallback, kept up to date so
+an exported layout shows its colors anywhere and importing it adds missing entries to
+the shared palette.
+- **Moving over**: once the vault is loaded, a palette still in data.json (from
+  before 2.3.0, or synced from a device still on it) is merged into the file, matched
+  by id; an id the file already has with another value keeps the file's and the user
+  is told. data.json then drops it. A file from a newer kit is left alone, and so is
+  data.json's copy.
 - **References**: new ones are written as `var(--anvil-color-<id>, …)`. Old
   `--al-color-` references keep working (the kit defines both names), and are
-  rewritten as their layout is next saved, never in a sweep.
-- **Changes from elsewhere**: a color changed or deleted in another plugin reaches
-  Layouts through the file. It refreshes or bakes in its own fallbacks as it does
-  for its own changes, without asking, since no look changes.
-- **Imports** add missing colors to the shared file.
+  rewritten as their layout or saved style is next saved (`currentColors`), never in
+  a sweep.
+- **Changes from anywhere** reach Layouts through the store's `onChange`, with the
+  palette as last seen to compare. A color deleted is baked into every layout and
+  saved style using it; a color changed has its fallbacks refreshed once picking
+  settles. Neither changes a look, so neither asks. A missing file (Sync not done, the
+  folder moving) isn't a palette emptied: nothing is baked then.
+- **The Anvil folder moving** moves the file with Images and Samples
+  (`PaletteStore.moveFolder`); moved by Sync, it's re-read.
+- **Settings** redraw when a color is added, renamed or deleted anywhere, not while
+  one is being picked, so the picker isn't torn down under the pointer.
 
 ## Rendering other plugins' content
 
