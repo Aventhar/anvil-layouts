@@ -11,7 +11,7 @@ import { Block, LayoutTemplate } from "../../types";
 export interface InspectorContext {
 	/** For opening help dialogs. */
 	app: App;
-	/** The vault's named colours, for colour fields. */
+	/** The vault's named colors, for color fields. */
 	palette?: () => PaletteColor[];
 	/** The note the preview shows data from, for suggesting the names it uses. */
 	previewNote?: () => TFile | null;

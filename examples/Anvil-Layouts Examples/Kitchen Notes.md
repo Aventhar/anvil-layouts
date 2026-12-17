@@ -28,7 +28,7 @@ Eighty-five grams a ball, twenty percent fat, straight from the fridge. Press on
 hard, for ten seconds. The crust is the point — everything else is assembly.
 
 The pan is ready when a drop of water skitters instead of hissing. Too cool and you
-get grey meat; too hot and the fat turns bitter before the middle is done.
+get gray meat; too hot and the fat turns bitter before the middle is done.
 
 > Two thin patties beat one thick one, every time. Twice the crust, same weight.
 

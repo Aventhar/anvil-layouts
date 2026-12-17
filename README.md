@@ -4,7 +4,7 @@ Design a page once, then reuse it in as many notes as you like. Recipe cards, ch
 
 Each part of a layout can show text you type straight into the note, or fill itself in from the note's properties, so a recipe's servings or a character's stats appear on their own. Change a layout and every note using it updates. Your notes stay ordinary Markdown, so they still read fine without the plugin.
 
-The editor shows a live preview as you work. Arrange blocks in rows or grids. Add headings, pictures, dividers and even layouts inside layouts. Style each block with colours, borders, backgrounds and fonts. Save looks you like as reusable styles, and keep a palette of named colours that every layout can share. To fill in a note, use a simple form, or click the text right where it appears.
+The editor shows a live preview as you work. Arrange blocks in rows or grids. Add headings, pictures, dividers and even layouts inside layouts. Style each block with colors, borders, backgrounds and fonts. Save looks you like as reusable styles, and keep a palette of named colors that every layout can share. To fill in a note, use a simple form, or click the text right where it appears.
 
 Share your designs by exporting a layout along with the pictures and styles it uses. Import other people's layouts without ever overwriting your own. Four finished sample layouts are one click away to get you started.
 
@@ -383,7 +383,7 @@ saves:
   will: 5
 ```
 
-`saves.fort` reads 5. A key that is itself spelt with a dot still reads as that key,
+`saves.fort` reads 5. A key that is itself spelled with a dot still reads as that key,
 so a flat property named `saves.fort` reads the same way.
 
 Obsidian's Properties panel cannot edit groups: it shows one as raw text, marked as
@@ -395,8 +395,8 @@ Paths go into groups only, not into lists: a list's items are shown with
 [One block per list item](#one-block-per-list-item).
 
 **Property Name** and **Heading** suggest names as you type: first the ones in the
-note the preview is showing — a property with its value, to recognise it by — then
-those used across the vault, most widely used first. A misspelt name does not raise
+note the preview is showing — a property with its value, to recognize it by — then
+those used across the vault, most widely used first. A misspelled name does not raise
 an error, it just leaves the block empty, so picking from the list is the safe way.
 
 Two more fields shape it:
@@ -407,7 +407,7 @@ Two more fields shape it:
   **Label Position**, under Text, moves it above the text or **beside** it: label in
   a column on the left, text on the right, like the rows of a fact box. With Hide
   When Empty, a row whose property is missing disappears, label and all.
-- **Placeholder** — greyed hint shown in an empty block while you are writing.
+- **Placeholder** — grayed hint shown in an empty block while you are writing.
 
 ### Folding sections into the fence
 
@@ -522,7 +522,7 @@ translucent background over a picture.
 ### Recoloring an SVG
 
 **Recolor** paints a single-color SVG in any color, by using its shape as a mask —
-useful for interface icons that should follow your theme. It is greyed out for
+useful for interface icons that should follow your theme. It is grayed out for
 photographs and other formats, where masking would flatten the picture to a
 silhouette.
 
@@ -536,7 +536,7 @@ in every layout.
   links the block to it.
 - **Use Style** links any block to a saved style. A block uses one at most.
 - The block's own settings sit on top of its style's: the empty fields show the
-  style's values greyed out, and anything you set wins. The panel says how many of
+  style's values grayed out, and anything you set wins. The panel says how many of
   the block's settings are its own.
 - **Update style** makes the style look like this block, everywhere. When other
   blocks use the style it asks first — this happens straight away, outside the
@@ -803,7 +803,7 @@ What they share:
   the other steps aside, so it never happens twice. Folding a note's properties as it
   opens, for example, belongs to Anvil-Tools' Fold properties.
 - **They look and feel alike.** Settings, dialogs and wording follow the same rules,
-  colours always come from your theme, and everything works on phones and tablets
+  colors always come from your theme, and everything works on phones and tablets
   unless it says **Desktop only**.
 - **Each stands alone.** The plugins talk through small published interfaces, never
   each other's insides. Install one, two or all of them in any order. When one is
@@ -865,7 +865,7 @@ any CSS color typed in), where it is used, and **Delete**.
 - **Use Anvil folder location from Anvil-Tools settings** — on by default. Anvil-Layouts
   then uses the folder set in [Anvil-Tools](https://github.com/Aventhar/anvil-tools),
   and changing the folder here changes it there, for every Anvil plugin. Off,
-  Anvil-Layouts keeps a folder of its own. Greyed out while Anvil-Tools (1.0 or later)
+  Anvil-Layouts keeps a folder of its own. Grayed out while Anvil-Tools (1.0 or later)
   isn't installed or is off; the folder last used stays in use meanwhile.
 - **Anvil folder** — changing it moves Anvil-Layouts' `Images` and `Samples` folders
   there, with Obsidian's own rename, so links follow. Where a folder of that name is

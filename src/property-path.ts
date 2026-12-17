@@ -19,7 +19,7 @@ function isGroup(value: unknown): value is Record<string, unknown> {
 
 /**
  * The value at a property name or a dotted path, or undefined. A key that really is
- * spelt with a dot wins over a path, so a property named `file.version` keeps reading
+ * spelled with a dot wins over a path, so a property named `file.version` keeps reading
  * as itself. Within a path, a step that is a whole key with dots is tried before
  * splitting it further.
  */
@@ -63,7 +63,7 @@ export function propertyPaths(frontmatter: Record<string, unknown> | undefined):
 		for (const [key, value] of Object.entries(record)) {
 			if (!prefix && key === "position") continue;
 			const path = prefix ? `${prefix}.${key}` : key;
-			// A key spelt with a dot can name the same path as a group does; the first
+			// A key spelled with a dot can name the same path as a group does; the first
 			// one is what readPath finds, so it is the one listed.
 			if (!seen.has(path)) {
 				seen.add(path);

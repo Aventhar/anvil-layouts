@@ -96,7 +96,7 @@ export function gradientImage(style: BackgroundStyle): string | null {
 
 /**
  * Builds a block's background layers: the dim wash, then the picture, then the
- * gradient, top to bottom, with the background colour beneath them all.
+ * gradient, top to bottom, with the background color beneath them all.
  *
  * Every list is in that layer order, so each layer's size, position, repeat and blend
  * stay matched to it. A layer the block does not have is left out entirely, rather
@@ -142,7 +142,7 @@ export function backgroundLayers(url: string | null, style: BackgroundStyle): Ba
 			size: style.backgroundSize,
 			position: style.backgroundPosition,
 			repeat: style.backgroundRepeat,
-			// Blending the picture with the colour beneath is the point of this field.
+			// Blending the picture with the color beneath is the point of this field.
 			blend: style.backgroundBlend,
 		};
 	}
@@ -712,7 +712,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 
 	/**
 	 * Corners, frame, filters, shape, blend and turn — on whatever element the reader
-	 * actually sees. For a recoloured SVG that is the masked wrapper, where corners and
+	 * actually sees. For a recolored SVG that is the masked wrapper, where corners and
 	 * a frame would be cut away by the mask, so only the rest apply.
 	 */
 	private applyPictureEffects(

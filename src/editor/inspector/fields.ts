@@ -32,7 +32,7 @@ export function field(
 	// For the panel's search, which also matches the key and the CSS property behind it.
 	setting.settingEl.dataset.alKey = key;
 	// The description rides on the help icon rather than under the name: with sixty
-	// fields in one panel, a line of grey text per field buries the names themselves.
+	// fields in one panel, a line of gray text per field buries the names themselves.
 	addHelpIcon(ctx.app, setting, key, desc);
 	if (io) {
 		addPresetIcon(
@@ -307,7 +307,7 @@ export function partsField(
 	write: (values: string[]) => void,
 	desc?: string,
 	io?: PresetIO,
-	/** Shown greyed in an empty box: what that side falls back to when left blank. */
+	/** Shown grayed in an empty box: what that side falls back to when left blank. */
 	placeholder = "0"
 ): void {
 	const setting = field(

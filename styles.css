@@ -14,7 +14,7 @@
  * Tokens are for a plugin's own interface, never for what a user's content draws:
  * that must look the same in a vault without the theme it was made in.
  *
- * Colours are never set here. They come from Obsidian's theme variables, so every
+ * Colors are never set here. They come from Obsidian's theme variables, so every
  * Anvil plugin follows the user's theme, light and dark alike.
  *
  * Several plugins define these on body, and the last stylesheet loaded wins. So a
@@ -209,11 +209,74 @@ body {
 	object-fit: contain;
 }
 
-/* An emoji in the picker, from the device's colour emoji font. */
+/* An emoji in the picker, from the device's color emoji font. */
 .anvil-glyph-emoji {
 	font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", var(--font-text);
 	font-style: normal;
 	font-weight: normal;
+}
+
+/* The shared color picker (src/ui/color-picker.ts): the palette's swatches, a preview on a checkerboard, the mixer. */
+.anvil-color-swatches {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--anvil-space-3);
+	justify-content: flex-end;
+}
+
+button.anvil-color-swatch {
+	width: 28px;
+	height: 28px;
+	padding: 3px;
+	border-radius: 50%;
+	border: 1px solid var(--background-modifier-border);
+	background: var(--background-primary);
+	box-shadow: none;
+	cursor: pointer;
+}
+
+button.anvil-color-swatch:hover,
+button.anvil-color-swatch:focus-visible {
+	border-color: var(--interactive-accent);
+}
+
+.anvil-color-swatch-fill {
+	width: 100%;
+	height: 100%;
+	border-radius: 50%;
+}
+
+.anvil-color-preview {
+	height: 56px;
+	margin-bottom: var(--anvil-space-4);
+	overflow: hidden;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 8px;
+	background-image:
+		linear-gradient(45deg, var(--background-modifier-border) 25%, transparent 25%),
+		linear-gradient(-45deg, var(--background-modifier-border) 25%, transparent 25%),
+		linear-gradient(45deg, transparent 75%, var(--background-modifier-border) 75%),
+		linear-gradient(-45deg, transparent 75%, var(--background-modifier-border) 75%);
+	background-size: 10px 10px;
+	background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+}
+
+.anvil-color-preview-fill {
+	width: 100%;
+	height: 100%;
+}
+
+.anvil-color-readout {
+	margin-bottom: var(--anvil-space-4);
+	text-align: center;
+	font-family: var(--font-monospace);
+	font-size: 14px;
+	color: var(--text-muted);
+}
+
+.anvil-color-value {
+	width: 9em;
+	font-family: var(--font-monospace);
 }
 /* anvil-kit:tokens:end */
 
@@ -682,7 +745,7 @@ body {
 	outline-offset: 1px;
 }
 
-/* Blocks are clickable to select. Signalled only with the grid on, so reading the
+/* Blocks are clickable to select. Signaled only with the grid on, so reading the
    preview normally still feels like text rather than a row of buttons. */
 .al-editor-preview.al-show-grid .al-block {
 	cursor: pointer;
@@ -1255,7 +1318,7 @@ body {
 	color: var(--text-error);
 }
 
-/* A setting that can't be used now, such as one needing Anvil-Tools: greyed out. */
+/* A setting that can't be used now, such as one needing Anvil-Tools: grayed out. */
 .al-setting-unavailable .setting-item-name {
 	color: var(--text-faint);
 }
@@ -1352,7 +1415,7 @@ body {
 
 /*
  * A styled divider. Anything left unset falls back to Obsidian's own rule — its
- * thickness and colour — so changing one thing changes only that.
+ * thickness and color — so changing one thing changes only that.
  */
 .anvil-layouts .al-rule {
 	display: flex;
@@ -1675,7 +1738,7 @@ button.al-starter-card:focus-visible {
 /* ------------------------------------------------------------------ print -- */
 
 /*
- * Printing and PDF export. Backgrounds are kept — a layout's colour and pictures are
+ * Printing and PDF export. Backgrounds are kept — a layout's color and pictures are
  * part of it, and browsers drop them from print unless told otherwise — and pages
  * break between blocks rather than through them.
  */
@@ -1703,7 +1766,7 @@ button.al-starter-card:focus-visible {
 		page-break-after: avoid;
 	}
 
-	/* The theme's divider color is a pale grey meant for a lit screen, and all but
+	/* The theme's divider color is a pale gray meant for a lit screen, and all but
 	   disappears on paper, worse on a colored block. In print a divider follows the
 	   text around it instead, at half strength. A Line Color set on the divider
 	   still wins, since it sets --al-divider-color. */

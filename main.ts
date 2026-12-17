@@ -161,7 +161,7 @@ interface AnvilLayoutsData {
 	rescuedDraft: LayoutTemplate | null;
 	/** Layouts offered as starting points in the New layout gallery, in the order added. */
 	starterIds: string[];
-	/** Named colours any colour field can use. See src/palette.ts. */
+	/** Named colors any color field can use. See src/palette.ts. */
 	palette: PaletteColor[];
 	/** Which shape this file is in. See migrateData. */
 	dataVersion: number;
@@ -392,7 +392,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		this.data = next;
 
 		// Notes redraw for each layout that changed, arrived or went; for all of them
-		// when the styles or colours they may share changed.
+		// when the styles or colors they may share changed.
 		const shared = (data: AnvilLayoutsData): string =>
 			JSON.stringify([data.savedStyles, data.palette]);
 		const everything = shared(before) !== shared(next);
@@ -411,13 +411,13 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		for (const doc of this.paletteDocs) this.applyPalette(doc, []);
 	}
 
-	/** Documents the palette is defined on, and which colours each was given. */
+	/** Documents the palette is defined on, and which colors each was given. */
 	private paletteDocs = new Set<Document>();
 	private paletteApplied = new WeakMap<Document, string[]>();
 
 	/**
-	 * Defines the palette's colours on every window, as CSS variables on the body, so a
-	 * colour field naming one follows it — in notes, popouts and the editor alike.
+	 * Defines the palette's colors on every window, as CSS variables on the body, so a
+	 * color field naming one follows it — in notes, popouts and the editor alike.
 	 */
 	private setUpPalette(): void {
 		const { workspace } = this.app;
@@ -428,7 +428,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		});
 	}
 
-	/** Sets the palette on one document, removing colours it no longer has. */
+	/** Sets the palette on one document, removing colors it no longer has. */
 	private applyPalette(doc: Document, palette = this.data.palette): void {
 		const declarations = paletteDeclarations(palette);
 		const keep = new Set(declarations.map(([name]) => name));
@@ -464,7 +464,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	}
 
 	/**
-	 * Changes a colour. Every window shows it at once; the copies of its value kept in
+	 * Changes a color. Every window shows it at once; the copies of its value kept in
 	 * layouts for export are brought up to date once the picking settles.
 	 */
 	setPaletteValue(id: string, value: string): void {
@@ -492,7 +492,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		true
 	);
 
-	/** Deletes a colour, writing its value into everything that used it. */
+	/** Deletes a color, writing its value into everything that used it. */
 	async deletePaletteColor(id: string): Promise<void> {
 		const color = this.paletteColor(id);
 		if (!color) return;
@@ -1402,8 +1402,8 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 
 		this.data.savedStyles.push(...styles.add);
 
-		// Palette colours the arriving layouts name and this vault lacks, from the
-		// colours they were made with.
+		// Palette colors the arriving layouts name and this vault lacks, from the
+		// colors they were made with.
 		const colors = missingColors(plan.add, styles.add, this.data.palette);
 		this.data.palette.push(...colors);
 		if (colors.length > 0) this.repaint();
@@ -1953,7 +1953,7 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 		};
 	}
 
-	/** A palette color: its name, its colour, where it is used, and Delete. */
+	/** A palette color: its name, its color, where it is used, and Delete. */
 	private colorRow(color: PaletteColor): SettingDefinition {
 		const uses = this.plugin.paletteColorUses(color.id);
 		return {
@@ -2008,7 +2008,7 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 		};
 	}
 
-	/** What the Anvil-Tools folder row says, with why it's greyed out when it is. */
+	/** What the Anvil-Tools folder row says, with why it's grayed out when it is. */
 	private useToolsFolderDesc(): string {
 		const unavailable = this.plugin.toolsFolderUnavailable();
 		const base =
@@ -2299,7 +2299,7 @@ class ImportConfigModal extends Modal {
  *
  * Nested layouts are not listed separately: exporting one that links another has to
  * include it or the export arrives broken, so it comes along whether or not it was
- * ticked. Listing it as an independent choice would suggest it could be left out.
+ * checked. Listing it as an independent choice would suggest it could be left out.
  */
 class ExportModal extends Modal {
 	private chosen = new Set<string>();
@@ -2319,12 +2319,12 @@ class ExportModal extends Modal {
 
 		this.contentEl.createEl("p", {
 			text:
-				"Tick the layouts to export. Any layout nested inside one you choose comes " +
+				"Check the layouts to export. Any layout nested inside one you choose comes " +
 				"along with it.",
 		});
 
-		// Everything ticked to begin with: the old button exported the lot, and that is
-		// still the common case. Untick what you do not want.
+		// Everything checked to begin with: the old button exported the lot, and that is
+		// still the common case. Uncheck what you do not want.
 		for (const template of templates) this.chosen.add(template.id);
 
 		const rows = new Map<string, ToggleComponent>();
@@ -2404,7 +2404,7 @@ class ExportModal extends Modal {
 					});
 			});
 
-		// Nothing ticked is not an export, so the buttons say so rather than producing an
+		// Nothing checked is not an export, so the buttons say so rather than producing an
 		// empty package.
 		const update = (): void => {
 			const count = this.chosen.size;

@@ -15,7 +15,7 @@ const accent: PaletteColor = { id: "accent", name: "Accent", value: "#b33" };
 const ink: PaletteColor = { id: "ink", name: "Ink", value: "rgba(0, 0, 0, 0.8)" };
 
 describe("palette references", () => {
-	it("writes a variable with the colour as its fallback", () => {
+	it("writes a variable with the color as its fallback", () => {
 		expect(paletteReference(accent)).toBe("var(--al-color-accent, #b33)");
 	});
 
@@ -39,7 +39,7 @@ describe("palette references", () => {
 	});
 });
 
-describe("changing and deleting colours", () => {
+describe("changing and deleting colors", () => {
 	const build = () => ({
 		templates: [
 			layout("one", [
@@ -51,12 +51,12 @@ describe("changing and deleting colours", () => {
 		styles: [{ id: "s", name: "S", style: { border: `1px solid ${paletteReference(accent)}` } }],
 	});
 
-	it("counts where a colour is used", () => {
+	it("counts where a color is used", () => {
 		const { templates, styles } = build();
 		expect(colorUses(templates, styles, "accent")).toEqual({ settings: 2, layouts: ["one"] });
 	});
 
-	it("brings fallbacks up to date when a colour changes", () => {
+	it("brings fallbacks up to date when a color changes", () => {
 		const { templates, styles } = build();
 		const changed = refreshFallbacks(templates, styles, { ...accent, value: "#0a0" });
 		expect(changed).toEqual(["one"]);
@@ -65,14 +65,14 @@ describe("changing and deleting colours", () => {
 		expect(templates[0].root.children?.[0].style?.textShadow).toBe(`0 1px ${paletteReference(ink)}`);
 	});
 
-	it("writes the colour itself in when it is deleted", () => {
+	it("writes the color itself in when it is deleted", () => {
 		const { templates, styles } = build();
 		bakeColor(templates, styles, ink);
 		expect(templates[0].root.children?.[0].style?.textShadow).toBe("0 1px rgba(0, 0, 0, 0.8)");
 		expect(templates[0].root.children?.[0].style?.color).toBe(paletteReference(accent));
 	});
 
-	it("recreates colours an import names but this vault lacks", () => {
+	it("recreates colors an import names but this vault lacks", () => {
 		const { templates, styles } = build();
 		expect(missingColors(templates, styles, [accent])).toEqual([
 			{ id: "ink", name: "Ink", value: "rgba(0, 0, 0, 0.8)" },
@@ -80,7 +80,7 @@ describe("changing and deleting colours", () => {
 		expect(missingColors(templates, styles, [accent, ink])).toEqual([]);
 	});
 
-	it("counts and bakes the colours in style-by-value rules", () => {
+	it("counts and bakes the colors in style-by-value rules", () => {
 		const block = text("pill");
 		block.byValue = [{ is: "Rare", background: paletteReference(accent), borderColor: paletteReference(accent) }];
 		const templates = [layout("rules", [block])];

@@ -25,13 +25,13 @@ export function matchRule(rules: ValueRule[] | undefined, text: string): ValueRu
 	return rules.find((rule) => rule.is.trim() !== "" && comparable(rule.is) === wanted);
 }
 
-/** The block's style with a matching rule's colours laid over it. */
+/** The block's style with a matching rule's colors laid over it. */
 export function styleWithRule(style: BlockStyle | undefined, rule: ValueRule | undefined): BlockStyle | undefined {
 	if (!rule || (!rule.background && !rule.color)) return style;
 	const next: BlockStyle = { ...style };
 	if (rule.background) {
 		next.background = rule.background;
-		// A gradient would paint over the colour the rule asked for.
+		// A gradient would paint over the color the rule asked for.
 		delete next.gradientFrom;
 		delete next.gradientTo;
 	}

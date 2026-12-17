@@ -5,7 +5,7 @@ const white = { r: 255, g: 255, b: 255, a: 1 };
 const black = { r: 0, g: 0, b: 0, a: 1 };
 
 describe("contrast", () => {
-	it("reads computed colours", () => {
+	it("reads computed colors", () => {
 		expect(parseComputedColor("rgb(10, 20, 30)")).toEqual({ r: 10, g: 20, b: 30, a: 1 });
 		expect(parseComputedColor("rgba(10, 20, 30, 0.5)")).toEqual({ r: 10, g: 20, b: 30, a: 0.5 });
 		expect(parseComputedColor("rgb(10 20 30 / 50%)")).toEqual({ r: 10, g: 20, b: 30, a: 0.5 });
@@ -17,7 +17,7 @@ describe("contrast", () => {
 	it("matches the WCAG reference values", () => {
 		expect(contrastRatio(black, white)).toBeCloseTo(21, 5);
 		expect(contrastRatio(white, white)).toBeCloseTo(1, 5);
-		// #767676 on white is the classic just-passing grey.
+		// #767676 on white is the classic just-passing gray.
 		expect(contrastRatio({ r: 0x76, g: 0x76, b: 0x76, a: 1 }, white)).toBeCloseTo(4.54, 2);
 	});
 

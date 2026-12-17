@@ -12,7 +12,7 @@ import {
 } from "../src/renderer";
 
 describe("gradients and background layers", () => {
-	it("draws a gradient only when a colour is set", () => {
+	it("draws a gradient only when a color is set", () => {
 		expect(gradientImage({})).toBeNull();
 		expect(gradientImage({ gradientFrom: "red" })).toBe("linear-gradient(to bottom, red, transparent)");
 		expect(gradientImage({ gradientFrom: "red", gradientTo: "blue", gradientDirection: "radial" })).toBe(
@@ -83,7 +83,7 @@ describe("labels", () => {
 		expect(labelPlacement("Ten", "## Age")).toBe("block");
 	});
 
-	it("wraps an inline label so it can be coloured", () => {
+	it("wraps an inline label so it can be colored", () => {
 		expect(withInlineLabel(" Ten ", " **Age** ")).toBe(`<span class="al-label">**Age**</span> Ten`);
 	});
 });

@@ -110,7 +110,7 @@ export const BUILTIN_PRESETS: Record<string, Array<[string, string]>> = {
 		["900px", "Wide"],
 	],
 	margin: [
-		["0 auto", "Centred"],
+		["0 auto", "Centered"],
 		["16px 0", "Space above and below"],
 	],
 	boxShadow: [
@@ -152,7 +152,7 @@ export const BUILTIN_PRESETS: Record<string, Array<[string, string]>> = {
 		["3px", "Heavy"],
 	],
 	dividerLength: [
-		["30%", "Short, centred"],
+		["30%", "Short, centered"],
 		["60%", "Most of the width"],
 	],
 	dividerSpacing: [

@@ -157,7 +157,7 @@ export class ColorPickerModal extends Modal {
 		private title: string,
 		initial: Rgba,
 		private onPick: (value: string) => void,
-		/** The vault's named colours, offered first. */
+		/** The vault's named colors, offered first. */
 		private palette: PaletteColor[] = []
 	) {
 		super(app);
@@ -168,8 +168,8 @@ export class ColorPickerModal extends Modal {
 		this.titleEl.setText(this.title);
 		this.contentEl.addClass("al-color-modal");
 
-		// Your own named colours come first: picking one links the setting to it, so
-		// changing the colour in settings changes this too.
+		// Your own named colors come first: picking one links the setting to it, so
+		// changing the color in settings changes this too.
 		const yours = new Setting(this.contentEl).setName("Your colors");
 		if (this.palette.length === 0) {
 			yours.setDesc("Name colors under Settings → Anvil-Layouts → Colors to reuse them everywhere.");

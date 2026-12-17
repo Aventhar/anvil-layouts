@@ -1,9 +1,9 @@
 /**
  * Contrast between text and what is behind it, by the WCAG 2 formula: the ratio of
- * the two colours' relative luminance, from 1 : 1 (invisible) to 21 : 1 (black on
+ * the two colors' relative luminance, from 1 : 1 (invisible) to 21 : 1 (black on
  * white). Body text should reach 4.5 : 1, large text 3 : 1.
  *
- * Measured from what the browser actually draws, so theme colours, saved styles and
+ * Measured from what the browser actually draws, so theme colors, saved styles and
  * transparency are all already resolved by the time this sees them.
  */
 
@@ -15,7 +15,7 @@ export interface Rgba {
 }
 
 /**
- * A computed colour as the browser reports it: rgb(), rgba(), or color(srgb …).
+ * A computed color as the browser reports it: rgb(), rgba(), or color(srgb …).
  * Null for anything else, which is then not checked rather than guessed at.
  */
 export function parseComputedColor(value: string): Rgba | null {
@@ -72,9 +72,9 @@ export function requiredRatio(fontSizePx: number, fontWeight: number): number {
 }
 
 /**
- * The background a text sits on: the colours of the element and its ancestors, from
+ * The background a text sits on: the colors of the element and its ancestors, from
  * the first opaque one up, laid over each other. Null when a picture or gradient is
- * in the way, as its colour under the text cannot be known.
+ * in the way, as its color under the text cannot be known.
  */
 export function effectiveBackground(
 	layers: Array<{ color: string; image: string }>,

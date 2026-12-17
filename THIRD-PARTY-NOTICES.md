@@ -1,7 +1,7 @@
 # Third-party notices
 
 Anvil-Layouts is MIT-licensed (see `LICENSE`). Its source also holds the data below,
-under its own licence, in its copy of anvil-kit. The released `main.js` doesn't use it.
+under its own license, in its copy of anvil-kit. The released `main.js` doesn't use it.
 
 ## Unicode emoji data
 

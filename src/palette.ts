@@ -2,20 +2,20 @@ import { BlockStyle, LayoutTemplate, Block } from "./types";
 import { SavedStyle } from "./saved-styles";
 
 /**
- * The palette: named colours kept with the vault's settings, that any colour field can
+ * The palette: named colors kept with the vault's settings, that any color field can
  * use. Change one and everything using it follows.
  *
  * A block stores `var(--al-color-accent, #b33)`: the variable, which the plugin defines
- * on every window from the palette, and the colour as it was, as the fallback. The
+ * on every window from the palette, and the color as it was, as the fallback. The
  * fallback is kept up to date, so a layout exported to a vault without this palette
- * still shows the colour it was designed with — and importing it there recreates the
+ * still shows the color it was designed with — and importing it there recreates the
  * palette entry from it.
  */
 export interface PaletteColor {
-	/** Stable, so renaming a colour leaves every reference to it alone. */
+	/** Stable, so renaming a color leaves every reference to it alone. */
 	id: string;
 	name: string;
-	/** Any CSS colour. */
+	/** Any CSS color. */
 	value: string;
 }
 
@@ -25,7 +25,7 @@ export function cssVariable(id: string): string {
 	return `${PREFIX}${id}`;
 }
 
-/** What a colour field stores for a palette colour. */
+/** What a color field stores for a palette color. */
 export function paletteReference(color: PaletteColor): string {
 	return `var(${cssVariable(color.id)}, ${color.value})`;
 }
@@ -93,7 +93,7 @@ function rewrite(value: string, id: string, replace: (ref: ColorReference) => st
 }
 
 /**
- * Calls `visit` with every string setting a colour could be in: blocks' styles, saved
+ * Calls `visit` with every string setting a color could be in: blocks' styles, saved
  * styles, and a layout's own CSS. `set` changes it in place.
  */
 function eachStyleValue(
@@ -110,7 +110,7 @@ function eachStyleValue(
 	};
 	const walk = (block: Block, layoutId: string): void => {
 		inStyle(block.style, layoutId);
-		// A rule's colours are settings like any other, and can name a palette colour.
+		// A rule's colors are settings like any other, and can name a palette color.
 		for (const rule of block.byValue ?? []) {
 			for (const key of ["background", "color", "borderColor"] as const) {
 				const value = rule[key];
@@ -131,7 +131,7 @@ function eachStyleValue(
 	for (const saved of styles) inStyle(saved.style);
 }
 
-/** How many settings use a colour, and in which layouts — for the settings list. */
+/** How many settings use a color, and in which layouts — for the settings list. */
 export function colorUses(
 	templates: LayoutTemplate[],
 	styles: SavedStyle[],
@@ -149,8 +149,8 @@ export function colorUses(
 }
 
 /**
- * Brings every reference's fallback up to date with the colour's value, so exports
- * carry the colour as it is now. Returns the ids of the layouts that changed.
+ * Brings every reference's fallback up to date with the color's value, so exports
+ * carry the color as it is now. Returns the ids of the layouts that changed.
  */
 export function refreshFallbacks(templates: LayoutTemplate[], styles: SavedStyle[], color: PaletteColor): string[] {
 	const changed = new Set<string>();
@@ -164,7 +164,7 @@ export function refreshFallbacks(templates: LayoutTemplate[], styles: SavedStyle
 }
 
 /**
- * Writes a colour's value in place of every reference to it. What deleting a colour
+ * Writes a color's value in place of every reference to it. What deleting a color
  * does, so nothing using it changes how it looks. Returns the layouts that changed.
  */
 export function bakeColor(templates: LayoutTemplate[], styles: SavedStyle[], color: PaletteColor): string[] {
@@ -179,8 +179,8 @@ export function bakeColor(templates: LayoutTemplate[], styles: SavedStyle[], col
 }
 
 /**
- * Palette colours that imported layouts and styles name but this vault lacks, made from
- * their fallbacks. A colour already here keeps its own value: the imported layout then
+ * Palette colors that imported layouts and styles name but this vault lacks, made from
+ * their fallbacks. A color already here keeps its own value: the imported layout then
  * follows this vault's palette, as a layout made here would.
  */
 export function missingColors(

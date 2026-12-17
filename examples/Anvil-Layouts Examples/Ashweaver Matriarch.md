@@ -58,7 +58,7 @@ Everything in the statblock comes from this note's properties, read by one layou
 
 - **Traits** are a list. The layout draws one pill per item, so a creature with
   one trait or ten needs no change to the layout. Rarity is styled by value:
-  *Uncommon* is orange here, Rare and Unique get their own colours, and *Common* is
+  *Uncommon* is orange here, Rare and Unique get their own colors, and *Common* is
   hidden.
 - **Ability modifiers and saves** use dotted names, `abilities.str` and
   `saves.fort`, which stay editable in the Properties panel. The layout would read

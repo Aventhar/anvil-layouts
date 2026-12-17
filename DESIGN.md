@@ -221,7 +221,7 @@ another vault able to draw it.
 - **Import never replaces a font.** A face the vault already has (same family,
   weight, style) is kept, and a different file under that name is reported, not
   written. Same rule as layouts: importing must not destroy work
-- **Licences are asked about, not enforced.** OS/2 `fsType` says whether a font may be
+- **Licenses are asked about, not enforced.** OS/2 `fsType` says whether a font may be
   embedded; a restricted one prompts before export. WOFF2 is read like the rest, with
   a bundled Brotli decoder (the browser only decompresses it for itself), so its
   permission is known too; only a file with its names stripped falls back to the file
@@ -250,7 +250,7 @@ notes. It bends the portability rule (the style lives in the plugin's data, not 
 layout), so exports have to make up for it.
 
 - **One per block, own settings on top.** No chains or stacks of styles: one link is
-  enough for "every card looks like this, except this one's colour", and it keeps
+  enough for "every card looks like this, except this one's color", and it keeps
   "where does this value come from?" answerable at a glance. An empty own setting
   never hides the style's
 - **Resolved at render time.** The renderer folds the style into a copy of the
@@ -266,25 +266,25 @@ layout), so exports have to make up for it.
 
 ## The palette
 
-Named colours any colour field can use (`src/palette.ts`). A field stores
-`var(--al-color-<id>, <colour>)`: the variable, which the plugin defines on every
-window, and the colour as it was as the fallback, kept up to date so an exported
-layout shows its colours anywhere and importing it recreates missing entries.
-Deleting a colour bakes its value into every layout and saved style using it.
+Named colors any color field can use (`src/palette.ts`). A field stores
+`var(--al-color-<id>, <color>)`: the variable, which the plugin defines on every
+window, and the color as it was as the fallback, kept up to date so an exported
+layout shows its colors anywhere and importing it recreates missing entries.
+Deleting a color bakes its value into every layout and saved style using it.
 
 **Planned (2.3.0): the suite's palette.** The palette becomes one for every Anvil
 plugin, kept by anvil-kit 1.4.0 in the Anvil folder (`Palettes/palette.json`; see
-SUITE.md, Data), and the colour picker moves to the kit.
+SUITE.md, Data), and the color picker moves to the kit.
 - **Moving over**: on first load, the palette in data.json is merged into the file,
   matched by id; an id the file already has with another value keeps the file's and
   the user is told. data.json then drops it.
 - **References**: new ones are written as `var(--anvil-color-<id>, …)`. Old
   `--al-color-` references keep working (the kit defines both names), and are
   rewritten as their layout is next saved, never in a sweep.
-- **Changes from elsewhere**: a colour changed or deleted in another plugin reaches
+- **Changes from elsewhere**: a color changed or deleted in another plugin reaches
   Layouts through the file. It refreshes or bakes in its own fallbacks as it does
   for its own changes, without asking, since no look changes.
-- **Imports** add missing colours to the shared file.
+- **Imports** add missing colors to the shared file.
 
 ## Rendering other plugins' content
 

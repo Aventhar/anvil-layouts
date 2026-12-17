@@ -196,7 +196,7 @@ export interface BlockStyle {
 	// ------------------------------------------------------------ size, space --
 	width?: string;
 	maxWidth?: string;
-	/** Space outside the block. "auto" on both sides centres a narrow one. */
+	/** Space outside the block. "auto" on both sides centers a narrow one. */
 	margin?: string;
 	boxShadow?: string;
 	/** 0–100. */
@@ -225,7 +225,7 @@ export interface BlockStyle {
 	gradientTo?: string;
 	/** "to bottom", "135deg", or "radial". */
 	gradientDirection?: string;
-	/** CSS background-blend-mode, for the background picture over the colour beneath. */
+	/** CSS background-blend-mode, for the background picture over the color beneath. */
 	backgroundBlend?: string;
 
 	// -------------------------------------------------------- the picture itself --
@@ -260,7 +260,7 @@ export interface BlockStyle {
 	dividerLength?: string;
 	/** Space above and below. */
 	dividerSpacing?: string;
-	/** A character or short text centred on the line, e.g. ❦. */
+	/** A character or short text centered on the line, e.g. ❦. */
 	dividerOrnament?: string;
 }
 
@@ -314,7 +314,7 @@ export interface ValueRule {
 	hide?: boolean;
 	background?: string;
 	color?: string;
-	/** Replaces only the border's colour, keeping its width and style. */
+	/** Replaces only the border's color, keeping its width and style. */
 	borderColor?: string;
 }
 

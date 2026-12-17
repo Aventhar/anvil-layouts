@@ -38,7 +38,7 @@ The photographs come from Wikimedia Commons:
 - Full moon — Gregory H. Revera,
   [File:FullMoon2010.jpg](https://commons.wikimedia.org/wiki/File:FullMoon2010.jpg),
   [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Resized to 1920 pixels
-  wide; under the same licence.
+  wide; under the same license.
 
 The one that requires attribution is credited inside the note that uses it, so the
 credit travels with the example rather than living only here.

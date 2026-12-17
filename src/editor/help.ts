@@ -656,7 +656,7 @@ export const HELP = {
 			"use. Changing the style changes every block using it.",
 		details: [
 			"The block's own settings sit on top of its style: an empty field shows the " +
-				"style's value as a grey hint, and anything typed in it applies to this block only.",
+				"style's value as a gray hint, and anything typed in it applies to this block only.",
 			"Save as new style turns this block's look into a style and links the block to " +
 				"it. Update style makes the style look like this block, everywhere it is used. " +
 				"Clear own settings drops this block's changes; Unlink keeps the look but stops " +
@@ -1161,7 +1161,7 @@ export const HELP = {
 		summary: "The block's own width, rather than whatever its column gives it.",
 		details: [
 			"Percentages are of the space the block sits in. Pair with Space Outside set " +
-				"to auto on the left and right to centre it.",
+				"to auto on the left and right to center it.",
 		],
 		examples: [
 			{ code: "320px", note: "A fixed card" },
@@ -1186,7 +1186,7 @@ export const HELP = {
 		summary: "Space between this block's edge and whatever is around it.",
 		details: [
 			"Adds to the container's Space Between Blocks. auto on both left and right " +
-				"centres a block narrower than its space.",
+				"centers a block narrower than its space.",
 		],
 	},
 
@@ -1323,7 +1323,7 @@ export const HELP = {
 
 	gradientDirection: {
 		title: "Gradient Direction",
-		summary: "Which way the gradient runs, or outward from the centre.",
+		summary: "Which way the gradient runs, or outward from the center.",
 	},
 
 	backgroundBlend: {
@@ -1456,9 +1456,9 @@ export const HELP = {
 
 	dividerLength: {
 		title: "Line Length",
-		summary: "How much of the width the divider spans. A short one is centred.",
+		summary: "How much of the width the divider spans. A short one is centered.",
 		examples: [
-			{ code: "40%", note: "A short centred rule" },
+			{ code: "40%", note: "A short centered rule" },
 			{ code: "120px", note: "A fixed flourish" },
 		],
 	},
@@ -1526,7 +1526,7 @@ class HelpModal extends Modal {
  * Adds a "?" beside a setting's name that opens its help.
  *
  * `hint` is the one-line description that used to sit under the field name. Sixty
- * fields each carrying a line of grey text turned the panel into a wall, so it moved
+ * fields each carrying a line of gray text turned the panel into a wall, so it moved
  * onto this icon: hover for the hint, click for the full entry.
  */
 export function addHelpIcon(

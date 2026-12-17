@@ -3,7 +3,7 @@ import { propertyPaths } from "../../property-path";
 
 /**
  * Type-ahead for the names a block reads from a note: property names and section
- * headings. A misspelt one does not fail loudly — the block is simply empty — so
+ * headings. A misspelled one does not fail loudly — the block is simply empty — so
  * offering the names notes actually use heads that off.
  *
  * The preview's note comes first, since it is the one on screen to check against;
@@ -55,7 +55,7 @@ export function suggestNames(app: App, input: HTMLInputElement, source: () => Na
 	new NameSuggest(app, input, source);
 }
 
-/** A short form of a property's value in the preview note, to recognise it by. */
+/** A short form of a property's value in the preview note, to recognize it by. */
 function sample(value: unknown): string {
 	let text: string;
 	if (Array.isArray(value)) text = value.map(String).join(", ");

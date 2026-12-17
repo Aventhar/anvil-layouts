@@ -69,7 +69,7 @@ const COALESCE_MS = 600;
 const MAX_HISTORY = 100;
 
 /**
- * Sorted by label, like the Type dropdown. The two nesting buttons stay neighbours
+ * Sorted by label, like the Type dropdown. The two nesting buttons stay neighbors
  * either way, since "editable copy" sorts directly before "linked".
  */
 const ADDABLE = (
@@ -1543,7 +1543,7 @@ export class LayoutEditor extends Component {
 	}
 
 	/**
-	 * Measures each text block the preview drew: its text colour against whatever is
+	 * Measures each text block the preview drew: its text color against whatever is
 	 * behind it, as the browser actually painted them — theme, saved style and
 	 * transparency included. Blocks over a picture or gradient, or with a shadow or
 	 * outline helping the text, are not judged: there is no single number for those.

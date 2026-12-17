@@ -33,7 +33,7 @@ describe("style by value", () => {
 		expect(matchRule([{ is: "Rare", background: "a" }, { is: "rare", background: "b" }], "Rare")?.background).toBe("a");
 	});
 
-	it("lays a rule's colours over the block's own style", () => {
+	it("lays a rule's colors over the block's own style", () => {
 		const style = { background: "maroon", color: "cream", padding: "3px", gradientFrom: "red" };
 		expect(styleWithRule(style, rules[2])).toEqual({ background: "navy", color: "white", padding: "3px" });
 		expect(styleWithRule(style, { is: "x", color: "gold" })).toEqual({ ...style, color: "gold" });
