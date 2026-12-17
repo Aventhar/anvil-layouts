@@ -264,6 +264,28 @@ layout), so exports have to make up for it.
   "(imported)" and the incoming blocks pointed at it, never replacing a style other
   layouts here may use
 
+## The palette
+
+Named colours any colour field can use (`src/palette.ts`). A field stores
+`var(--al-color-<id>, <colour>)`: the variable, which the plugin defines on every
+window, and the colour as it was as the fallback, kept up to date so an exported
+layout shows its colours anywhere and importing it recreates missing entries.
+Deleting a colour bakes its value into every layout and saved style using it.
+
+**Planned (2.3.0): the suite's palette.** The palette becomes one for every Anvil
+plugin, kept by anvil-kit 1.4.0 in the Anvil folder (`Palettes/palette.json`; see
+SUITE.md, Data), and the colour picker moves to the kit.
+- **Moving over**: on first load, the palette in data.json is merged into the file,
+  matched by id; an id the file already has with another value keeps the file's and
+  the user is told. data.json then drops it.
+- **References**: new ones are written as `var(--anvil-color-<id>, …)`. Old
+  `--al-color-` references keep working (the kit defines both names), and are
+  rewritten as their layout is next saved, never in a sweep.
+- **Changes from elsewhere**: a colour changed or deleted in another plugin reaches
+  Layouts through the file. It refreshes or bakes in its own fallbacks as it does
+  for its own changes, without asking, since no look changes.
+- **Imports** add missing colours to the shared file.
+
 ## Rendering other plugins' content
 
 `MarkdownRenderer.render(app, markdown, el, sourcePath, component)` invokes all other
