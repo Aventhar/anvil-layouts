@@ -433,7 +433,11 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	private paletteChanged(colors: PaletteColor[]): void {
 		const before = this.knownColors;
 		this.knownColors = colors;
-		if (!before) return;
+		// The first palette read has nothing to compare, but settings still show it.
+		if (!before) {
+			if (colors.length > 0 && this.settingTab.containerEl.isShown()) this.settingTab.update();
+			return;
+		}
 		// No file is a palette not there yet (Sync, a folder moving), not one emptied.
 		const fileThere = this.app.vault.getFileByPath(this.palette.path) !== null;
 		const ids = new Set(colors.map((c) => c.id));
