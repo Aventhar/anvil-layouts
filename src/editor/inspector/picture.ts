@@ -3,7 +3,7 @@ import { isSvgSource } from "../../renderer";
 import { InspectorContext } from "./context";
 import { BLEND_MODES, choiceField, colorField, countField, partsField, sectionHeading, sliderField, styleTextField } from "./fields";
 
-// The Image Itself and Picture Effects: an image block's own picture.
+// The image itself and Picture effects: an image block's own picture.
 
 /** Filters, blend and turn for the picture in an image block. */
 export function renderPictureEffectsFields(
@@ -11,7 +11,7 @@ export function renderPictureEffectsFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "Picture Effects");
+	sectionHeading(el, "Picture effects");
 
 	const percent = { min: 0, max: 100, step: 5, neutral: 0 };
 	const around100 = { min: 0, max: 200, step: 5, neutral: 100 };
@@ -98,13 +98,13 @@ export function renderPictureFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "The Image Itself");
+	sectionHeading(el, "The image itself");
 
 	partsField(
 		el,
 		ctx,
 		"imageSize",
-		"Picture Size",
+		"Picture size",
 		["width", "height"],
 		() => [style.imageWidth ?? "", style.imageHeight ?? ""],
 		([width, height]) => {
@@ -130,7 +130,7 @@ export function renderPictureFields(
 		el,
 		ctx,
 		"imageFit",
-		"Picture Fit",
+		"Picture fit",
 		[
 			["", "Default — whole picture, may distort if both sizes are set"],
 			["cover", "Cover — fill the space, cropping the overflow"],
@@ -149,7 +149,7 @@ export function renderPictureFields(
 		el,
 		ctx,
 		"imagePosition",
-		"Picture Position",
+		"Picture position",
 		[
 			["", "Center (default)"],
 			["top", "Top"],
@@ -171,7 +171,7 @@ export function renderPictureFields(
 		el,
 		ctx,
 		"imageAlign",
-		"Picture Alignment",
+		"Picture alignment",
 		[
 			["left", "Left"],
 			["center", "Center"],
@@ -187,7 +187,7 @@ export function renderPictureFields(
 		el,
 		ctx,
 		"imageAspect",
-		"Crop to a Shape",
+		"Crop to a shape",
 		[
 			["", "Its own shape (default)"],
 			["1 / 1", "Square"],
@@ -202,21 +202,21 @@ export function renderPictureFields(
 			style.imageAspect = v;
 		}
 	);
-	styleTextField(el, ctx, style, "Picture Corners", "imageRadius", "0");
-	styleTextField(el, ctx, style, "Picture Border", "imageBorderWidth", "none");
+	styleTextField(el, ctx, style, "Picture corners", "imageRadius", "0");
+	styleTextField(el, ctx, style, "Picture border", "imageBorderWidth", "none");
 	if (style.imageBorderWidth)
 	colorField(
 		el,
 		ctx,
 		"imageBorderColor",
-		"Picture Border Color",
+		"Picture border color",
 		"var(--background-modifier-border)",
 		() => style.imageBorderColor,
 		(v) => {
 			style.imageBorderColor = v;
 		}
 	);
-	styleTextField(el, ctx, style, "Picture Shadow", "imageShadow", "none", undefined, false);
+	styleTextField(el, ctx, style, "Picture shadow", "imageShadow", "none", undefined, false);
 
 	// Only an SVG can be recolored. A picture from a property is unknown until a note
 	// renders it, so it is left available; the renderer ignores it on anything else.

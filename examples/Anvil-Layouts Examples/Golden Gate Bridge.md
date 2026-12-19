@@ -64,7 +64,7 @@ blocks:
 
 This note draws an encyclopedia page from the **Encyclopedia Article** layout:
 
-- The **fact box** on the right is built from this note's properties. Each row puts its label in a column of its own (Label Position: *beside*), and a row whose property is missing disappears, so the same layout serves a bridge, a city or a person.
+- The **fact box** on the right is built from this note's properties. Each row puts its label in a column of its own (Label position: *beside*), and a row whose property is missing disappears, so the same layout serves a bridge, a city or a person.
 - The **article** — the lead, and the sections below it — is text typed in this note. In Live Preview, click any of it to edit it in place.
 - **Links** to notes that don't exist yet show red, as on an encyclopedia, and links to notes that do show blue. The layout sets those colors itself.
 - **Categories** come from a list property, one entry per item.

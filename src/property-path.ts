@@ -34,7 +34,7 @@ export function readPath(frontmatter: Record<string, unknown> | undefined, name:
 
 	const walk = (value: unknown, rest: string[]): unknown => {
 		if (rest.length === 0) return value;
-		// Groups only. A list's items are reached with One Block per Item, not by
+		// Groups only. A list's items are reached with One block per item, not by
 		// position, which would change meaning whenever the list is reordered.
 		if (!isGroup(value)) return undefined;
 		const record = value;
@@ -54,7 +54,7 @@ export function readPath(frontmatter: Record<string, unknown> | undefined, name:
 /**
  * Every name a block could read from these properties: each key, and the path to
  * each value inside a group, in the order they appear. Lists are not entered: their
- * items are reached with One Block per Item, not by position.
+ * items are reached with One block per item, not by position.
  */
 export function propertyPaths(frontmatter: Record<string, unknown> | undefined): Array<[string, unknown]> {
 	const found: Array<[string, unknown]> = [];

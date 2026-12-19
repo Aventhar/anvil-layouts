@@ -3,12 +3,12 @@ import { InspectorContext } from "./context";
 import { colorField, field, sectionHeading, syncField } from "./fields";
 
 /*
- * Style by Value: rules that restyle or hide a block depending on what its text says.
+ * Style by value: rules that restyle or hide a block depending on what its text says.
  * Each rule is a small group of fields — the text to match, then what to do.
  */
 
 export function renderByValueSection(el: HTMLElement, block: Block, ctx: InspectorContext): void {
-	sectionHeading(el, "Style by Value");
+	sectionHeading(el, "Style by value");
 	const rules = block.byValue ?? [];
 
 	rules.forEach((rule, index) => renderRule(el.createDiv({ cls: "al-value-rule" }), block, rule, index, ctx));
@@ -17,7 +17,7 @@ export function renderByValueSection(el: HTMLElement, block: Block, ctx: Inspect
 		el,
 		ctx,
 		"byValue",
-		rules.length ? "Another Rule" : "Add a Rule",
+		rules.length ? "Another rule" : "Add a rule",
 		"Restyle or hide this block when its text is a particular word, like Rare or Common."
 	).addButton((btn) =>
 		btn.setButtonText("Add").onClick(() => {
@@ -41,7 +41,7 @@ function renderRule(
 		ctx.onChange({ fields: true });
 	};
 
-	const match = field(el, ctx, "ruleIs", "When the Text Is", undefined, {
+	const match = field(el, ctx, "ruleIs", "When the text is", undefined, {
 		isSet: () => rule.is.trim() !== "",
 		clear: () => {
 			rule.is = "";
@@ -82,8 +82,8 @@ function renderRule(
 
 	const colors: Array<["background" | "color" | "borderColor", "ruleBackground" | "ruleColor" | "ruleBorderColor", string]> = [
 		["background", "ruleBackground", "Background"],
-		["color", "ruleColor", "Text Color"],
-		["borderColor", "ruleBorderColor", "Border Color"],
+		["color", "ruleColor", "Text color"],
+		["borderColor", "ruleBorderColor", "Border color"],
 	];
 	for (const [key, help, name] of colors) {
 		colorField(

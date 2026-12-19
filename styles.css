@@ -1036,7 +1036,7 @@ button.anvil-color-swatch:focus-visible {
 	color: var(--al-label-color, inherit);
 }
 
-/* Label Position: beside. A fact row: label in a column of its own, text beside it. */
+/* Label position: beside. A fact row: label in a column of its own, text beside it. */
 .anvil-layouts .al-label-beside {
 	display: grid;
 	grid-template-columns: var(--al-label-width, 40%) minmax(0, 1fr);
@@ -1302,7 +1302,7 @@ button.anvil-color-swatch:focus-visible {
 }
 
 /*
- * A block's Font Weight and Italic reach its headings too. Obsidian sets both on every
+ * A block's Font weight and Italic reach its headings too. Obsidian sets both on every
  * heading directly — font-weight: var(--font-weight), font-style: var(--h1-style) —
  * and a rule on the element beats anything it inherits, so without these a Heading
  * block ignored both settings entirely. Bold and italic markdown are left alone: they
@@ -1344,8 +1344,8 @@ button.anvil-color-swatch:focus-visible {
 /* --------------------------------------------------------- paragraph flow -- */
 
 /*
- * Paragraph Spacing: the gap between one paragraph, list or quote and the next. The
- * block's own top and bottom are left to Space Inside, so the first and last lose
+ * Paragraph spacing: the gap between one paragraph, list or quote and the next. The
+ * block's own top and bottom are left to Space inside, so the first and last lose
  * their margins rather than doubling it.
  */
 .al-block.al-set-paragraph-spacing > :is(p, ul, ol, blockquote, pre, table) {
@@ -1728,7 +1728,7 @@ button.al-starter-card:focus-visible {
 	}
 
 	/* A block that holds content stays whole; a container may split between blocks.
-	   When Printed, set on a block, is an inline style and wins over these. */
+	   When printed, set on a block, is an inline style and wins over these. */
 	.anvil-layouts .al-block:not(.al-container) {
 		/* Resolves to break-inside: avoid; see the column headings above. */
 		page-break-inside: avoid;
@@ -1746,7 +1746,7 @@ button.al-starter-card:focus-visible {
 
 	/* The theme's divider color is a pale gray meant for a lit screen, and all but
 	   disappears on paper, worse on a colored block. In print a divider follows the
-	   text around it instead, at half strength. A Line Color set on the divider
+	   text around it instead, at half strength. A Line color set on the divider
 	   still wins, since it sets --al-divider-color. */
 	.anvil-layouts .al-divider {
 		--hr-color: color-mix(in srgb, currentColor 50%, transparent);
@@ -1803,7 +1803,7 @@ button.al-starter-card:focus-visible {
 	height: 14px;
 }
 
-/* Style by Value: each rule's fields grouped under a rule line, so where one rule
+/* Style by value: each rule's fields grouped under a rule line, so where one rule
    ends and the next begins is clear at a glance. */
 .al-value-rule {
 	border-left: 2px solid var(--background-modifier-border);

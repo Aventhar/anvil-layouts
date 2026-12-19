@@ -4,7 +4,7 @@ import { Block, BlockStyle } from "../../types";
 import { InspectorContext } from "./context";
 import { field, sectionHeading } from "./fields";
 
-// Saved Style: the named look a block takes from the vault's list, and the ways to
+// Saved style: the named look a block takes from the vault's list, and the ways to
 // make one, change one, or let go of one.
 
 /** The block's own settings that are part of its look — not where it sits on the page. */
@@ -26,7 +26,7 @@ export function renderSavedStyleSection(el: HTMLElement, block: Block, ctx: Insp
 	const styles = ctx.savedStyles;
 	if (!styles) return;
 
-	sectionHeading(el, "Saved Style");
+	sectionHeading(el, "Saved style");
 
 	const linked = block.savedStyle ? styles.get(block.savedStyle) : undefined;
 	const ownCount = (): number => Object.keys(ownLook(block.style)).length;
@@ -44,7 +44,7 @@ export function renderSavedStyleSection(el: HTMLElement, block: Block, ctx: Insp
 		el,
 		ctx,
 		"savedStyle",
-		"Use Style",
+		"Use style",
 		undefined,
 		{
 			isSet: () => block.savedStyle !== undefined,
@@ -192,7 +192,7 @@ class NameStyleModal extends Modal {
 		};
 		new Setting(this.contentEl)
 			.setName("Name")
-			.setDesc("Shown in the Use Style list of every block, in every layout.")
+			.setDesc("Shown in the Use style list of every block, in every layout.")
 			.addText((t) => {
 				t.setPlaceholder("Sidebar card").onChange((v) => (name = v));
 				t.inputEl.addEventListener("keydown", (evt) => {

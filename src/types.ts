@@ -310,7 +310,7 @@ export interface Block {
 export interface ValueRule {
 	/** The text to match, ignoring capitals and the space around it. */
 	is: string;
-	/** Leave the block out, as Hide When Empty would. */
+	/** Leave the block out, as Hide when empty would. */
 	hide?: boolean;
 	background?: string;
 	color?: string;

@@ -108,7 +108,7 @@ export class SamplesModal extends Modal {
 							this.onDone();
 						} catch (err) {
 							new Notice(
-								`Could not install the samples: ${err instanceof Error ? err.message : String(err)}`
+								`Couldn't install the samples: ${err instanceof Error ? err.message : String(err)}`
 							);
 							this.busy = false;
 							btn.setDisabled(false).setButtonText("Install");
@@ -124,13 +124,13 @@ export class SamplesModal extends Modal {
 
 function describe(report: SampleReport, folder: string): string {
 	const parts = [
-		`Installed the samples in ${folder}: ${report.layoutsAdded.length} layout(s) added`,
+		`Installed the samples in ${folder}: ${report.layoutsAdded.length} ${report.layoutsAdded.length === 1 ? "layout" : "layouts"} added`,
 	];
 	if (report.layoutsSkipped.length) parts.push(`${report.layoutsSkipped.length} already up to date`);
 	if (report.layoutsRenamed.length) {
 		parts.push(`kept beside yours as ${report.layoutsRenamed.join(", ")}`);
 	}
-	parts.push(`${report.written} file(s) written`);
+	parts.push(`${report.written} ${report.written === 1 ? "file" : "files"} written`);
 	if (report.kept.length) parts.push(`${report.kept.length} already there and kept`);
 	if (report.stylesAdded.length) parts.push(`added saved styles: ${report.stylesAdded.join(", ")}`);
 	if (report.colorsAdded.length) parts.push(`added colors: ${report.colorsAdded.join(", ")}`);

@@ -30,7 +30,7 @@ export function renderTemplateRefSection(
 		el,
 		ctx,
 		"templateRef",
-		"Layout to Nest",
+		"Layout to nest",
 		"This layout is excluded from the list — a layout cannot contain itself.",
 		{
 			isSet: () => content.templateId !== undefined,
@@ -63,7 +63,7 @@ function renderEachItem(el: HTMLElement, content: BlockContent, ctx: InspectorCo
 		el,
 		ctx,
 		"eachItem",
-		"One Block per Item",
+		"One block per item",
 		"For a list: draw this block once for each item, with the same styling.",
 		{
 			isSet: () => content.eachItem === true,
@@ -93,7 +93,7 @@ export function renderImageContentSection(
 		el,
 		ctx,
 		"source",
-		"Comes From",
+		"Comes from",
 		"A fixed picture, or one named by a property so each note brings its own."
 	).addDropdown((dd) => {
 		dd.addOption("literal", "A fixed image");
@@ -109,7 +109,7 @@ export function renderImageContentSection(
 			el,
 			ctx,
 			"imageProperty",
-			"Property Name",
+			"Property name",
 			"cover",
 			() => content.property,
 			(v) => {
@@ -174,7 +174,7 @@ export function renderImageContentSection(
 		el,
 		ctx,
 		"alt",
-		"Alt Text",
+		"Alt text",
 		"",
 		() => content.alt,
 		(v) => {
@@ -227,7 +227,7 @@ export function renderInlineButton(el: HTMLElement, block: Block, ctx: Inspector
 	if (!source) return;
 
 	new Setting(el)
-		.setName("Make It Part of This Layout")
+		.setName("Make it part of this layout")
 		.setDesc(
 			`Replaces the link with a copy of "${source.name}" as it is now. The blocks ` +
 				"become editable here, and later changes to that layout stop reaching this one."
@@ -254,7 +254,7 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 		el,
 		ctx,
 		"source",
-		"Comes From",
+		"Comes from",
 		"Free text is always available. Binding to a property is optional."
 	).addDropdown((dd) => {
 		for (const [value, label] of Object.entries(CONTENT_SOURCES)) dd.addOption(value, label);
@@ -288,7 +288,7 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 			el,
 			ctx,
 			"property",
-			"Property Name",
+			"Property name",
 			"title",
 			() => content.property,
 			(v) => {
@@ -332,7 +332,7 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 			el,
 			ctx,
 			"embed",
-			"Note or Block to Embed",
+			"Note or block to embed",
 			"Some Note#Heading",
 			() => content.target,
 			(v) => {
@@ -347,7 +347,7 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 			el,
 			ctx,
 			"fallback",
-			"If Empty, Fall Back To",
+			"If empty, fall back to",
 			"Keeps notes with incomplete data looking intentional rather than broken.",
 			{
 				isSet: () => content.fallback !== undefined,
@@ -377,7 +377,7 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 				el,
 				ctx,
 				"fallbackText",
-				"Fallback Text",
+				"Fallback text",
 				"_Not set_",
 				() => content.fallback,
 				(v) => {
@@ -392,7 +392,7 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 		el,
 		ctx,
 		"defaultText",
-		"Default Text",
+		"Default text",
 		"Shown until the note supplies its own. Leave empty for none.",
 		{
 			isSet: () => content.value !== undefined,

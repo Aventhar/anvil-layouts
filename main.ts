@@ -351,7 +351,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 
 				new Notice(
 					result.folded.length > 0
-						? `Folded ${result.folded.length} section(s) into the fence.`
+						? `Moved ${countOf(result.folded.length, "section")} into the layout block.`
 						: "Nothing to fold: no section-bound blocks in this note's layouts."
 				);
 			},
@@ -1709,11 +1709,11 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 					{
 						name: "Export selected layouts",
 						desc:
-							"Choose which layouts to export, as one file. To export just one, the " +
-							"Export button on it below is quicker.",
+							"Choose which layouts to export, as one file. To copy just one to the " +
+							"clipboard, use Export on it below.",
 						render: (setting) => {
 							setting.addButton((btn) =>
-								btn.setButtonText("Choose…").onClick(() => {
+								btn.setButtonText("Export…").onClick(() => {
 									new ExportModal(this.app, this.plugin).open();
 								})
 							);
@@ -1759,10 +1759,18 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 				heading: "Saved styles",
 				emptyState:
 					"None yet. In the layout editor, style a block, then use Save as new style under " +
-					"Saved Style to reuse that look on other blocks.",
+					"Saved style to reuse that look on other blocks.",
 				items: [...this.plugin.data.savedStyles]
 					.sort((a, b) => a.name.localeCompare(b.name))
 					.map((style) => this.savedStyleRow(style)),
+			},
+			{
+				type: "list",
+				heading: "Saved presets",
+				emptyState:
+					"No saved presets yet. In the layout editor, use the bookmark beside any " +
+					"style field to save its current value.",
+				items: this.presetRows(),
 			},
 			{
 				type: "list",
@@ -1843,7 +1851,7 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 												result.kept.length
 													? `it already has a different ${result.kept.join(", ")}, so those files stay here`
 													: "",
-												result.missing.length ? `${result.missing.length} file(s) weren't found` : "",
+												result.missing.length ? `${result.missing.length === 1 ? "1 file wasn't" : `${result.missing.length} files weren't`} found` : "",
 											].filter(Boolean);
 											new Notice(parts.length ? `${parts.join("; ")}.` : "Nothing to hand over.", 10000);
 										}
@@ -1865,12 +1873,12 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 							"Exports folder under the Anvil folder. Layouts are exported separately, above.",
 						render: (setting) => {
 							setting.addButton((btn) =>
-								btn.setButtonText("Save to vault").onClick(async () => {
+								btn.setButtonText("Export").onClick(async () => {
 									try {
 										const path = await this.plugin.saveConfig();
 										new Notice(`Config saved to ${path}.`);
 									} catch (err) {
-										new Notice(`Could not save: ${err instanceof Error ? err.message : String(err)}`);
+										new Notice(`Couldn't save: ${err instanceof Error ? err.message : String(err)}`);
 									}
 								})
 							);
@@ -1888,14 +1896,6 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 						},
 					},
 				],
-			},
-			{
-				type: "list",
-				heading: "Saved presets",
-				emptyState:
-					"No saved presets yet. In the layout editor, use the bookmark beside any " +
-					"style field to save its current value.",
-				items: this.presetRows(),
 			},
 		]);
 	}
@@ -1933,8 +1933,10 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 				setting.addButton((btn) =>
 					btn
 						.setButtonText("Delete")
+						.setTooltip("Delete this layout")
 						.setDestructive()
 						.onClick(async () => {
+							if (!setting.settingEl.win.confirm(`Delete the layout “${template.name}”? Notes using it show an error until it's back.`)) return;
 							const data = this.plugin.data;
 							data.templates = data.templates.filter((t) => t.id !== template.id);
 							delete data.previewNotes[template.id];
@@ -1981,7 +1983,7 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 						.onClick(async () => {
 							if (uses.blocks > 0) {
 								const ok = setting.settingEl.win.confirm(
-									`Delete the style “${style.name}”? The ${uses.blocks} block(s) using it ` +
+									`Delete the style “${style.name}”? The ${countOf(uses.blocks, "block")} using it ` +
 										"keep their look: its settings are copied into each of them."
 								);
 								if (!ok) return;
@@ -2024,7 +2026,8 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 		const unavailable = this.plugin.toolsFolderUnavailable();
 		const base =
 			"On, Anvil-Layouts uses the Anvil folder set in Anvil-Tools, and changing it here changes it " +
-			"for every Anvil plugin. Off, Anvil-Layouts keeps a folder of its own.";
+			"for every Anvil plugin. Off, Anvil-Layouts keeps a folder of its own, and its own colors, " +
+			"apart from the other Anvil plugins'.";
 		return unavailable ? `${base} ${unavailable} Until then, the folder below is used as it is.` : base;
 	}
 
@@ -2088,8 +2091,6 @@ class AnvilLayoutsSettingTab extends PluginSettingTab {
 	}
 }
 
-/** "Inter and Lora", for notices. Empty when there are none. */
-/** "1 picture", "3 pictures"; empty for none. */
 /**
  * A file name safe on every system the vault may sync to: no folders, and none of
  * the characters Windows refuses.
@@ -2110,6 +2111,12 @@ function remoteHostsIn(items: Array<LayoutTemplate | SavedStyle>): string[] {
 	return Array.from(hosts).sort();
 }
 
+/** "1 picture", "3 pictures"; empty for none. */
+/** "1 layout", "3 layouts": a count with its noun, plural when it should be. */
+function countOf(count: number, noun: string): string {
+	return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
+
 function pictureCount(count: number): string {
 	return count === 0 ? "" : `${count} picture${count === 1 ? "" : "s"}`;
 }
@@ -2121,7 +2128,7 @@ function megabytes(bytes: number): string {
 		: `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-/** "A", "A and B", "A, B and C". */
+/** "A", "A and B", "A, B and C", for notices. Empty when there are none. */
 function nameList(list: string[]): string {
 	const names = Array.from(new Set(list));
 	if (names.length <= 1) return names.join("");
@@ -2234,7 +2241,7 @@ class FoldReportModal extends Modal {
 						if (again.folded.length > 0) this.editor.setValue(again.text);
 						this.close();
 						new Notice(
-							`Moved ${again.folded.length} section(s) into the layout block.`
+							`Moved ${countOf(again.folded.length, "section")} into the layout block.`
 						);
 					})
 			);
@@ -2287,7 +2294,7 @@ class ImportConfigModal extends Modal {
 						try {
 							const { added, replaced } = await this.plugin.importConfig(this.value);
 							new Notice(
-								`Imported ${added} new preset(s), updated ${replaced}.`
+								`Imported ${countOf(added, "new preset")}, updated ${replaced}.`
 							);
 							this.close();
 							this.onDone();
@@ -2394,11 +2401,11 @@ class ExportModal extends Modal {
 								await this.plugin.exportLayouts(ids),
 								name
 							);
-							new Notice(`Saved ${ids.length} layout(s) to ${path}.`);
+							new Notice(`Saved ${countOf(ids.length, "layout")} to ${path}.`);
 							this.close();
 						} catch (err) {
 							new Notice(
-								`Could not save: ${err instanceof Error ? err.message : String(err)}`
+								`Couldn't save: ${err instanceof Error ? err.message : String(err)}`
 							);
 						}
 					});
@@ -2410,7 +2417,7 @@ class ExportModal extends Modal {
 					.onClick(async () => {
 						const ids = chosenIds();
 						await navigator.clipboard.writeText(await this.plugin.exportLayouts(ids));
-						new Notice(`Copied ${ids.length} layout(s) to the clipboard.`);
+						new Notice(`Copied ${countOf(ids.length, "layout")} to the clipboard.`);
 						this.close();
 					});
 			});
@@ -2419,7 +2426,7 @@ class ExportModal extends Modal {
 		// empty package.
 		const update = (): void => {
 			const count = this.chosen.size;
-			copy.setButtonText(count === 0 ? "Nothing selected" : `Copy ${count} layout(s)`);
+			copy.setButtonText(count === 0 ? "Nothing selected" : `Copy ${countOf(count, "layout")}`);
 			copy.setDisabled(count === 0);
 			save.setDisabled(count === 0);
 
@@ -2506,7 +2513,7 @@ class ImportModal extends Modal {
 								colorsAdded,
 								remoteHosts,
 							} = await this.plugin.importBundle(this.value);
-							const parts = [`Imported ${added.length} layout(s)`];
+							const parts = [`Imported ${countOf(added.length, "layout")}`];
 							if (skipped.length) parts.push(`${skipped.length} already up to date`);
 							if (renamed.length) {
 								parts.push(`renamed to avoid collisions: ${renamed.join(", ")}`);

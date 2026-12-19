@@ -75,7 +75,7 @@ export function renderInspector(
 			el,
 			ctx,
 			"headingLevel",
-			"Heading Level",
+			"Heading level",
 			undefined,
 			{
 				isSet: () => block.level !== undefined && block.level !== 2,
@@ -125,7 +125,7 @@ export function renderHideWhenEmpty(el: HTMLElement, block: Block, ctx: Inspecto
 		el,
 		ctx,
 		"hideWhenEmpty",
-		"Hide When Empty",
+		"Hide when empty",
 		undefined,
 		{
 			isSet: () => block.hideWhenEmpty === true,

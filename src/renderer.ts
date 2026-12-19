@@ -3,6 +3,7 @@ import { fontFamilyValue, withFallback } from "./font-names";
 import { matchRule, styleWithRule } from "./by-value";
 import { readPath } from "./property-path";
 import { withoutLayoutBlocks } from "./fences";
+import { pictureFrameCss } from "./kit/frames";
 import {
 	App,
 	Component,
@@ -516,7 +517,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		this.applyPlacement(el, block);
 		this.applyStyle(el, styleWithRule(block.style, rule));
 		if (rule?.borderColor && !rule.hide) el.style.borderColor = rule.borderColor;
-		// In the editor, a block a rule hides is shown as a ghost, like Hide When Empty.
+		// In the editor, a block a rule hides is shown as a ghost, like Hide when empty.
 		if (ruleHides) el.addClass("al-would-hide");
 
 		switch (block.type) {
@@ -560,7 +561,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 				el,
 				"A block links to another layout but does not say which one.",
 				"Open this layout in the editor, select the block, and choose one under " +
-					"Layout to Nest."
+					"Layout to nest."
 			);
 			return;
 		}
@@ -939,7 +940,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (raw === undefined || raw === null || raw === "") return null;
 
 		// Lists become markdown lists so they render as lists, not "a,b,c".
-		// Each item as One Block per Item would show it, so a group reads as its values
+		// Each item as One block per item would show it, so a group reads as its values
 		// rather than "[object Object]", and a multi-line item stays inside its bullet.
 		if (Array.isArray(raw)) {
 			const items = listItems(raw);
@@ -1203,20 +1204,13 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			if (style.frameGap) s.outlineOffset = style.frameGap;
 		}
 
+		// A picture frame, drawn as every Anvil plugin draws one (anvil-kit's frames).
 		const frameUrl = style.borderImage ? this.resolveImageUrl(style.borderImage) : null;
 		if (frameUrl) {
-			const width = style.borderImageWidth || "24px";
-			// The picture is drawn in the border's space, so a block without a border of
-			// its own is given an invisible one that wide.
-			if (!style.border) {
-				s.borderStyle = "solid";
-				s.borderColor = "transparent";
-				s.borderWidth = width;
+			const frame = { url: frameUrl, slice: style.borderImageSlice, width: style.borderImageWidth, repeat: style.borderImageRepeat };
+			for (const [property, value] of Object.entries(pictureFrameCss(frame, Boolean(style.border)))) {
+				if (value) s.setProperty(property, value);
 			}
-			s.borderImageSource = `url("${frameUrl.replace(/"/g, "%22")}")`;
-			s.borderImageSlice = style.borderImageSlice || "30";
-			s.borderImageWidth = width;
-			s.borderImageRepeat = style.borderImageRepeat || "stretch";
 		}
 	}
 

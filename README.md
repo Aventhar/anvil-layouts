@@ -123,7 +123,7 @@ To make your first layout by hand:
    Choose **Blank**. (Choosing a starter instead skips the next three steps.)
 2. Give the layout a name.
 3. In the **Blocks** pane, press **+ Heading**, then **+ Markdown**.
-4. Select a block and set what it shows under **Comes From** in the Selected Block
+4. Select a block and set what it shows under **Comes from** in the Selected block
    panel — free text, or a note property.
 5. Press **Save**.
 6. In any note, run **Anvil-Layouts: Insert layout block**. It inserts a fence
@@ -202,7 +202,7 @@ in the block's own font and colors. Click away or press `Cmd/Ctrl+Enter` to save
 Fill in does, and an empty box brings the layout's own text back. Links inside the
 text still open when clicked, and Reading view stays read-only.
 
-A block set to **Hide When Empty** has nothing to click until it has text: give it
+A block set to **Hide when empty** has nothing to click until it has text: give it
 its first text with Fill in.
 
 > **Live Preview note:** Obsidian shows the raw source of whichever block contains
@@ -241,7 +241,7 @@ repeatedly stack up rather than replacing one another.
 |---|---|
 | **Header** (top left) | Name, Description, New, Duplicate, Save, Revert, and the preview grid switch |
 | **Blocks** (top right) | The tree of blocks. Select, add, reorder, move, delete |
-| **Selected Block** (bottom left) | Every setting for whatever is selected |
+| **Selected block** (bottom left) | Every setting for whatever is selected |
 | **Preview** (bottom right) | The layout as a note will show it |
 
 **Save** carries a dot — `Save •` — while there are unsaved changes. **Revert**
@@ -265,15 +265,15 @@ back to following.
   `Cmd/Ctrl+Shift+Z` (or `Ctrl+Y`), in a tab, a dialog or the editor's own window.
   Edits made close together merge into one step, so a typed word undoes as a word.
 - New blocks are **selected automatically** and scrolled into view.
-- The Selected Block panel keeps its scroll position as you work, and jumps to the
+- The Selected block panel keeps its scroll position as you work, and jumps to the
   relevant section when a setting changes which other settings exist.
 
 ### Finding and folding settings
 
-- **Find a setting** — the box at the top of the Selected Block panel (`Cmd/Ctrl+F`)
+- **Find a setting** — the box at the top of the Selected block panel (`Cmd/Ctrl+F`)
   shows only the fields that match. It knows the CSS names too: `margin` finds Space
-  Outside, `radius` finds Rounded Corners. When nothing matches by name it searches
-  the help text, so `frosted` finds Blur Behind. Type a section's name to see all of
+  Outside, `radius` finds Rounded corners. When nothing matches by name it searches
+  the help text, so `frosted` finds Blur behind. Type a section's name to see all of
   that section. `Esc` clears it.
 - **Fold a section** — click its heading. `Option/Alt`-click folds or unfolds them
   all. Folded sections stay folded between blocks and sessions, and open on their own
@@ -349,8 +349,8 @@ Each row in the tree has, on hover or selection:
   become part of this layout and can be edited freely. It does not follow the
   original afterwards.
 - **+ Nested layout (linked)** keeps a live link. Editing the other layout changes
-  this one. A linked layout can be turned into a copy later with **Make It Part of
-  This Layout**.
+  this one. A linked layout can be turned into a copy later with **Make it part of
+  this layout**.
 
 Two layouts cannot link each other — the renderer refuses, since drawing them would
 never finish.
@@ -359,7 +359,7 @@ never finish.
 
 ## Where content comes from
 
-Select a block and set **Comes From**:
+Select a block and set **Comes from**:
 
 | Source | Where the content comes from |
 |---|---|
@@ -371,10 +371,10 @@ Select a block and set **Comes From**:
 A list property shows as a bulleted list, or as one block per item — see
 [One block per list item](#one-block-per-list-item).
 
-Binding is always optional and always falls back. **If Empty, Fall Back To** decides
+Binding is always optional and always falls back. **If empty, fall back to** decides
 what a note without that property shows: free text, or a fixed message.
 
-A dot in **Property Name** reaches inside a group of properties. With
+A dot in **Property name** reaches inside a group of properties. With
 
 ```yaml
 saves:
@@ -394,7 +394,7 @@ suit data that arrives from elsewhere, such as an import or another plugin.
 Paths go into groups only, not into lists: a list's items are shown with
 [One block per list item](#one-block-per-list-item).
 
-**Property Name** and **Heading** suggest names as you type: first the ones in the
+**Property name** and **Heading** suggest names as you type: first the ones in the
 note the preview is showing — a property with its value, to recognize it by — then
 those used across the vault, most widely used first. A misspelled name does not raise
 an error, it just leaves the block empty, so picking from the list is the safe way.
@@ -404,7 +404,7 @@ Two more fields shape it:
 - **Label** — a prefix, written as markdown and used exactly as typed. `**Name**`
   for bold, `Name` for plain. It disappears entirely when the block is empty, so a
   missing property leaves no orphaned label.
-  **Label Position**, under Text, moves it above the text or **beside** it: label in
+  **Label position**, under Text, moves it above the text or **beside** it: label in
   a column on the left, text on the right, like the rows of a fact box. With Hide
   When Empty, a row whose property is missing disappears, label and all.
 - **Placeholder** — grayed hint shown in an empty block while you are writing.
@@ -422,7 +422,7 @@ safely is reported with the reason.
 
 ## Arranging blocks
 
-Select a container and set **Arrange Blocks**:
+Select a container and set **Arrange blocks**:
 
 | Arrangement | Behavior |
 |---|---|
@@ -432,7 +432,7 @@ Select a container and set **Arrange Blocks**:
 
 ### Columns
 
-For a grid, set **How Many Columns** (up to 12), then each column's width:
+For a grid, set **How many columns** (up to 12), then each column's width:
 
 | Width | Meaning |
 |---|---|
@@ -451,7 +451,7 @@ Inside a grid, a block can claim a specific **Column** and a **Width** in column
 be left automatic. In a row or a stack there are no columns to claim, and the panel
 says so rather than offering a control that would do nothing.
 
-The **root** block has **Position on the Page** — center, left or right — which
+The **root** block has **Position on the page** — center, left or right — which
 matters once the layout is narrower than the note.
 
 ---
@@ -465,58 +465,58 @@ looks. All of them are optional, and everything is stored with the layout, so it
 travels with an export. Fields marked *all settings* only show when the panel is
 switched to **All settings**.
 
-A few fields only appear once they would do something: **Border On** once a border
-has a style, **Gradient Direction** once a gradient has a color, and a picture's
+A few fields only appear once they would do something: **Border on** once a border
+has a style, **Gradient direction** once a gradient has a color, and a picture's
 border color once its border has a width. The panel adds them as you go, keeping
 your place.
 
-Above them all sits **Saved Style** — see [Saved styles](#saved-styles).
+Above them all sits **Saved style** — see [Saved styles](#saved-styles).
 
-**The Image Itself** (image blocks) — Picture Size, Picture Fit, Picture Position,
-Picture Alignment, Crop to a Shape (square, 4 : 3, 16 : 9…), Picture Corners, Picture
-Border, Picture Shadow, and **Recolor**. Alt Text sits with the image under **Image**.
+**The image itself** (image blocks) — Picture size, Picture fit, Picture position,
+Picture alignment, Crop to a shape (square, 4 : 3, 16 : 9…), Picture corners, Picture
+border, Picture shadow, and **Recolor**. Alt text sits with the image under **Image**.
 
-**Picture Effects** (image blocks) — Grayscale, Sepia, Brightness, Contrast,
+**Picture effects** (image blocks) — Grayscale, Sepia, Brightness, Contrast,
 Saturation and Blur sliders, Blend, Rotate (including a slight tilt) and Flip.
 
-**The Line** (divider blocks) — Line Thickness, Line Style, Line Color, Line Length,
-Space Around, and an **Ornament** — a character or short text such as `❦` or `* * *`
+**The line** (divider blocks) — Line thickness, Line style, Line color, Line length,
+Space around, and an **Ornament** — a character or short text such as `❦` or `* * *`
 set in the middle of the line. On a divider the Text section becomes **Ornament
-Text**: the ornament's font, size, weight and italic.
+text**: the ornament's font, size, weight and italic.
 
-**Text** — Font, Font Size, Font Weight, Italic, Text Color, Label Color, Align Text,
-and *all settings:* Split Into Columns (magazine flow inside one block).
+**Text** — Font, Font size, Font weight, Italic, Text color, Label color, Align text,
+and *all settings:* Split into columns (magazine flow inside one block).
 
-**Typography** — Line Height, Letter Spacing, Letter Case (UPPERCASE, lowercase, Title
-Case), Small Caps, and **Drop Cap** (markdown blocks; the first letter sinks 2–5 lines
-deep). *All settings:* Paragraph Spacing, Indent (every paragraph after the first),
-Hyphenation, Line Breaks (balanced lines for headings, no lone last words for
-paragraphs), Numbers (lining, old-style, tabular), Ligatures, and Limit to Lines,
+**Typography** — Line height, Letter spacing, Letter case (UPPERCASE, lowercase, Title
+Case), Small caps, and **Drop cap** (markdown blocks; the first letter sinks 2–5 lines
+deep). *All settings:* Paragraph spacing, Indent (every paragraph after the first),
+Hyphenation, Line breaks (balanced lines for headings, no lone last words for
+paragraphs), Numbers (lining, old-style, tabular), Ligatures, and Limit to lines,
 which cuts the text off with an ellipsis.
 
-**Text Effects** — Text Shadow, Text Outline and Outline Color.
+**Text effects** — Text shadow, Text outline and Outline color.
 
 Headings inside a block follow all of these. Obsidian normally styles headings
 itself, so a heading keeps its own weight, spacing and so on until the block says
 otherwise.
 
-**Size & Space** — Width, Width at Most, Height at Most, Space Inside (padding, per
-side), Space Outside (margin, per side). *All settings:* Height at Least, **If It
-Does Not Fit** for when a capped height would clip content, and **When Printed** —
+**Size & space** — Width, Width at most, Height at most, Space inside (padding, per
+side), Space outside (margin, per side). *All settings:* Height at least, **If it
+does not fit** for when a capped height would clip content, and **When printed** —
 keep the block on one page, start it on a new page, or let it split.
 
-**Edges** — Border Thickness, Border Style, Border Color, Border On (to draw the border
-on chosen sides only), Rounded Corners (per corner). **Second Frame** draws another
+**Edges** — Border thickness, Border style, Border color, Border on (to draw the border
+on chosen sides only), Rounded corners (per corner). **Second frame** draws another
 line around the block, with its own style, color, and gap (negative to draw it
-inside). *All settings:* **Frame Picture**, an image used as an ornamental frame — its
+inside). *All settings:* **Frame picture**, an image used as an ornamental frame — its
 corners stay as drawn and its sides stretch or tile.
 
-**Behind the Block** — Background Color, a two-color Gradient over it, and a
-Background Image on top with its Size, Position, Repeat, **Dim Image** (a wash over the
-picture so text on top stays readable, toward dark or light), and Blend Picture to mix
+**Behind the block** — Background color, a two-color Gradient over it, and a
+Background image on top with its Size, Position, Repeat, **Dim image** (a wash over the
+picture so text on top stays readable, toward dark or light), and Blend picture to mix
 the picture into what is beneath it.
 
-**Effects** — Shadow. *All settings:* Opacity, and Blur Behind — frosted glass, for a
+**Effects** — Shadow. *All settings:* Opacity, and Blur behind — frosted glass, for a
 translucent background over a picture.
 
 ### Recoloring an SVG
@@ -534,7 +534,7 @@ in every layout.
 
 - **Save as new style…** at the top of a block's panel names the block's look and
   links the block to it.
-- **Use Style** links any block to a saved style. A block uses one at most.
+- **Use style** links any block to a saved style. A block uses one at most.
 - The block's own settings sit on top of its style's: the empty fields show the
   style's values grayed out, and anything you set wins. The panel says how many of
   the block's settings are its own.
@@ -581,7 +581,7 @@ says which.
 The editor checks each text block's color against the background behind it, as the
 preview actually draws them — theme, saved style and see-through colors included. A
 block below the reading guideline (WCAG: 4.5 : 1 for body text, 3 : 1 for large
-text) gets a warning mark in the Blocks pane, and a note under **Text Color** saying
+text) gets a warning mark in the Blocks pane, and a note under **Text color** saying
 how faint it is. Change either color and the warning goes as soon as it reads well.
 
 It checks in the current theme only, so try light and dark if your notes are read in
@@ -593,7 +593,7 @@ there is no one number for it.
 Layouts print, and export to PDF, the way they look: columns stay columns, and
 background colors and pictures are kept. Pages break between blocks rather than
 through them — a block that holds content stays on one page, and a container may
-split between its blocks. **When Printed**, under Size & Space in *all settings*,
+split between its blocks. **When printed**, under Size & space in *all settings*,
 changes that for one block: keep a whole stat block together, or start a chapter on a
 new page.
 
@@ -617,7 +617,7 @@ each in its own face. **Choose any font…** opens the font picker, which also o
 Obsidian's own font settings (so a block can follow your text font), every font loaded
 in Obsidian, your computer's fonts, and any name you type.
 
-**Font Weight** and **Italic**, just below, choose among the family's files. Bold and
+**Font weight** and **Italic**, just below, choose among the family's files. Bold and
 italic markdown inside the block reach the bold and italic files by themselves; Font
 Weight is how the weights in between — Medium, Semibold — are reached at all.
 
@@ -649,7 +649,7 @@ show them in their fallback font.
 
 ## Showing only what a note has
 
-**Hide When Empty**, on any block, leaves it out of the note entirely when its
+**Hide when empty**, on any block, leaves it out of the note entirely when its
 content resolves to nothing — rather than drawing an empty box.
 
 The block takes no space when it goes, so the blocks after it move up to fill the
@@ -668,7 +668,7 @@ would hide the very blocks you are configuring.
 ### One block per list item
 
 A property that holds a list normally shows as a bulleted list in one block. Turn on
-**One Block per Item**, under the block's Property Name, and the block is drawn once
+**One block per item**, under the block's Property name, and the block is drawn once
 for each item instead. Every copy has the block's styling and label.
 
 ```yaml
@@ -683,15 +683,15 @@ with eight traits shows ten pills, all from the same layout, with no numbered sl
 set up in advance.
 
 - A single value instead of a list draws the block once, as usual.
-- An empty or missing list counts as absent, so **If Empty, Fall Back To** and
-  **Hide When Empty** apply.
+- An empty or missing list counts as absent, so **If empty, fall back to** and
+  **Hide when empty** apply.
 - On an image block, a list of pictures draws one picture per item.
 - The layout still has one block. The Blocks pane shows it as "each item of traits",
   and clicking any copy in the preview selects it.
 
 ### Style by value
 
-**Style by Value**, on markdown and heading blocks, restyles or hides a block depending
+**Style by value**, on markdown and heading blocks, restyles or hides a block depending
 on what its text says. Each rule names a word, then what to do when the block's text
 is that word: change its background, text and border colors, or hide the block.
 
@@ -710,9 +710,9 @@ sorting and searches, and the layout simply does not show it.
   rule has to match the whole text, not part of it.
 - The first rule that matches wins. Text that no rule matches keeps the block's own
   style.
-- Hide works like Hide When Empty: the blocks after it move up, and the editor
+- Hide works like Hide when empty: the blocks after it move up, and the editor
   preview shows the block as a ghost so it can still be selected.
-- With **One Block per Item**, each copy is matched on its own item, so one trait in
+- With **One block per item**, each copy is matched on its own item, so one trait in
   a row can stand out from the rest.
 - Rule colors can be palette colors, and deleting a palette color writes its value
   into rules as it does everywhere else.
@@ -797,7 +797,7 @@ Anvil-Layouts is part of the **Anvil suite**: plugins for Obsidian by the same a
 |---|---|
 | [Anvil-Layouts](https://github.com/Aventhar/anvil-layouts) | Design a page once and reuse it across notes, filled from each note's properties or typed in place. |
 | [Anvil-Tools](https://github.com/Aventhar/anvil-tools) | Everyday helpers, each off until you want it: fonts, glyphs, folding, views, backups and more. |
-| Anvil-Landmarks *(in development)* | Turn any picture into a scene to explore: zoom, layers, measuring and travel time, and landmarks that link to notes. |
+| [Anvil-Landmarks](https://github.com/Aventhar/anvil-landmarks) *(beta, through BRAT)* | Turn any picture into a scene to explore: zoom, layers, measuring and travel time, and landmarks that link to notes. |
 
 What they share:
 
@@ -831,8 +831,9 @@ With Anvil-Layouts in particular:
   properties a layout reads stay in view while you fill them in.
 - **Inline glyphs** in Anvil-Tools work inside layouts, so a statblock can show
   action symbols from an icon font, or a recipe card its status markers.
-- **Anvil-Landmarks**, when it arrives, can show a landmark's note drawn with its
-  layout, so a place on a map pops up as a finished card.
+- **Anvil-Landmarks** (planned): a landmark's popup showing its note drawn with its
+  layout, so a place on a map pops up as a finished card, and a block showing a
+  place's spot on its map inside a layout.
 
 ## Commands
 
@@ -858,7 +859,7 @@ Every setting below turns up in Obsidian's settings search.
 **Layouts**
 
 - **New layout**, export selected layouts and import layouts. Under **Your layouts**,
-  a row per layout with **Edit**, **Export** and **Delete**.
+  a row per layout with **Edit**, **Export** and **Delete**, which asks first.
 - *Sample layouts* — **Install…** downloads the worked examples from GitHub and puts
   them in a folder you choose, `Anvil/Samples` unless you pick another: four layouts, a note using each, and their pictures.
   A file already in that folder by the same name is kept, and a layout you have
@@ -868,6 +869,9 @@ Every setting below turns up in Obsidian's settings search.
 
 **Saved styles** — a row per saved style, with how many blocks use it, rename in
 place, and **Delete**.
+
+**Saved presets** — each preset you saved on a field in the editor, with a button to
+forget it.
 
 **Colors** — the colors every Anvil plugin shares. **Add color**, and a row per
 color: its name, the color (a picker, or any CSS color typed in), where Anvil-Layouts
@@ -880,7 +884,7 @@ uses it, and **Delete**.
 - **Use Anvil folder location from Anvil-Tools settings** — on by default. Anvil-Layouts
   then uses the folder set in [Anvil-Tools](https://github.com/Aventhar/anvil-tools),
   and changing the folder here changes it there, for every Anvil plugin. Off,
-  Anvil-Layouts keeps a folder of its own. Grayed out while Anvil-Tools (1.0 or later)
+  Anvil-Layouts keeps a folder of its own, and its own colors. Grayed out while Anvil-Tools (1.0 or later)
   isn't installed or is off; the folder last used stays in use meanwhile.
 - **Anvil folder** — changing it moves Anvil-Layouts' `Images` and `Samples` folders,
   and the shared `Palettes/palette.json`, there, with Obsidian's own rename, so links follow. Where a folder of that name is
@@ -893,8 +897,7 @@ Anvil folder or anywhere else in the vault.
 Folding properties as a note opens is now
 [Anvil-Tools](https://github.com/Aventhar/anvil-tools)' *Fold properties*.
 
-**Configuration** — export and import presets and preferences. Under **Saved
-presets**, each preset you saved on a field in the editor, with a button to forget it.
+**Configuration** — export and import presets and preferences.
 
 ---
 

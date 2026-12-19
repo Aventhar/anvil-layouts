@@ -3,7 +3,7 @@ import { ImagePickerModal } from "../image-picker";
 import { InspectorContext } from "./context";
 import { BLEND_MODES, choiceField, colorField, field, sectionHeading, syncField } from "./fields";
 
-// Behind the Block: color, gradient and background image.
+// Behind the block: color, gradient and background image.
 
 /** What sits behind the content: a flat color, an image, and the wash over it. */
 export function renderBackgroundFields(
@@ -11,13 +11,13 @@ export function renderBackgroundFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "Behind the Block");
+	sectionHeading(el, "Behind the block");
 
 	colorField(
 		el,
 		ctx,
 		"background",
-		"Background Color",
+		"Background color",
 		"var(--background-secondary)",
 		() => style.background,
 		(v) => {
@@ -30,7 +30,7 @@ export function renderBackgroundFields(
 		el,
 		ctx,
 		"gradientFrom",
-		"Gradient From",
+		"Gradient from",
 		"transparent",
 		() => style.gradientFrom,
 		(v) => {
@@ -41,7 +41,7 @@ export function renderBackgroundFields(
 		el,
 		ctx,
 		"gradientTo",
-		"Gradient To",
+		"Gradient to",
 		"transparent",
 		() => style.gradientTo,
 		(v) => {
@@ -53,7 +53,7 @@ export function renderBackgroundFields(
 		el,
 		ctx,
 		"gradientDirection",
-		"Gradient Direction",
+		"Gradient direction",
 		[
 			["", "Top to bottom (default)"],
 			["to top", "Bottom to top"],
@@ -86,7 +86,7 @@ export function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundImage",
-		"Background Image",
+		"Background image",
 		"A vault image, or an external https:// URL.",
 		{
 			isSet: () => style.backgroundImage !== undefined,
@@ -147,7 +147,7 @@ export function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundSize",
-		"Image Size",
+		"Image size",
 		[
 			["", "Original size"],
 			["cover", "Cover — fill the block, cropping the overflow"],
@@ -165,7 +165,7 @@ export function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundPosition",
-		"Image Position",
+		"Image position",
 		[
 			["", "Top left (default)"],
 			["center", "Center"],
@@ -188,7 +188,7 @@ export function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundRepeat",
-		"Image Repeat",
+		"Image repeat",
 		[
 			["no-repeat", "Show once"],
 			["repeat", "Tile in both directions"],
@@ -209,7 +209,7 @@ export function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundDim",
-		"Dim Image",
+		"Dim image",
 		undefined,
 		{
 			isSet: () => style.backgroundDim !== undefined,
@@ -235,7 +235,7 @@ export function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundDimTone",
-		"Dim Toward",
+		"Dim toward",
 		[
 			["dark", "Dark"],
 			["light", "Light"],
@@ -252,7 +252,7 @@ export function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundBlend",
-		"Blend Picture",
+		"Blend picture",
 		BLEND_MODES,
 		() => style.backgroundBlend,
 		(v) => {

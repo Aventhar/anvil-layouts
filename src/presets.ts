@@ -54,8 +54,8 @@ export const BUILTIN_PRESETS: Record<string, Array<[string, string]>> = {
 	],
 	background: [
 		...themeColors(),
-		// See-through, for Blur Behind: the page behind shows, frosted.
-		["color-mix(in srgb, var(--background-primary) 60%, transparent)", "Translucent (for Blur Behind)"],
+		// See-through, for Blur behind: the page behind shows, frosted.
+		["color-mix(in srgb, var(--background-primary) 60%, transparent)", "Translucent (for Blur behind)"],
 		["color-mix(in srgb, var(--background-secondary) 75%, transparent)", "Translucent panel"],
 	],
 	color: themeColors(),

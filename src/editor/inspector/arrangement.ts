@@ -42,7 +42,7 @@ export function renderColumnBuilder(
 			el,
 			ctx,
 			"columns",
-			"Column Widths",
+			"Column widths",
 			"2fr, 240px",
 			() => (layout.columns ?? []).join(", ") || undefined,
 			(v) => {
@@ -52,7 +52,7 @@ export function renderColumnBuilder(
 			{ redraw: { tree: true }, assumePx: false }
 		);
 	} else {
-		field(el, ctx, "columnCount", "How Many Columns").addDropdown((dd) => {
+		field(el, ctx, "columnCount", "How many columns").addDropdown((dd) => {
 			// Always at least as far as the layout already goes. A count with no matching
 			// option would leave the dropdown showing "1", and the next click would
 			// silently cut the layout down to one column.
@@ -68,7 +68,7 @@ export function renderColumnBuilder(
 				el,
 				ctx,
 				"columnWidth",
-				tracks.length === 1 ? "Its Width" : `Column ${index + 1}`
+				tracks.length === 1 ? "Its width" : `Column ${index + 1}`
 			);
 			setting.controlEl.addClass("al-parts");
 
@@ -156,7 +156,7 @@ export function renderLayoutSection(el: HTMLElement, block: Block, ctx: Inspecto
 		el,
 		ctx,
 		"layoutMode",
-		"Arrange Blocks",
+		"Arrange blocks",
 		undefined,
 		{
 			isSet: () => mode !== "grid",
@@ -184,7 +184,7 @@ export function renderLayoutSection(el: HTMLElement, block: Block, ctx: Inspecto
 		el,
 		ctx,
 		"rows",
-		"Row Heights",
+		"Row heights",
 		"auto, 300px",
 		() => (layout.rows ?? []).join(", ") || undefined,
 		(v) => {
@@ -202,7 +202,7 @@ export function renderLayoutSection(el: HTMLElement, block: Block, ctx: Inspecto
 		el,
 		ctx,
 		"gap",
-		"Space Between Blocks",
+		"Space between blocks",
 		["row", "column"],
 		() => expandGap(layout.gap),
 		([row, column]) => {
@@ -223,7 +223,7 @@ export function renderLayoutSection(el: HTMLElement, block: Block, ctx: Inspecto
 		el,
 		ctx,
 		"align",
-		"Vertical Alignment",
+		"Vertical alignment",
 		[
 			["", "Stretch (default)"],
 			["start", "Top"],
@@ -242,7 +242,7 @@ export function renderLayoutSection(el: HTMLElement, block: Block, ctx: Inspecto
 			el,
 			ctx,
 			"justify",
-			"Horizontal Alignment",
+			"Horizontal alignment",
 			[
 				["", "Left (default)"],
 				["center", "Center"],

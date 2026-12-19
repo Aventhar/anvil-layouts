@@ -28,7 +28,7 @@ export function renderBorderFields(
 		el,
 		ctx,
 		"borderWidth",
-		"Border Thickness",
+		"Border thickness",
 		undefined,
 		{
 			isSet: () => parts.width !== "",
@@ -64,7 +64,7 @@ export function renderBorderFields(
 		el,
 		ctx,
 		"borderStyle",
-		"Border Style",
+		"Border style",
 		[
 			["", "None"],
 			["solid", "Solid"],
@@ -83,7 +83,7 @@ export function renderBorderFields(
 		el,
 		ctx,
 		"borderColor",
-		"Border Color",
+		"Border color",
 		"var(--background-modifier-border)",
 		() => parts.color || undefined,
 		(v) => {
@@ -100,7 +100,7 @@ export function renderBorderFields(
 		el,
 		ctx,
 		"borderSides",
-		"Border On",
+		"Border on",
 		[
 			["", "All sides (default)"],
 			["top", "Top"],
@@ -120,7 +120,7 @@ export function renderBorderFields(
 		el,
 		ctx,
 		"borderRadius",
-		"Rounded Corners",
+		"Rounded corners",
 		["top L", "top R", "bottom R", "bottom L"],
 		() => expandBox(style.borderRadius),
 		(v) => {
@@ -141,7 +141,7 @@ export function renderBorderFields(
 
 /** A second line around the block, drawn as an outline so it never shifts the layout. */
 export function renderFrameFields(el: HTMLElement, style: BlockStyle, ctx: InspectorContext): void {
-	styleTextField(el, ctx, style, "Second Frame", "frameWidth", "none");
+	styleTextField(el, ctx, style, "Second frame", "frameWidth", "none");
 
 	if (!style.frameWidth) return;
 
@@ -149,7 +149,7 @@ export function renderFrameFields(el: HTMLElement, style: BlockStyle, ctx: Inspe
 		el,
 		ctx,
 		"frameStyle",
-		"Frame Style",
+		"Frame style",
 		[
 			["", "Solid (default)"],
 			["dashed", "Dashed"],
@@ -165,14 +165,14 @@ export function renderFrameFields(el: HTMLElement, style: BlockStyle, ctx: Inspe
 		el,
 		ctx,
 		"frameColor",
-		"Frame Color",
+		"Frame color",
 		"var(--background-modifier-border)",
 		() => style.frameColor,
 		(v) => {
 			style.frameColor = v;
 		}
 	);
-	styleTextField(el, ctx, style, "Frame Gap", "frameGap", "0");
+	styleTextField(el, ctx, style, "Frame gap", "frameGap", "0");
 }
 
 /** A picture cut into nine pieces and stretched or tiled around the edge. */
@@ -187,7 +187,7 @@ export function renderBorderImageFields(
 		el,
 		ctx,
 		"borderImage",
-		"Frame Picture",
+		"Frame picture",
 		undefined,
 		{
 			isSet: () => style.borderImage !== undefined,
@@ -239,13 +239,13 @@ export function renderBorderImageFields(
 
 	if (!style.borderImage) return;
 
-	styleTextField(el, ctx, style, "Corner Size in Picture", "borderImageSlice", "30", undefined, false);
-	styleTextField(el, ctx, style, "Frame Thickness", "borderImageWidth", "24px");
+	styleTextField(el, ctx, style, "Corner size in picture", "borderImageSlice", "30", undefined, false);
+	styleTextField(el, ctx, style, "Frame thickness", "borderImageWidth", "24px");
 	choiceField(
 		el,
 		ctx,
 		"borderImageRepeat",
-		"Frame Sides",
+		"Frame sides",
 		[
 			["", "Stretch (default)"],
 			["repeat", "Tile"],

@@ -3,7 +3,7 @@ import { Block, BlockStyle } from "../../types";
 import { InspectorContext } from "./context";
 import { choiceField, colorField, countField, sectionHeading, shows, styleTextField } from "./fields";
 
-// Text, Typography and Text Effects: the block's letters.
+// Text, Typography and Text effects: the block's letters.
 
 /** Line length, letter shapes and how paragraphs run. */
 export function renderTypographyFields(
@@ -14,14 +14,14 @@ export function renderTypographyFields(
 ): void {
 	sectionHeading(el, "Typography");
 
-	styleTextField(el, ctx, style, "Line Height", "lineHeight", "inherit", undefined, false);
-	styleTextField(el, ctx, style, "Letter Spacing", "letterSpacing", "normal");
+	styleTextField(el, ctx, style, "Line height", "lineHeight", "inherit", undefined, false);
+	styleTextField(el, ctx, style, "Letter spacing", "letterSpacing", "normal");
 
 	choiceField(
 		el,
 		ctx,
 		"textTransform",
-		"Letter Case",
+		"Letter case",
 		[
 			["", "Inherit (default)"],
 			["none", "As typed"],
@@ -39,7 +39,7 @@ export function renderTypographyFields(
 		el,
 		ctx,
 		"smallCaps",
-		"Small Caps",
+		"Small caps",
 		[
 			["", "Inherit (default)"],
 			["normal", "Off"],
@@ -57,7 +57,7 @@ export function renderTypographyFields(
 			el,
 			ctx,
 			"dropCap",
-			"Drop Cap",
+			"Drop cap",
 			[
 				["", "Off"],
 				["2", "2 lines"],
@@ -74,7 +74,7 @@ export function renderTypographyFields(
 
 	if (!ctx.advanced) return;
 
-	styleTextField(el, ctx, style, "Paragraph Spacing", "paragraphSpacing", "inherit");
+	styleTextField(el, ctx, style, "Paragraph spacing", "paragraphSpacing", "inherit");
 	styleTextField(el, ctx, style, "Indent", "textIndent", "none");
 
 	choiceField(
@@ -97,7 +97,7 @@ export function renderTypographyFields(
 		el,
 		ctx,
 		"textWrap",
-		"Line Breaks",
+		"Line breaks",
 		[
 			["", "Inherit (default)"],
 			["balance", "Balanced — headings"],
@@ -151,7 +151,7 @@ export function renderTypographyFields(
 			el,
 			ctx,
 			"maxLines",
-			"Limit to Lines",
+			"Limit to lines",
 			[
 				["", "No limit"],
 				...Array.from({ length: 10 }, (_, i): [string, string] => [
@@ -173,15 +173,15 @@ export function renderTextEffectsFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "Text Effects");
+	sectionHeading(el, "Text effects");
 
-	styleTextField(el, ctx, style, "Text Shadow", "textShadow", "none", undefined, false);
-	styleTextField(el, ctx, style, "Text Outline", "textOutlineWidth", "none");
+	styleTextField(el, ctx, style, "Text shadow", "textShadow", "none", undefined, false);
+	styleTextField(el, ctx, style, "Text outline", "textOutlineWidth", "none");
 	colorField(
 		el,
 		ctx,
 		"textOutlineColor",
-		"Outline Color",
+		"Outline color",
 		"var(--background-primary)",
 		() => style.textOutlineColor,
 		(v) => {
@@ -198,7 +198,7 @@ export function renderTextFields(
 	ctx: InspectorContext
 ): void {
 	// On a divider the only text is the ornament, and only its letterforms are its own.
-	sectionHeading(el, block.type === "divider" ? "Ornament Text" : "Text");
+	sectionHeading(el, block.type === "divider" ? "Ornament text" : "Text");
 
 	// Always shown, not only under All settings: a font imported into the vault is
 	// chosen here, and someone who has just imported one should not have to hunt.
@@ -217,7 +217,7 @@ export function renderTextFields(
 	}
 
 	// Empty inherits the note's own size rather than defaulting to a number.
-	styleTextField(el, ctx, style, "Font Size", "fontSize", "inherit");
+	styleTextField(el, ctx, style, "Font size", "fontSize", "inherit");
 
 	// An imported family's faces are known, so each choice can say what it will
 	// really look like: a weight the family lacks shows as its nearest, or is faked.
@@ -236,7 +236,7 @@ export function renderTextFields(
 		el,
 		ctx,
 		"fontWeight",
-		"Font Weight",
+		"Font weight",
 		[
 			["", "Inherit (default)"],
 			...Object.entries(WEIGHT_NAMES).map(([weight, name]): [string, string] => [
@@ -276,7 +276,7 @@ export function renderTextFields(
 		el,
 		ctx,
 		"color",
-		"Text Color",
+		"Text color",
 		"var(--text-muted)",
 		() => style.color,
 		(v) => {
@@ -289,7 +289,7 @@ export function renderTextFields(
 		el,
 		ctx,
 		"labelColor",
-		"Label Color",
+		"Label color",
 		"var(--text-faint)",
 		() => style.labelColor,
 		(v) => {
@@ -303,7 +303,7 @@ export function renderTextFields(
 		el,
 		ctx,
 		"labelPosition",
-		"Label Position",
+		"Label position",
 		[
 			["", "Before the text (default)"],
 			["above", "Above the text"],
@@ -320,7 +320,7 @@ export function renderTextFields(
 		el,
 		ctx,
 		"textAlign",
-		"Align Text",
+		"Align text",
 		[
 			["", "Inherit (default)"],
 			["left", "Left"],
@@ -339,7 +339,7 @@ export function renderTextFields(
 		el,
 		ctx,
 		"textColumns",
-		"Split Into Columns",
+		"Split into columns",
 		[
 			["", "One"],
 			["2", "Two"],

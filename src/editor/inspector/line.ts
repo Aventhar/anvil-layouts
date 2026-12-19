@@ -2,7 +2,7 @@ import { BlockStyle } from "../../types";
 import { InspectorContext } from "./context";
 import { choiceField, colorField, sectionHeading, styleTextField } from "./fields";
 
-// The Line: a divider block's own rule and ornament.
+// The line: a divider block's own rule and ornament.
 
 /** A divider's own line: weight, look, length, and an ornament in the middle. */
 export function renderDividerFields(
@@ -10,14 +10,14 @@ export function renderDividerFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "The Line");
+	sectionHeading(el, "The line");
 
-	styleTextField(el, ctx, style, "Line Thickness", "dividerThickness", "theme");
+	styleTextField(el, ctx, style, "Line thickness", "dividerThickness", "theme");
 	choiceField(
 		el,
 		ctx,
 		"dividerStyle",
-		"Line Style",
+		"Line style",
 		[
 			["", "Solid (default)"],
 			["dashed", "Dashed"],
@@ -33,14 +33,14 @@ export function renderDividerFields(
 		el,
 		ctx,
 		"dividerColor",
-		"Line Color",
+		"Line color",
 		"var(--hr-color)",
 		() => style.dividerColor,
 		(v) => {
 			style.dividerColor = v;
 		}
 	);
-	styleTextField(el, ctx, style, "Line Length", "dividerLength", "100%");
-	styleTextField(el, ctx, style, "Space Around", "dividerSpacing", "24px");
+	styleTextField(el, ctx, style, "Line length", "dividerLength", "100%");
+	styleTextField(el, ctx, style, "Space around", "dividerSpacing", "24px");
 	styleTextField(el, ctx, style, "Ornament", "dividerOrnament", "none", undefined, false);
 }

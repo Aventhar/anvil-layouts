@@ -54,7 +54,7 @@ on the block rather than in numbered slots (`trait_1` … `trait_10`) so a layou
 caps how many items a note can have, and never carries empty slots for notes with
 fewer. Copies share the block's id: the layout has one block, and the editor treats
 every copy as that block. A non-list value or an empty list does not repeat, so it
-takes the ordinary path through fallback and Hide When Empty.
+takes the ordinary path through fallback and Hide when empty.
 
 `byValue` rules restyle or hide a markdown or heading block by its text. The renderer
 resolves the content before creating the block's element, since a rule decides both

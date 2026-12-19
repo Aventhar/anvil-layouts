@@ -1582,7 +1582,7 @@ export class LayoutEditor extends Component {
 		this.showContrastIssues();
 	}
 
-	/** Marks faint blocks in the tree, and explains under Text Color for the selected one. */
+	/** Marks faint blocks in the tree, and explains under Text color for the selected one. */
 	private showContrastIssues(): void {
 		for (const mark of Array.from(this.contentEl.querySelectorAll(".al-contrast-mark, .al-contrast-note"))) {
 			mark.remove();
@@ -1607,7 +1607,7 @@ export class LayoutEditor extends Component {
 			text:
 				`Hard to read: ${issue.ratio.toFixed(1)} : 1 against its background, in the current ` +
 				`theme. Text this size needs at least ${issue.required} : 1 — choose a darker or ` +
-				"lighter Text Color, or change the background.",
+				"lighter Text color, or change the background.",
 		});
 		field.after(note);
 	}

@@ -3,7 +3,7 @@ import { collapseBox, expandBox } from "../shorthand";
 import { InspectorContext } from "./context";
 import { choiceField, partsField, sectionHeading, shows, sliderField, styleTextField } from "./fields";
 
-// Size & Space, and Effects: the block's box and how it stands off the page.
+// Size & space, and Effects: the block's box and how it stands off the page.
 
 /** The block's own size and inner spacing, and what happens when content exceeds it. */
 export function renderBoxFields(
@@ -12,20 +12,20 @@ export function renderBoxFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "Size & Space");
+	sectionHeading(el, "Size & space");
 
 	styleTextField(el, ctx, style, "Width", "width", "auto");
-	styleTextField(el, ctx, style, "Width at Most", "maxWidth", "none");
+	styleTextField(el, ctx, style, "Width at most", "maxWidth", "none");
 
 	if (ctx.advanced && shows(block, style, "minHeight")) {
-		styleTextField(el, ctx, style, "Height at Least", "minHeight", "auto");
+		styleTextField(el, ctx, style, "Height at least", "minHeight", "auto");
 	}
 	if (shows(block, style, "maxHeight"))
 	styleTextField(
 		el,
 		ctx,
 		style,
-		"Height at Most",
+		"Height at most",
 		"maxHeight",
 		"420px",
 		"Setting this without an overflow rule below would clip content, so overflow defaults to Scroll."
@@ -37,7 +37,7 @@ export function renderBoxFields(
 		el,
 		ctx,
 		"overflow",
-		"If It Does Not Fit",
+		"If it does not fit",
 		[
 			["", "Automatic"],
 			["visible", "Show anyway"],
@@ -55,7 +55,7 @@ export function renderBoxFields(
 			el,
 			ctx,
 			"printBreak",
-			"When Printed",
+			"When printed",
 			[
 				["", block.type === "container" ? "Split across pages if needed" : "Keep on one page"],
 				["keep", "Keep on one page"],
@@ -72,7 +72,7 @@ export function renderBoxFields(
 		el,
 		ctx,
 		"padding",
-		"Space Inside",
+		"Space inside",
 		["top", "right", "bottom", "left"],
 		() => expandBox(style.padding),
 		(v) => {
@@ -91,7 +91,7 @@ export function renderBoxFields(
 		el,
 		ctx,
 		"margin",
-		"Space Outside",
+		"Space outside",
 		["top", "right", "bottom", "left"],
 		() => expandBox(style.margin),
 		(v) => {
@@ -129,7 +129,7 @@ export function renderEffectsFields(el: HTMLElement, style: BlockStyle, ctx: Ins
 			el,
 			ctx,
 			"backdropBlur",
-			"Blur Behind",
+			"Blur behind",
 			{ min: 0, max: 30, step: 1, neutral: 0 },
 			() => style.backdropBlur,
 			(v) => {

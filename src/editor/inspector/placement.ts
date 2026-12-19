@@ -5,7 +5,7 @@ import { findParent } from "../tree";
 import { InspectorContext } from "./context";
 import { choiceField, field, sectionHeading, valueField } from "./fields";
 
-// Where It Sits: a block's column and row in its container's grid, or the whole layout's place on the page.
+// Where it sits: a block's column and row in its container's grid, or the whole layout's place on the page.
 
 /**
  * Placement, asked as two questions with concrete answers rather than as CSS.
@@ -20,7 +20,7 @@ export function renderPlacementSection(
 	block: Block,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "Where It Sits");
+	sectionHeading(el, "Where it sits");
 
 	if (block.id === ctx.root.id) {
 		const style = (block.style = block.style ?? {});
@@ -28,7 +28,7 @@ export function renderPlacementSection(
 			el,
 			ctx,
 			"pageAlign",
-			"Position on the Page",
+			"Position on the page",
 			[
 				["center", "Center"],
 				["left", "Left"],
