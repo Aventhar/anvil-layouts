@@ -269,8 +269,8 @@ with it, one section each:
   study, tours and landmarks.
 - **Layout** (Anvil-Layouts): which layout the note uses, with **Edit layout** and
   **Fill in…**.
-- **This note** (Anvil-Tools): hidden properties, Note view's lock, and the inline glyphs
-  the note uses.
+- **This note** (Anvil-Tools): the note's properties folded or not, hidden properties,
+  Note view's lock, and the inline glyphs the note uses.
 - **Vault** (Anvil-Tools): the last backup with **Back up now**, the trash and the
   spelling list.
 
@@ -281,6 +281,11 @@ Select a section's heading to fold or unfold it; the panel remembers which are f
 In the **Layout** section, **Uses** shows the note's layout. Choose another from the menu
 to switch the note to it: only the block's `layout:` line changes. A note with several
 layout blocks gets one row each.
+
+If the block has text under a name its layout has no block for, the row says
+**Not shown** and names it. That text doesn't appear in the note. This usually happens
+after a block is renamed in the editor and you chose not to update the notes. Rename
+the entry in the note to match the block, or add a block with that name to the layout.
 
 ## The layout editor
 
@@ -827,7 +832,7 @@ Anvil-Layouts is part of the Anvil suite: Obsidian plugins by the same author th
   - **Import fonts** brings your own font files into the vault, and Anvil-Layouts lists them in its font picker. It can also package the fonts a layout uses, so they travel with an export.
   - **Fold properties** can leave notes that hold a layout unfolded, so the properties the layout reads stay in view while you fill them in.
   - **Inline glyphs** work inside layouts, so a statblock can show symbols from an icon font.
-- **[Anvil-Landmarks](https://github.com/Aventhar/anvil-landmarks)** (version 1.0.0, submitted to the community plugin list) turns a picture or map into a scene you can explore: zoom in, add layers, measure distances, and place landmarks that link to notes.
+- **[Anvil-Landmarks](https://github.com/Aventhar/anvil-landmarks)** turns a picture or map into a scene you can explore: zoom in, add layers, measure distances, and place landmarks that link to notes.
 
 What the plugins share:
 

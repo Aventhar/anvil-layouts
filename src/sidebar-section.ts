@@ -1,14 +1,17 @@
 /**
  * The Layout section of the Anvil sidebar (src/kit/sidebar.ts): for a note with
  * layout blocks, which layout each uses, with a menu to switch it, Edit layout, and
- * Fill in. Switching rewrites only the block's `layout:` line.
+ * Fill in. Switching rewrites only the block's `layout:` line. A block holding text
+ * under a name its layout has no block for (often left by a block renamed while the
+ * note's update was declined) says so, since that text isn't shown.
  */
 
 import { App, Notice, Setting, TFile } from "obsidian";
 import { FillInModal } from "./fill-in-modal";
 import { FENCE_HINT, findFences, indentOf, layoutIdOf } from "./fences";
 import { SIDEBAR_ORDER, SidebarSection } from "./kit/sidebar";
-import { LayoutTemplate } from "./types";
+import { readItems } from "./reorder";
+import { Block, LayoutTemplate } from "./types";
 
 /** The Layout section's id in the Anvil sidebar. */
 export const LAYOUT_SECTION_ID = "anvil-layouts.layout";
@@ -20,6 +23,8 @@ export interface LayoutSectionHost {
 	layouts(): LayoutTemplate[];
 	get(id: string): LayoutTemplate | undefined;
 	openEditor(id: string): Promise<void>;
+	/** Calls back when a layout is saved, until the returned function is called. */
+	onLayoutsChanged(callback: () => void): () => void;
 }
 
 /** A layout block in a note: the line it opens on, and the layout it names ("" for none). */
@@ -54,6 +59,43 @@ export function switchLayout(text: string, openLine: number, layout: string): st
 	return lines.join("\n");
 }
 
+/** Every block name a layout reads from a note, nested layouts' included. */
+export function blockNames(template: LayoutTemplate, get: (id: string) => LayoutTemplate | undefined): Set<string> {
+	const names = new Set<string>();
+	const seen = new Set<string>();
+	const visit = (layout: LayoutTemplate): void => {
+		if (seen.has(layout.id)) return;
+		seen.add(layout.id);
+		const walk = (block: Block): void => {
+			names.add(block.id);
+			const nested = block.type === "templateRef" && block.content?.templateId ? get(block.content.templateId) : undefined;
+			if (nested) visit(nested);
+			for (const child of block.children ?? []) walk(child);
+		};
+		walk(layout.root);
+	};
+	visit(template);
+	return names;
+}
+
+/**
+ * The names in one block's `blocks:` list that its layout has no block for, in the
+ * order written: their text isn't shown. Comment lines Anvil-Layouts wrote don't count.
+ */
+export function unknownEntries(
+	text: string,
+	openLine: number,
+	template: LayoutTemplate,
+	get: (id: string) => LayoutTemplate | undefined
+): string[] {
+	const lines = text.split("\n");
+	const fence = findFences(lines).find((f) => f.start - 1 === openLine);
+	const list = fence ? readItems(lines, fence) : null;
+	if (!list || list.unreadable) return [];
+	const names = blockNames(template, get);
+	return list.items.filter((item) => !item.annotation && !names.has(item.key)).map((item) => item.key);
+}
+
 export function layoutSection(host: LayoutSectionHost): SidebarSection {
 	return {
 		id: LAYOUT_SECTION_ID,
@@ -64,6 +106,8 @@ export function layoutSection(host: LayoutSectionHost): SidebarSection {
 			const { app } = host;
 			/** Each note's blocks, read once and again when it changes; absent while being read. */
 			const known = new Map<string, NoteBlock[]>();
+			/** The text each note's blocks were read from, for checking their entries. */
+			const texts = new Map<string, string>();
 			const reading = new Set<string>();
 			let shown: TFile | null = null;
 
@@ -73,6 +117,7 @@ export function layoutSection(host: LayoutSectionHost): SidebarSection {
 				void app.vault.cachedRead(file).then((text) => {
 					reading.delete(file.path);
 					known.set(file.path, noteBlocks(text));
+					texts.set(file.path, text);
 					if (file === shown || file === panel.note().file) {
 						if (file === shown) draw(file);
 						panel.refresh();
@@ -86,7 +131,14 @@ export function layoutSection(host: LayoutSectionHost): SidebarSection {
 					read(file);
 				}
 			});
-			const onRename = app.vault.on("rename", (_file, oldPath) => known.delete(oldPath));
+			// A layout saved (a block added or renamed) can change what the note's entries mean.
+			const stopLayouts = host.onLayoutsChanged(() => {
+				if (shown) draw(shown);
+			});
+			const onRename = app.vault.on("rename", (_file, oldPath) => {
+				known.delete(oldPath);
+				texts.delete(oldPath);
+			});
 
 			const draw = (file: TFile): void => {
 				el.empty();
@@ -113,6 +165,14 @@ export function layoutSection(host: LayoutSectionHost): SidebarSection {
 									});
 							});
 						});
+					const stray = template ? unknownEntries(texts.get(file.path) ?? "", block.openLine, template, (id) => host.get(id)) : [];
+					if (stray.length > 0) {
+						const names = stray.map((name) => `"${name}"`).join(", ");
+						setting.setDesc(
+							`Not shown: ${names}. The layout has no block by ${stray.length === 1 ? "that name" : "those names"}: rename ${stray.length === 1 ? "it" : "them"} in the note, or add the block to the layout.`
+						);
+						setting.descEl.addClass("mod-warning");
+					}
 					// Under the menu, in the same row.
 					if (template) {
 						setting.addButton((b) => b.setButtonText("Edit layout").onClick(() => void host.openEditor(template.id)));
@@ -143,6 +203,7 @@ export function layoutSection(host: LayoutSectionHost): SidebarSection {
 				close() {
 					app.vault.offref(onModify);
 					app.vault.offref(onRename);
+					stopLayouts();
 					el.empty();
 				},
 			};

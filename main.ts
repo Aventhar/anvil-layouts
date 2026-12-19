@@ -385,6 +385,10 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 				layouts: () => this.data.templates,
 				get: (id) => this.get(id),
 				openEditor: (id) => this.openEditor(id),
+				onLayoutsChanged: (callback) => {
+					const ref = this.templateEvents.on("changed", callback);
+					return () => this.templateEvents.offref(ref);
+				},
 			})
 		);
 
