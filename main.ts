@@ -87,6 +87,9 @@ import {
 } from "./src/renderer";
 import { Block, BlockStyle, InstanceSpec, LayoutTemplate } from "./src/types";
 import { createLayoutsApi } from "./src/api";
+import { layoutSection } from "./src/sidebar-section";
+import { addSidebarSection } from "./src/kit/sidebar";
+import { setUpAnvilSidebar } from "./src/kit/ui/sidebar-view";
 import {
 	ANVIL_SUBFOLDERS,
 	AnvilToolsApi,
@@ -371,6 +374,19 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 
 		this.setUpFiles();
 		this.setUpTools();
+
+		// The Layout section of the Anvil sidebar, the panel the Anvil plugins share:
+		// whichever loads first hosts it.
+		setUpAnvilSidebar(this);
+		addSidebarSection(
+			this,
+			layoutSection({
+				app: this.app,
+				layouts: () => this.data.templates,
+				get: (id) => this.get(id),
+				openEditor: (id) => this.openEditor(id),
+			})
+		);
 
 		// Last, so another Anvil plugin told of it finds everything ready.
 		publishApi(this, createLayoutsApi(this, this.manifest.version));

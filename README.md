@@ -33,6 +33,7 @@ Anvil-Layouts lets you design the look of a page once, then reuse it in as many 
   - [Fill in a note's text with a form](#fill-in-a-notes-text-with-a-form)
   - [Edit text right on the page](#edit-text-right-on-the-page)
   - [Move note sections into the layout block](#move-note-sections-into-the-layout-block)
+  - [Use the Anvil sidebar](#use-the-anvil-sidebar)
 - [The layout editor](#the-layout-editor)
   - [Open the editor](#open-the-editor)
   - [Find your way around](#find-your-way-around)
@@ -257,6 +258,29 @@ A block can show a section of the note (everything under a heading). The section
 2. Run **Anvil-Layouts: Fold section sources into the layout block** from the command palette.
 
 A message says how many sections were moved. If a section can't be moved safely, a dialog explains why and, where it can, offers to fix it.
+
+### Use the Anvil sidebar
+
+The Anvil sidebar is one panel in Obsidian's right sidebar, shared by every Anvil plugin
+you have installed. It follows the note you're reading and shows what each plugin can do
+with it, one section each:
+
+- **Scene** (Anvil-Landmarks): the scene in the note: its views, layers, measuring,
+  study, tours and landmarks.
+- **Layout** (Anvil-Layouts): which layout the note uses, with **Edit layout** and
+  **Fill in…**.
+- **This note** (Anvil-Tools): hidden properties, Note view's lock, and the inline glyphs
+  the note uses.
+- **Vault** (Anvil-Tools): the last backup with **Back up now**, the trash and the
+  spelling list.
+
+To open it, select the anvil button in the left ribbon, or run **Show Anvil sidebar**
+from the command palette. A section with nothing for the note you're reading is hidden.
+Select a section's heading to fold or unfold it; the panel remembers which are folded.
+
+In the **Layout** section, **Uses** shows the note's layout. Choose another from the menu
+to switch the note to it: only the block's `layout:` line changes. A note with several
+layout blocks gets one row each.
 
 ## The layout editor
 
@@ -791,6 +815,7 @@ Open the command palette (Cmd+P on a Mac, Ctrl+P on Windows and Linux) and type 
 | **Anvil-Layouts: Insert layout block** | Inserts a layout block at the cursor, naming your first layout and listing the properties it reads |
 | **Anvil-Layouts: Fold section sources into the layout block** | Moves note sections that a layout shows into the layout block, so they show only once |
 | **Anvil-Layouts: Open layout editor** | Opens the layout editor on the current note's layout. Also on the ribbon, as a grid icon |
+| **Show Anvil sidebar** | Opens the [Anvil sidebar](#use-the-anvil-sidebar). It's offered by one Anvil plugin at a time, so its name starts with whichever that is. Also on the ribbon, as an anvil |
 
 **Insert layout block** and **Fold section sources into the layout block** are only available while a note is open for editing.
 
@@ -806,6 +831,7 @@ Anvil-Layouts is part of the Anvil suite: Obsidian plugins by the same author th
 
 What the plugins share:
 
+- **One sidebar.** The [Anvil sidebar](#use-the-anvil-sidebar) has a section from each plugin for the note you're reading.
 - **One Anvil folder.** Everything the plugins make (exports, imported fonts, pictures, samples) goes into one folder, each kind in its own subfolder. Anvil-Tools holds the setting, and the others follow it unless you turn that off.
 - **Your fonts.** Fonts imported with Anvil-Tools appear in every Anvil plugin's font picker.
 - **Your colors.** Named colors are one palette for every Anvil plugin. Name a color in one, pick it in another, and changing it changes both.
