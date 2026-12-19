@@ -14,7 +14,7 @@ Open an [issue](https://github.com/aventhar/anvil-layouts/issues) and include:
   `Cmd+Opt+I` on macOS) that mention Anvil-Layouts.
 
 If a layout won't render, check
-[When something will not render](README.md#when-something-will-not-render) first.
+[When something will not render](docs/REFERENCE.md#when-something-will-not-render) first.
 
 Report a security issue privately, not in a public issue. Use GitHub's
 [private vulnerability reporting](https://github.com/aventhar/anvil-layouts/security/advisories/new).
@@ -31,7 +31,7 @@ other plugins. Read it before proposing something large.
 For anything bigger than a small fix, open an issue first so we can agree on the
 approach.
 
-Setup is in the README under [Development](README.md#development). Requires
+Setup is in the reference under [Development](docs/REFERENCE.md#development). Requires
 Node.js 20.19 or later. Before you open the pull request, these must pass:
 
 ```
@@ -51,13 +51,13 @@ The release workflow runs the same checks. Some things to keep in mind:
   to (Fill in, editing in place, folding sections, accepting note updates on save,
   installing samples), and never loses text it can't parse: it leaves the note
   alone and says so. Keep it that way; see
-  [What it touches](README.md#what-it-touches).
+  [What it touches](docs/REFERENCE.md#what-it-touches).
 - **No network or remote code.** The one request it makes, downloading the samples,
   happens only when the user asks for it. Pictures a layout names by web address are
   the user's choice, and imports say when they bring any.
 - **Tests.** Logic that runs without Obsidian (parsing, fonts, export and import,
   styles) belongs in `test/`. Add or update tests with your change.
-- **Docs.** If you change what a user sees or does, update the README.
+- **Docs.** If you change what a user sees or does, update the README (the user manual) and, for syntax and details, docs/REFERENCE.md.
 
 Keep each pull request to one change, and describe in it what you tested inside
 Obsidian.

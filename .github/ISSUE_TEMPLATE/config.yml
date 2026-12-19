@@ -4,7 +4,7 @@ contact_links:
     url: https://github.com/Aventhar/anvil-layouts#contents
     about: The README covers the editor, blocks, styling, fonts and sharing.
   - name: When a layout won't show
-    url: https://github.com/Aventhar/anvil-layouts#when-something-will-not-render
+    url: https://github.com/Aventhar/anvil-layouts#troubleshooting
     about: Common reasons, and what to check first.
   - name: Help with Obsidian itself
     url: https://forum.obsidian.md
