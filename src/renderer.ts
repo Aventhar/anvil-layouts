@@ -4,6 +4,8 @@ import { matchRule, styleWithRule } from "./by-value";
 import { readPath } from "./property-path";
 import { withoutLayoutBlocks } from "./fences";
 import { pictureFrameCss } from "./kit/frames";
+import { AnvilLandmarksApi, LANDMARKS_API_VERSION, LANDMARKS_PLUGIN_ID, getApi } from "./kit";
+import { inUnit } from "./lengths";
 import {
 	App,
 	Component,
@@ -899,7 +901,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 				return literal();
 
 			case "property": {
-				const value = this.readProperty(content.property);
+				const value = this.readProperty(content.property, content.unit);
 				if (value !== null) return { markdown: value, empty: false };
 				return this.applyFallback(content.fallback, literal);
 			}
@@ -935,7 +937,14 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		return readPath(this.app.metadataCache.getFileCache(file)?.frontmatter, key);
 	}
 
-	private readProperty(key: string | undefined): string | null {
+	/** A length in the block's unit, when it has one and Anvil-Landmarks is there to convert. */
+	private inUnit(text: string, unit: string | undefined): string {
+		if (!unit) return text;
+		const units = getApi<AnvilLandmarksApi>(this.app, LANDMARKS_PLUGIN_ID, LANDMARKS_API_VERSION)?.units?.() ?? null;
+		return inUnit(text, unit, units);
+	}
+
+	private readProperty(key: string | undefined, unit?: string): string | null {
 		const raw = this.rawProperty(key);
 		if (raw === undefined || raw === null || raw === "") return null;
 
@@ -945,9 +954,9 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (Array.isArray(raw)) {
 			const items = listItems(raw);
 			if (!items) return null;
-			return items.map((item) => `- ${item.replace(/\n/g, "\n  ")}`).join("\n");
+			return items.map((item) => `- ${this.inUnit(item, unit).replace(/\n/g, "\n  ")}`).join("\n");
 		}
-		return propertyText(raw);
+		return this.inUnit(propertyText(raw), unit);
 	}
 
 	/**
@@ -959,7 +968,8 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		const content = block.content;
 		if (!content?.eachItem || content.source !== "property") return null;
 		if (block.type === "container" || block.type === "divider" || block.type === "templateRef") return null;
-		return listItems(this.rawProperty(content.property));
+		const items = listItems(this.rawProperty(content.property));
+		return items && content.unit ? items.map((item) => this.inUnit(item, content.unit)) : items;
 	}
 
 	/** Pull everything under a `## Heading` up to the next heading of equal-or-higher level. */

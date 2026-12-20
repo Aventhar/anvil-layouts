@@ -14,6 +14,12 @@ export interface BlockContent {
 	 * once as usual, and an empty or missing list falls back like any empty property.
 	 */
 	eachItem?: boolean;
+	/**
+	 * `property` source: shows a length in this unit, by name or symbol ("km", "league"),
+	 * converting with Anvil-Landmarks' units: "12 mi" shows as "19.3 km". A value that
+	 * isn't a length, or any value without Anvil-Landmarks, shows as written.
+	 */
+	unit?: string;
 	/** `section` source: note-body heading to pull. */
 	heading?: string;
 	/** `template` source: id of another saved layout. */

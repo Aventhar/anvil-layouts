@@ -51,6 +51,7 @@ Anvil-Layouts lets you design the look of a page once, then reuse it in as many 
 - [Filling blocks from your notes](#filling-blocks-from-your-notes)
   - [Choose where a block's content comes from](#choose-where-a-blocks-content-comes-from)
   - [Show a note property](#show-a-note-property)
+  - [Show lengths in your unit](#show-lengths-in-your-unit)
   - [Show a section of the note](#show-a-section-of-the-note)
   - [Embed another note](#embed-another-note)
   - [Show a picture](#show-a-picture)
@@ -442,9 +443,20 @@ Select a Markdown or Heading block and set **Comes from**, under **Content**:
 1. Set **Comes from** to **Note property (frontmatter)**.
 2. In **Property name**, type the property's name. Suggestions appear as you type: first the properties of the note in the preview, with their values, then those used across your vault. Picking from the list avoids typos; a misspelled name doesn't cause an error, it leaves the block empty.
 
-A property that holds a list shows as a bulleted list. To show each item in its own copy of the block, see [One block per list item](#one-block-per-list-item).
+A property that holds a list shows as a bulleted list. To show each item in its own copy of the block, see [One block per list item](#one-block-per-list-item). To show lengths converted to one unit, see [Show lengths in your unit](#show-lengths-in-your-unit).
 
 **Properties inside a group.** A dot in **Property name** reaches inside a group of properties. For example, `saves.fort` reads the `fort` value inside a `saves` group. Obsidian's Properties panel can't edit groups, so for properties you type yourself, it is simpler to name the property `saves.fort` directly; Anvil-Layouts reads it the same way. The [reference](docs/REFERENCE.md#where-content-comes-from) has more detail.
+
+### Show lengths in your unit
+
+With [Anvil-Landmarks](https://github.com/Aventhar/anvil-landmarks) installed, a block can show a property that's a length in the unit you choose. A note can say `distance: 12 mi` and the layout shows **19.3 km**.
+
+1. Select a block that shows a note property.
+2. In **Show lengths in**, type a unit, such as `km`, `ft` or `league`. Suggestions list the units your vault knows.
+
+The units are Anvil-Landmarks': the built-in ones, and any you've added in its settings (Settings → Anvil-Landmarks → Measuring), such as a league of 3 miles. Its **Decimals** setting decides how many decimal places show.
+
+Only a value that is a length and nothing else converts: `12 mi`, `1,200 ft`, `3.5 leagues`. A bare number, words, or a unit that doesn't convert to the one chosen shows as written. Each item of a list converts on its own. Without Anvil-Landmarks, every value shows as written, and the setting is hidden until you've set it.
 
 ### Show a section of the note
 
@@ -840,7 +852,7 @@ Anvil-Layouts is part of the Anvil suite: Obsidian plugins by the same author th
   - **Import fonts** brings your own font files into the vault, and Anvil-Layouts lists them in its font picker. It can also package the fonts a layout uses, so they travel with an export.
   - **Fold properties** can leave notes that hold a layout unfolded, so the properties the layout reads stay in view while you fill them in.
   - **Inline glyphs** work inside layouts, so a statblock can show symbols from an icon font.
-- **[Anvil-Landmarks](https://github.com/Aventhar/anvil-landmarks)** turns a picture or map into a scene you can explore: zoom in, add layers, measure distances, and place landmarks that link to notes.
+- **[Anvil-Landmarks](https://github.com/Aventhar/anvil-landmarks)** turns a picture or map into a scene you can explore: zoom in, add layers, measure distances, and place landmarks that link to notes. With Anvil-Layouts, a block can [show lengths in your unit](#show-lengths-in-your-unit), using Anvil-Landmarks' units, your own included.
 
 What the plugins share:
 

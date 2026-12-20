@@ -85,6 +85,7 @@ import {
 	stripEmbedSyntax,
 } from "./src/renderer";
 import { Block, BlockStyle, InstanceSpec, LayoutTemplate } from "./src/types";
+import { layoutsUsingUnits } from "./src/lengths";
 import { createLayoutsApi } from "./src/api";
 import { layoutBlockLines } from "./src/insert-block";
 import { layoutSection } from "./src/sidebar-section";
@@ -98,6 +99,9 @@ import {
 	TOOLS_API_VERSION,
 	TOOLS_MODULES,
 	TOOLS_PLUGIN_ID,
+	AnvilLandmarksApi,
+	LANDMARKS_API_VERSION,
+	LANDMARKS_PLUGIN_ID,
 	PaletteStore,
 	anvilSubfolderOf,
 	drawPaletteRow,
@@ -356,6 +360,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 
 		this.setUpFiles();
 		this.setUpTools();
+		this.setUpLandmarks();
 
 		// The Layout section of the Anvil sidebar, the panel the Anvil plugins share:
 		// whichever loads first hosts it.
@@ -698,6 +703,20 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		if (moved.length > 0) {
 			new Notice(`Anvil-Layouts moved its ${moved.join(" and ")} folders to ${toRoot}.`);
 		}
+	}
+
+	/**
+	 * Lengths shown in a unit are converted with Anvil-Landmarks' units: layouts using
+	 * one redraw when it arrives or leaves, and when its units or decimals change.
+	 */
+	private setUpLandmarks(): void {
+		const redraw = (): void => {
+			for (const id of layoutsUsingUnits(this.data.templates)) this.notifyTemplateChanged(id);
+		};
+		onApi<AnvilLandmarksApi>(this, LANDMARKS_PLUGIN_ID, LANDMARKS_API_VERSION, (api) => {
+			redraw();
+			api?.onUnitsChanged?.(redraw, this);
+		});
 	}
 
 	/**

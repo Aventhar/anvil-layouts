@@ -347,6 +347,26 @@ export const HELP = {
 		],
 	},
 
+	unit: {
+		title: "Show lengths in",
+		summary:
+			"Shows a property that's a length in the unit you choose, converted: 12 mi in a " +
+			"block set to km shows as 19.3 km.",
+		details: [
+			"The units are Anvil-Landmarks': the built-in ones and any you've added in its " +
+				"settings, such as league. Its Decimals setting says how many places show.",
+			"Only a value that is a length and nothing else converts: 12 mi, 1,200 ft, " +
+				"3.5 leagues. A bare number, a length in words, or a unit that doesn't " +
+				"convert to this one shows as written.",
+			"With one block per item, each item converts on its own. Without " +
+				"Anvil-Landmarks, every value shows as written.",
+		],
+		examples: [
+			{ code: "km", note: "12 mi shows as 19.3 km" },
+			{ code: "league", note: "6 mi shows as 2 leagues" },
+		],
+	},
+
 	section: {
 		title: "Heading",
 		summary:

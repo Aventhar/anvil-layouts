@@ -373,6 +373,13 @@ Select a block and set **Comes from**:
 A list property shows as a bulleted list, or as one block per item — see
 [One block per list item](#one-block-per-list-item).
 
+**Show lengths in** (a property block, with Anvil-Landmarks on): a unit by name or
+symbol, such as `km` or `league`. A value that is a length and nothing else (`12 mi`,
+`1,200 ft`) shows converted to it, written with Anvil-Landmarks' Decimals setting:
+`19.3 km`. Anything else, or anything without Anvil-Landmarks, shows as written. The
+units are Anvil-Landmarks', custom ones included; layouts redraw when they change.
+Saved in the layout as the block's `unit`.
+
 Binding is always optional and always falls back. **If empty, fall back to** decides
 what a note without that property shows: free text, or a fixed message.
 

@@ -3,6 +3,7 @@ import { Block, BlockContent, ContentSource } from "../../types";
 import { ImagePickerModal } from "../image-picker";
 import { inlineTemplate } from "../tree";
 import { InspectorContext } from "./context";
+import { AnvilLandmarksApi, LANDMARKS_API_VERSION, LANDMARKS_PLUGIN_ID, getApi } from "../../kit";
 import { headingSuggestions, propertySuggestions, suggestNames } from "./suggest";
 import { field, sectionHeading, syncField, valueField } from "./fields";
 
@@ -77,6 +78,38 @@ function renderEachItem(el: HTMLElement, content: BlockContent, ctx: InspectorCo
 			else delete content.eachItem;
 			ctx.onChange({ tree: true });
 		})
+	);
+}
+
+/**
+ * Lengths in a unit of the block's choosing, converted with Anvil-Landmarks' units.
+ * Offered while Anvil-Landmarks is on, or once set, so it can be cleared.
+ */
+function renderUnit(el: HTMLElement, content: BlockContent, ctx: InspectorContext): void {
+	const units = getApi<AnvilLandmarksApi>(ctx.app, LANDMARKS_PLUGIN_ID, LANDMARKS_API_VERSION)?.units?.() ?? null;
+	if (!units && content.unit === undefined) return;
+	valueField(
+		el,
+		ctx,
+		"unit",
+		"Show lengths in",
+		"km",
+		() => content.unit,
+		(v) => {
+			content.unit = v;
+		},
+		{
+			desc: units
+				? "A unit, such as km or league: a length such as 12 mi shows converted, as 19.3 km. Anything else shows as written. The units are Anvil-Landmarks'."
+				: "Needs Anvil-Landmarks, whose settings hold the vault's units. Until it's on, values show as written.",
+			assumePx: false,
+			suggest: units
+				? (input) =>
+						suggestNames(ctx.app, input, () =>
+							units.list().map((u) => ({ name: u.symbol || u.name, detail: u.family === "m" || !u.symbol ? u.name : `${u.name}, with ${u.family}` }))
+						)
+				: undefined,
+		}
 	);
 }
 
@@ -302,6 +335,7 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 			}
 		);
 		renderEachItem(el, content, ctx);
+		renderUnit(el, content, ctx);
 	}
 
 	if (content.source === "section") {
