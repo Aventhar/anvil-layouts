@@ -54,10 +54,10 @@ class FakeEditor {
 	}
 }
 
-function fakeApp(onDisk: string, open: FakeEditor | null): { app: App; file: TFile; disk: () => string } {
+function fakeApp(onDisk: string, open: FakeEditor | null, mode: "source" | "preview" = "source"): { app: App; file: TFile; disk: () => string } {
 	let disk = onDisk;
 	const file = Object.assign(new TFile(), { path: "Note.md" });
-	const view = open ? Object.assign(Object.create(MarkdownView.prototype) as MarkdownView, { file, editor: open }) : null;
+	const view = open ? Object.assign(Object.create(MarkdownView.prototype) as MarkdownView, { file, editor: open, getMode: () => mode }) : null;
 	const app = {
 		workspace: {
 			iterateAllLeaves: (visit: (leaf: { view: unknown }) => void) => {
@@ -93,6 +93,14 @@ describe("processNote", () => {
 		expect(editor.edits).toBe(1);
 		// The file itself is left for Obsidian to save from the editor.
 		expect(disk()).toBe(block("Old"));
+	});
+
+	it("changes a note open only in reading view on disk: its hidden editor is never saved", async () => {
+		const editor = new FakeEditor(block("Old"));
+		const { app, file, disk } = fakeApp(block("Old"), editor, "preview");
+		await processNote(app, file, (text) => text.replace("Old", "New"));
+		expect(disk()).toBe(block("New"));
+		expect(editor.edits).toBe(0);
 	});
 
 	it("leaves an open note alone when nothing changes", async () => {
