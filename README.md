@@ -274,6 +274,10 @@ with it, one section each:
 - **Vault** (Anvil-Tools): the last backup with **Back up now**, the trash and the
   spelling list.
 
+![A note with a map and an encyclopedia layout, and the Anvil sidebar beside it: the Scene section folded, then Layout with the layout the note uses, This note with its properties, hidden properties, lock and glyphs, and Vault with the last backup, the trash and the spelling list](docs/anvil-sidebar.jpg)
+
+*The Anvil sidebar with all three plugins installed. Scene is folded here; select its heading to open it.*
+
 To open it, select the anvil button in the left ribbon, or run **Show Anvil sidebar**
 from the command palette. A section with nothing for the note you're reading is hidden.
 Select a section's heading to fold or unfold it; the panel remembers which are folded.
