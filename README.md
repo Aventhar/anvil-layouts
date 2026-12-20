@@ -286,6 +286,10 @@ In the **Layout** section, **Uses** shows the note's layout. Choose another from
 to switch the note to it: only the block's `layout:` line changes. A note with several
 layout blocks gets one row each.
 
+For a note with no layout block yet, the section offers **Add a layout**: choose one from
+the menu and select **Add**. The block goes at the end of the note. To put one where your
+cursor is instead, run **Anvil-Layouts: Insert layout block**.
+
 If the block has text under a name its layout has no block for, the row says
 **Not shown** and names it. That text doesn't appear in the note. This usually happens
 after a block is renamed in the editor and you chose not to update the notes. Rename

@@ -65,7 +65,6 @@ import { attachInlineEditing } from "./src/inline-edit";
 import { PickLayoutModal } from "./src/editor/choose-layout";
 import { isImageFile } from "./src/editor/image-picker";
 import { chooseFiles } from "./src/choose-files";
-import { blockListPlan } from "./src/reorder";
 import { PaletteColor, bakeColor, colorUses, currentColorsIn, missingColors, refreshFallbacks } from "./src/palette";
 import { layoutIdsIn, relinkLayouts } from "./src/fences";
 import { FoldOutcome, NEEDS_TEXT_FALLBACK, foldSections } from "./src/fold";
@@ -87,6 +86,7 @@ import {
 } from "./src/renderer";
 import { Block, BlockStyle, InstanceSpec, LayoutTemplate } from "./src/types";
 import { createLayoutsApi } from "./src/api";
+import { layoutBlockLines } from "./src/insert-block";
 import { layoutSection } from "./src/sidebar-section";
 import { addSidebarSection } from "./src/kit/sidebar";
 import { setUpAnvilSidebar } from "./src/kit/ui/sidebar-view";
@@ -237,7 +237,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	 */
 	styleClipboard: CopiedStyle | null = null;
 
-	private readonly settingTab = new AnvilLayoutsSettingTab(this.app, this);
+	private readonly settingsTab = new AnvilLayoutsSettingTab(this.app, this);
 
 	async onload(): Promise<void> {
 		const saved = (await this.loadData()) as SavedData | null;
@@ -311,28 +311,10 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 			id: "insert-layout-block",
 			name: "Insert layout block",
 			editorCallback: (editor) => {
-				const first = this.allTemplates()[0];
-
-				// Property-bound blocks are written in as comments: the list otherwise
-				// names only the free text, leaving no hint that this note's frontmatter
-				// feeds the layout at all.
-				const list = first
-					? blockListPlan(first)
-							.filter((item) => item.property)
-							.map((item) => `  ${item.id}: # Property > ${item.property}`)
-					: [];
-
 				// A fence on line 1 shows raw in Live Preview, because the cursor lands
 				// inside it when the note opens. A leading blank line avoids that.
 				const atTop = editor.getCursor().line === 0;
-				const lines = [
-					"```" + BLOCK_LANGUAGE,
-					`layout: ${first ? first.id : ""}`,
-					list.length > 0 ? "blocks:" : "blocks: {}",
-					...list,
-					"```",
-					"",
-				];
+				const lines = [...layoutBlockLines(this.allTemplates()[0]), ""];
 				editor.replaceSelection((atTop ? "\n" : "") + lines.join("\n"));
 			},
 		});
@@ -370,7 +352,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 
 		// Before the settings tab, which lists the palette as soon as it's added.
 		this.setUpPalette();
-		this.addSettingTab(this.settingTab);
+		this.addSettingTab(this.settingsTab);
 
 		this.setUpFiles();
 		this.setUpTools();
@@ -421,7 +403,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 
 		// A device still on an earlier version saved its palette here: move it in too.
 		if (next.palette?.length) void this.movePaletteIn();
-		if (this.settingTab.containerEl.isShown()) this.settingTab.update();
+		if (this.settingsTab.containerEl.isShown()) this.settingsTab.update();
 	}
 
 	onunload(): void {
@@ -455,7 +437,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		this.knownColors = colors;
 		// The first palette read has nothing to compare, but settings still show it.
 		if (!before) {
-			if (colors.length > 0 && this.settingTab.containerEl.isShown()) this.settingTab.update();
+			if (colors.length > 0 && this.settingsTab.containerEl.isShown()) this.settingsTab.update();
 			return;
 		}
 		// No file is a palette not there yet (Sync, a folder moving), not one emptied.
@@ -474,7 +456,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		const recolored = before.some((old) => colors.some((c) => c.id === old.id && c.value !== old.value));
 		if (recolored) this.settlePaletteValues();
 		const list = (cs: PaletteColor[]): string => JSON.stringify(cs.map((c) => [c.id, c.name]));
-		if (list(before) !== list(colors) && this.settingTab.containerEl.isShown()) this.settingTab.update();
+		if (list(before) !== list(colors) && this.settingsTab.containerEl.isShown()) this.settingsTab.update();
 	}
 
 	/**
@@ -646,7 +628,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 		if (move) this.anvilFolderMoved(from);
 		// Moved by Sync, with its files: the palette is read from there.
 		else void this.palette.reload();
-		if (!this.typingFolder && this.settingTab.containerEl.isShown()) this.settingTab.update();
+		if (!this.typingFolder && this.settingsTab.containerEl.isShown()) this.settingsTab.update();
 	}
 
 	/** Where the Anvil folder was before a change still settling, while typing. */
@@ -726,7 +708,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	private setUpTools(): void {
 		onApi<AnvilToolsApi>(this, TOOLS_PLUGIN_ID, TOOLS_API_VERSION, (api) => {
 			this.tools = api;
-			if (this.settingTab.containerEl.isShown()) this.settingTab.update();
+			if (this.settingsTab.containerEl.isShown()) this.settingsTab.update();
 			if (!api) return;
 			// Anvil-Tools' folder is the Anvil folder unless told otherwise. A change there
 			// moves this plugin's files too, unless it came by Sync with the files.
@@ -739,7 +721,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 			});
 			api.onFontsChanged((renamed) => {
 				void this.followRenamedFonts(renamed).then(() => this.forgetHandedOverFonts());
-				if (this.settingTab.containerEl.isShown()) this.settingTab.update();
+				if (this.settingsTab.containerEl.isShown()) this.settingsTab.update();
 			}, this);
 			void this.forgetHandedOverFonts();
 		});

@@ -3,13 +3,15 @@
  * layout blocks, which layout each uses, with a menu to switch it, Edit layout, and
  * Fill in. Switching rewrites only the block's `layout:` line. A block holding text
  * under a name its layout has no block for (often left by a block renamed while the
- * note's update was declined) says so, since that text isn't shown.
+ * note's update was declined) says so, since that text isn't shown. A note with no
+ * layout block gets "Add a layout": one chosen from the menu, added at the note's end.
  */
 
 import { App, Notice, Setting, TFile } from "obsidian";
 import { FillInModal } from "./fill-in-modal";
 import { FENCE_HINT, findFences, indentOf, layoutIdOf } from "./fences";
 import { SIDEBAR_ORDER, SidebarSection } from "./kit/sidebar";
+import { appendLayoutBlock } from "./insert-block";
 import { readItems } from "./reorder";
 import { Block, LayoutTemplate } from "./types";
 
@@ -144,6 +146,27 @@ export function layoutSection(host: LayoutSectionHost): SidebarSection {
 				el.empty();
 				const blocks = known.get(file.path) ?? [];
 				const layouts = host.layouts();
+				if (blocks.length === 0 && layouts.length > 0) {
+					let chosen = layouts[0].id;
+					new Setting(el)
+						.setName("Add a layout")
+						.setDesc("Adds a layout block at the end of the note.")
+						.addDropdown((d) => {
+							for (const layout of layouts) d.addOption(layout.id, layout.name);
+							d.setValue(chosen).onChange((id) => {
+								chosen = id;
+							});
+						})
+						.addButton((b) => {
+							b.setButtonText("Add").onClick(() => {
+								const template = host.get(chosen);
+								if (!template) return;
+								b.setDisabled(true);
+								void app.vault.process(file, (text) => appendLayoutBlock(text, template));
+							});
+						});
+					return;
+				}
 				blocks.forEach((block, n) => {
 					const template = block.layout ? host.get(block.layout) : undefined;
 					const setting = new Setting(el)
@@ -194,7 +217,7 @@ export function layoutSection(host: LayoutSectionHost): SidebarSection {
 						read(file);
 						return false;
 					}
-					return blocks.length > 0;
+					return blocks.length > 0 || host.layouts().length > 0;
 				},
 				update(note) {
 					shown = note.file;
