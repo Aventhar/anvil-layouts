@@ -73,6 +73,7 @@ import {
 	EditorMode,
 	exportConfig,
 	mergePresets,
+	addPreset,
 	parseConfig,
 	removePreset,
 } from "./src/presets";
@@ -105,9 +106,13 @@ import {
 	PaletteStore,
 	anvilSubfolderOf,
 	drawPaletteRow,
+	FontPickerModal,
+	loadedFamilies,
 	onApi,
 	publishApi,
 } from "./src/kit";
+import { fontFamilyValue } from "./src/font-names";
+import { InspectorContext } from "./src/editor/inspector/context";
 import { DEFAULT_ANVIL_FOLDER, anvilFolder, migrateData as migrateSaved } from "./src/settings-data";
 
 // Deliberately not shortened to "lf": a two-letter language is far more likely to
@@ -373,8 +378,34 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 				get: (id) => this.get(id),
 				openEditor: (id) => this.openEditor(id),
 				onLayoutsChanged: (callback) => {
-					const ref = this.templateEvents.on("changed", callback);
+					const ref = this.templateEvents.on("changed", (id: string) => callback(id));
 					return () => this.templateEvents.offref(ref);
+				},
+				settings: {
+					app: this.app,
+					get: (id) => this.get(id),
+					isEditing: (id) =>
+						this.app.workspace
+							.getLeavesOfType(EDITOR_VIEW_TYPE)
+							.some((leaf) => leaf.view instanceof LayoutEditorView && leaf.view.loadedTemplateId === id),
+					openEditor: (id) => this.openEditor(id),
+					saveLayout: (template) => this.saveLayout(template),
+					inspectorContext: (draft, hooks) => this.sidebarInspectorContext(draft, hooks),
+					isCollapsed: (name) => this.data.collapsedSections.includes(name),
+					setCollapsed: (names, collapsed) => {
+						const set = new Set(this.data.collapsedSections);
+						for (const name of names) {
+							if (collapsed) set.add(name);
+							else set.delete(name);
+						}
+						this.data.collapsedSections = Array.from(set);
+						void this.save();
+					},
+					advanced: () => this.data.showAdvancedFields,
+					setAdvanced: (on) => {
+						this.data.showAdvancedFields = on;
+						void this.save();
+					},
 				},
 			})
 		);
@@ -1226,6 +1257,79 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	 * Tells every rendered block using this layout to redraw. Notes stay open and keep
 	 * their scroll position — only the blocks themselves are rebuilt.
 	 */
+	/** Saves a layout changed outside the layout editor, from the Anvil sidebar, and redraws the notes that use it. */
+	async saveLayout(template: LayoutTemplate): Promise<void> {
+		const index = this.data.templates.findIndex((t) => t.id === template.id);
+		if (index === -1) return;
+		this.data.templates[index] = template;
+		await this.save();
+		this.notifyTemplateChanged(template.id);
+	}
+
+	/** Whether Columns is edited as a raw track list in the sidebar's block panel. */
+	private sidebarCssColumns = false;
+
+	/** The block panel's context for a layout changed from the Anvil sidebar: as the layout editor's, without its preview and selection. */
+	sidebarInspectorContext(draft: LayoutTemplate, hooks: Pick<InspectorContext, "onChange" | "redraw">): InspectorContext {
+		const doc = activeDocument;
+		return {
+			app: this.app,
+			palette: this.palette,
+			previewNote: () => this.app.workspace.getActiveFile(),
+			templates: this.allTemplates(),
+			editingId: draft.id,
+			root: draft.root,
+			onChange: hooks.onChange,
+			redraw: hooks.redraw,
+			// Blocks aren't renamed from the sidebar.
+			onRename: () => undefined,
+			fixedBlocks: true,
+			advanced: this.data.showAdvancedFields,
+			fonts: () => this.installedFonts().flatMap((f) => f.faces.map((face) => ({ family: f.family, ...face }))),
+			knownFamilies: () => {
+				const names = new Set(loadedFamilies(doc).map((f) => f.toLowerCase()));
+				for (const f of this.installedFonts()) names.add(f.family.toLowerCase());
+				return names;
+			},
+			savedStyles: {
+				all: () => this.data.savedStyles,
+				get: (id) => this.savedStyle(id),
+				create: (name, style) => this.addSavedStyle(name, style),
+				update: (id, style) => this.updateSavedStyle(id, style),
+				uses: (id) => this.savedStyleUses(id),
+			},
+			cssColumns: this.sidebarCssColumns,
+			onCssColumns: (value) => {
+				this.sidebarCssColumns = value;
+				hooks.redraw?.();
+			},
+			presets: {
+				all: () => this.data.presets,
+				save: (preset) => {
+					this.data.presets = addPreset(this.data.presets, preset);
+					void this.save();
+				},
+				remove: (field, label) => {
+					this.data.presets = removePreset(this.data.presets, field, label);
+					void this.save();
+				},
+				extras: (field) => {
+					if (field !== "fontFamily") return [];
+					return this.installedFonts()
+						.map((f) => f.family)
+						.sort((a, b) => a.localeCompare(b))
+						.map((family) => [fontFamilyValue(family), family]);
+				},
+				chooseFont: (apply) =>
+					new FontPickerModal(
+						this.app,
+						() => this.installedFonts().map((f) => f.family),
+						(value) => apply(fontFamilyValue(value))
+					).open(),
+			},
+		};
+	}
+
 	notifyTemplateChanged(id: string): void {
 		this.templateEvents.trigger("changed", id);
 	}

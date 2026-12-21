@@ -266,10 +266,10 @@ The Anvil sidebar is one panel in Obsidian's right sidebar, shared by every Anvi
 you have installed. It follows the note you're reading and shows what each plugin can do
 with it, one section each:
 
-- **Scene** (Anvil-Landmarks): the scene in the note: its views, layers, measuring,
-  study, tours and landmarks.
-- **Layout** (Anvil-Layouts): which layout the note uses, with **Edit layout** and
-  **Fill in…**.
+- **Scene** (Anvil-Landmarks): the scene in the note: its views, layers and overlays
+  (with settings each view can have its own), measuring, study, tours and landmarks.
+- **Layout** (Anvil-Layouts): which layout the note uses, with **Edit layout**,
+  **Fill in…**, and the layout's settings, to change a block's look right there.
 - **This note** (Anvil-Tools): the note's properties folded or not, hidden properties,
   Note view's lock, and the inline glyphs the note uses.
 - **Vault** (Anvil-Tools): the last backup with **Back up now**, the trash and the
@@ -290,6 +290,17 @@ layout blocks gets one row each.
 For a note with no layout block yet, the section offers **Add a layout**: choose one from
 the menu and select **Add**. The block goes at the end of the note. To put one where your
 cursor is instead, run **Anvil-Layouts: Insert layout block**.
+
+To change the layout without opening the editor, select the settings button (the
+cog) beside **Edit layout**. Choose a **Block**, or **Whole layout**, and its settings
+show below, the same ones the layout editor shows: what it shows, where it sits, its
+text, colors, borders and more. **All settings** shows the ones most layouts never
+need, as in the editor. Changes are saved as you make them, for every note that uses the
+layout, and **Undo** takes back the last change made there, while Obsidian is open.
+
+Renaming, adding and removing blocks, and changing a block's type, are left to the
+layout editor, since they change what notes keep their text under. A layout open in the
+editor is changed there: the sidebar says so, with **Show the editor**.
 
 If the block has text under a name its layout has no block for, the row says
 **Not shown** and names it. That text doesn't appear in the note. This usually happens

@@ -40,35 +40,9 @@ export function renderInspector(
 
 	sectionHeading(el, "Block");
 
-	if (block.id !== ctx.root.id) renderNameSetting(el, block, ctx);
+	if (block.id !== ctx.root.id && !ctx.fixedBlocks) renderNameSetting(el, block, ctx);
 
-	field(el, ctx, "type", "Type", "Changing to or from a container rebuilds this block.")
-		.addDropdown((dd) => {
-			// Sorted here rather than in the map, so a type added later lands in order
-			// without anyone having to remember where it belongs.
-			const types = Object.entries(BLOCK_TYPES).sort((a, b) =>
-				a[1].localeCompare(b[1])
-			);
-			for (const [value, label] of types) dd.addOption(value, label);
-			dd.setValue(block.type).onChange((value) => {
-				block.type = value as Block["type"];
-				if (block.type === "container") {
-					block.layout = block.layout ?? { mode: "grid", columns: ["1fr"], gap: "16px" };
-					block.children = block.children ?? [];
-					delete block.content;
-				} else {
-					delete block.children;
-					delete block.layout;
-					if (block.type !== "divider" && !block.content) {
-						block.content = { source: "literal" };
-					}
-					if (block.type === "templateRef") {
-						block.content = { source: "template", templateId: block.content?.templateId };
-					}
-				}
-				ctx.onChange({ tree: true, fields: true });
-			});
-		});
+	if (!ctx.fixedBlocks) renderTypeSetting(el, block, ctx);
 
 	if (block.type === "heading") {
 		field(
@@ -118,6 +92,37 @@ export function renderInspector(
 
 	renderPlacementSection(el, block, ctx);
 	renderStyleSection(el, block, ctx);
+}
+
+/** A block's type. Changing to or from a container rebuilds it. */
+function renderTypeSetting(el: HTMLElement, block: Block, ctx: InspectorContext): void {
+	field(el, ctx, "type", "Type", "Changing to or from a container rebuilds this block.")
+		.addDropdown((dd) => {
+			// Sorted here rather than in the map, so a type added later lands in order
+			// without anyone having to remember where it belongs.
+			const types = Object.entries(BLOCK_TYPES).sort((a, b) =>
+				a[1].localeCompare(b[1])
+			);
+			for (const [value, label] of types) dd.addOption(value, label);
+			dd.setValue(block.type).onChange((value) => {
+				block.type = value as Block["type"];
+				if (block.type === "container") {
+					block.layout = block.layout ?? { mode: "grid", columns: ["1fr"], gap: "16px" };
+					block.children = block.children ?? [];
+					delete block.content;
+				} else {
+					delete block.children;
+					delete block.layout;
+					if (block.type !== "divider" && !block.content) {
+						block.content = { source: "literal" };
+					}
+					if (block.type === "templateRef") {
+						block.content = { source: "template", templateId: block.content?.templateId };
+					}
+				}
+				ctx.onChange({ tree: true, fields: true });
+			});
+		});
 }
 
 export function renderHideWhenEmpty(el: HTMLElement, block: Block, ctx: InspectorContext): void {

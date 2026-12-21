@@ -23,3 +23,10 @@ export const stringifyYaml = (value: unknown): string => stringify(value);
 export const normalizePath = (path: string): string => path;
 export class SuggestModal {}
 export class FuzzySuggestModal {}
+export class AbstractInputSuggest {}
+export class ButtonComponent {}
+export class TextComponent {}
+export class DropdownComponent {}
+export const debounce = <T extends unknown[]>(fn: (...args: T) => void): ((...args: T) => void) & { run: () => void; cancel: () => void } =>
+	Object.assign((...args: T) => fn(...args), { run: () => undefined, cancel: () => undefined });
+export const setIcon = (): void => undefined;

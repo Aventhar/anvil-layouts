@@ -35,6 +35,12 @@ export interface InspectorContext {
 	 * the presets. Records no edit: the layout itself is as it was.
 	 */
 	redraw?(): void;
+	/**
+	 * From the Anvil sidebar: the blocks stay as they are, so no Name and no Type. A
+	 * block's name is what notes file their text under, and renaming or retyping one is
+	 * the layout editor's to do, as it updates the notes too.
+	 */
+	fixedBlocks?: boolean;
 	/** The block's name (and so its id) changed. Selection tracking has to follow it. */
 	onRename(oldId: string, newId: string): void;
 	/**

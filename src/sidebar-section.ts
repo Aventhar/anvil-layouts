@@ -14,6 +14,7 @@ import { SIDEBAR_ORDER, SidebarSection } from "./kit/sidebar";
 import { appendLayoutBlock } from "./insert-block";
 import { readItems } from "./reorder";
 import { Block, LayoutTemplate } from "./types";
+import { LayoutSettingsHost, drawLayoutSettings } from "./sidebar-settings";
 
 /** The Layout section's id in the Anvil sidebar. */
 export const LAYOUT_SECTION_ID = "anvil-layouts.layout";
@@ -25,8 +26,10 @@ export interface LayoutSectionHost {
 	layouts(): LayoutTemplate[];
 	get(id: string): LayoutTemplate | undefined;
 	openEditor(id: string): Promise<void>;
-	/** Calls back when a layout is saved, until the returned function is called. */
-	onLayoutsChanged(callback: () => void): () => void;
+	/** Calls back when a layout is saved, with its id, until the returned function is called. */
+	onLayoutsChanged(callback: (id?: string) => void): () => void;
+	/** For changing a layout's settings from here. */
+	settings: LayoutSettingsHost;
 }
 
 /** A layout block in a note: the line it opens on, and the layout it names ("" for none). */
@@ -112,6 +115,10 @@ export function layoutSection(host: LayoutSectionHost): SidebarSection {
 			const texts = new Map<string, string>();
 			const reading = new Set<string>();
 			let shown: TFile | null = null;
+			/** Which blocks have the layout's settings open, by note and line. */
+			const openSettings = new Set<string>();
+			/** Layouts saved from here, whose change coming back needs no redraw. */
+			const own = new Set<string>();
 
 			const read = (file: TFile): void => {
 				if (reading.has(file.path)) return;
@@ -134,7 +141,12 @@ export function layoutSection(host: LayoutSectionHost): SidebarSection {
 				}
 			});
 			// A layout saved (a block added or renamed) can change what the note's entries mean.
-			const stopLayouts = host.onLayoutsChanged(() => {
+			const stopLayouts = host.onLayoutsChanged((id) => {
+				// Saved from the settings here: they already show it, and redrawing would take the field being typed in.
+				if (id && own.has(id)) {
+					own.delete(id);
+					return;
+				}
 				if (shown) draw(shown);
 			});
 			const onRename = app.vault.on("rename", (_file, oldPath) => {
@@ -198,12 +210,25 @@ export function layoutSection(host: LayoutSectionHost): SidebarSection {
 					}
 					// Under the menu, in the same row.
 					if (template) {
+						const key = `${file.path}:${block.openLine}`;
+						const isOpen = openSettings.has(key);
+						setting.addExtraButton((b) =>
+							b
+								.setIcon(isOpen ? "chevron-up" : "settings-2")
+								.setTooltip(isOpen ? "Close the layout's settings" : "The layout's settings: change a block's look here")
+								.onClick(() => {
+									if (isOpen) openSettings.delete(key);
+									else openSettings.add(key);
+									draw(file);
+								})
+						);
 						setting.addButton((b) => b.setButtonText("Edit layout").onClick(() => void host.openEditor(template.id)));
 						if (FillInModal.hasFields(template, (id) => host.get(id))) {
 							setting.addButton((b) =>
 								b.setButtonText("Fill in…").onClick(() => new FillInModal(app, file, template, (id) => host.get(id), block.openLine).open())
 							);
 						}
+						if (isOpen) drawLayoutSettings(el.createDiv(), template.id, host.settings, (id) => own.add(id));
 					}
 				});
 			};
