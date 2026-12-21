@@ -1,3 +1,4 @@
+import { makeReorderable } from "../kit/ui/reorder";
 import {
 	App,
 	ButtonComponent,
@@ -1291,6 +1292,7 @@ export class LayoutEditor extends Component {
 				.setClass("al-title-icon")
 				.onClick(() => this.copyStyleOf(block));
 			copy.buttonEl.setAttr("aria-label", "Copy style");
+			copy.buttonEl.dataset.anvilItem = "copy-style";
 			const paste = new ButtonComponent(titleTools)
 				.setIcon("clipboard-paste")
 				.setTooltip(this.pasteTooltip())
@@ -1298,17 +1300,21 @@ export class LayoutEditor extends Component {
 				.setDisabled(this.plugin.styleClipboard === null)
 				.onClick(() => this.pasteStyleOnto(block));
 			paste.buttonEl.setAttr("aria-label", "Paste style");
+			paste.buttonEl.dataset.anvilItem = "paste-style";
 		}
 
 		const advanced = titleTools.createEl("button", {
 			cls: "al-advanced-toggle",
 			text: this.plugin.data.showAdvancedFields ? "Fewer settings" : "All settings",
 		});
+		advanced.dataset.anvilItem = "all-settings";
 		advanced.addEventListener("click", () => {
 			this.plugin.data.showAdvancedFields = !this.plugin.data.showAdvancedFields;
 			void this.plugin.save();
 			this.renderInspectorPane();
 		});
+		// In the order the person dragged them into.
+		makeReorderable(this.app, titleTools, "anvil-layouts.block-tools");
 
 		if (!block) {
 			this.inspectorEl.createDiv({

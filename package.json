@@ -1,6 +1,6 @@
 {
 	"name": "anvil-layouts",
-	"version": "2.9.1",
+	"version": "2.9.2",
 	"description": "Compose reusable, data-bound page layouts for Obsidian.",
 	"main": "main.js",
 	"scripts": {

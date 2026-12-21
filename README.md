@@ -376,6 +376,7 @@ The **Selected block** pane can hold many settings. These help you find the one 
 - **Find a setting**: the search box at the top of the pane (or press Cmd+F or Ctrl+F). It shows only matching settings, and also matches common web design words (for example, "margin" finds **Space outside**) and words in the help text. Press Escape to clear it.
 - **Fold a section**: click a section's heading to fold or unfold it. Option-click (Mac) or Alt-click (Windows and Linux) folds or unfolds them all. Folded sections stay folded next time.
 - **Fewer settings** and **All settings**: the switch beside the pane's title. **Fewer settings** (the default) hides the settings a first layout doesn't need. Switch to **All settings** to see everything. If a setting in this manual is missing, switch to **All settings**.
+- **Reorder the buttons** beside the pane's title by dragging one onto another, or right-click one for **Move left**, **Move right** and **Reset toolbar order**.
 
 The pane only shows settings that do something for the selected kind of block. Some appear only once they would matter, such as **Border on** once a border has a style.
 
