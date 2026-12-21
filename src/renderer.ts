@@ -1,5 +1,6 @@
 import { SavedStyle, resolveStyle } from "./saved-styles";
 import { fontFamilyValue, withFallback } from "./font-names";
+import { tablesListsLook } from "./tables-lists";
 import { matchRule, styleWithRule } from "./by-value";
 import { readPath } from "./property-path";
 import { withoutLayoutBlocks } from "./fences";
@@ -1093,6 +1094,10 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		}
 
 		this.applyTypography(el, style);
+		// Tables and lists inside: Obsidian's own variables, and a few classes.
+		const tablesLists = tablesListsLook(style);
+		if (Object.keys(tablesLists.props).length) el.setCssProps(tablesLists.props);
+		for (const cls of tablesLists.classes) el.addClass(cls);
 		this.applyBox(el, style);
 		this.applyEdges(el, style);
 		// A fixed height without an overflow policy silently clips content.

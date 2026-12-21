@@ -6,7 +6,7 @@
  */
 
 import { Block, BlockStyle, LayoutTemplate, MAX_TEMPLATE_DEPTH } from "./types";
-import { Embedding, FontStyle, familiesIn } from "./font-names";
+import { Embedding, FONT_KEYS, FontStyle, familiesIn } from "./font-names";
 import { SavedStyle } from "./saved-styles";
 import { movedPath } from "./anvil-folder";
 import { stripEmbedSyntax } from "./renderer";
@@ -194,10 +194,10 @@ export function familiesNamedBy(templates: LayoutTemplate[], styles: SavedStyle[
 		if (css) for (const name of familiesIn(css)) named.add(name);
 	};
 	const walk = (block: Block): void => {
-		add(block.style?.fontFamily);
+		for (const key of FONT_KEYS) add(block.style?.[key]);
 		for (const child of block.children ?? []) walk(child);
 	};
-	for (const style of styles) add(style.style.fontFamily);
+	for (const style of styles) for (const key of FONT_KEYS) add(style.style[key]);
 	for (const template of templates) {
 		walk(template.root);
 		add(template.fallbackFont);

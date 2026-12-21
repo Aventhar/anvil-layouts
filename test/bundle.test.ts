@@ -116,6 +116,12 @@ describe("familiesNamedBy", () => {
 		const styles = [{ id: "s", name: "S", style: { fontFamily: "Inter" } }];
 		expect([...familiesNamedBy(templates, styles)].sort()).toEqual(["georgia", "inter", "lora", "serif"]);
 	});
+
+	it("includes the font a list's numbers are drawn in", () => {
+		const templates = [layout("a", [text("t", { style: { listNumberFont: `"Cinzel"` } })])];
+		const styles = [{ id: "s", name: "S", style: { listNumberFont: "Lora" } }];
+		expect([...familiesNamedBy(templates, styles)].sort()).toEqual(["cinzel", "lora"]);
+	});
 });
 
 describe("pictures in an export", () => {

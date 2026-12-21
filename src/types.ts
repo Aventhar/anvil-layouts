@@ -199,6 +199,37 @@ export interface BlockStyle {
 	textOutlineWidth?: string;
 	textOutlineColor?: string;
 
+	// ----------------------------------------------------------------- tables --
+	// Markdown tables inside the block, and inside the blocks it holds. Most are
+	// Obsidian's own table variables, set on the block, so a theme's drawing stays.
+	/** "full" stretches tables across the block, "fit" keeps them as wide as their content. */
+	tableWidth?: "full" | "fit";
+	/** Which lines are drawn: every cell's, between rows only, around the outside, or none. */
+	tableLines?: "all" | "rows" | "outside" | "none";
+	tableLineColor?: string;
+	tableLineWidth?: string;
+	tableHeaderBackground?: string;
+	tableHeaderColor?: string;
+	/** The background of every other row. */
+	tableStripes?: string;
+	tableCellPadding?: string;
+	/** Where text sits in a cell taller than it: top, middle or bottom. */
+	tableCellAlign?: "top" | "middle" | "bottom";
+
+	// ------------------------------------------------------------------ lists --
+	/** What bulleted items are marked with: text such as "–" or "★", or "none". Unset is the theme's dot. */
+	listBullet?: string;
+	/** The color of bullets and numbers. */
+	listMarkerColor?: string;
+	/** CSS list-style-type for numbered lists: decimal, lower-alpha, upper-roman and the like. */
+	listNumbers?: string;
+	/** The font numbers are drawn in. */
+	listNumberFont?: string;
+	/** The space between one item and the next. */
+	listSpacing?: string;
+	/** How far a list inside a list is pushed in. */
+	listIndent?: string;
+
 	// ------------------------------------------------------------ size, space --
 	width?: string;
 	maxWidth?: string;

@@ -12,6 +12,8 @@ export function styleKeyApplies(key: keyof BlockStyle, type: BlockType): boolean
 	if (key.startsWith("image")) return type === "image";
 	if (key.startsWith("divider")) return type === "divider";
 	if (RUNNING_TEXT.has(key)) return type !== "image" && type !== "divider";
+	// Markdown can hold tables and lists; a container or nested layout passes its settings down.
+	if (key.startsWith("table") || key.startsWith("list")) return type === "markdown" || type === "container" || type === "templateRef";
 
 	switch (key) {
 		case "dropCap":

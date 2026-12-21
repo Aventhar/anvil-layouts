@@ -505,6 +505,24 @@ which cuts the text off with an ellipsis.
 
 **Text effects** — Text shadow, Text outline and Outline color.
 
+**Tables** (markdown, container and nested layout blocks) — Table width (full, or
+fit to content), Lines (every cell, between rows, outside only, none), Line color,
+Header background, Stripes. *All settings:* Line width, Header text color, Cell
+padding, Cell alignment. Set as Obsidian's own table variables (`--table-border-color`,
+`--table-header-background`, `--table-row-alt-background` and the like), so a theme's
+drawing stays. Line color, Header background and Header text color also set the Bases
+variables (`--bases-table-border-color`, `--bases-table-header-background`,
+`--bases-table-header-color`), so an embedded base follows the block. Anvil-Tools'
+Base styles tool styles every base in the vault.
+
+**Lists** (the same blocks) — Bullet (any text, or `none`), Bullet and number color,
+Numbering (decimal, leading zero, letters, Roman). *All settings:* Number font, Space
+between items, Nested indent. Bullets and numbers use Obsidian's list variables
+(`--list-marker-color`, `--list-numbered-style`, `--list-spacing`, `--list-indent`).
+
+Tables and Lists settings reach the blocks inside, too: set once on a container, they
+apply to every table and list in it, and a block inside with its own wins.
+
 Headings inside a block follow all of these. Obsidian normally styles headings
 itself, so a heading keeps its own weight, spacing and so on until the block says
 otherwise.

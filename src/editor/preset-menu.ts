@@ -8,6 +8,7 @@
 
 import { App, Menu, Modal, Setting, setIcon, setTooltip } from "obsidian";
 import { BUILTIN_PRESETS, CustomPreset } from "../presets";
+import { isFontKey } from "../font-names";
 
 /** How a field reads and writes the value a preset stands for. */
 export interface PresetIO {
@@ -127,7 +128,7 @@ export function addPresetIcon(
 			for (const [value, label] of extras) {
 				menu.addItem((item) =>
 					item
-						.setTitle(field === "fontFamily" ? inFont(label, value) : label)
+						.setTitle(isFontKey(field) ? inFont(label, value) : label)
 						.setChecked(current === value)
 						.onClick(() => {
 							io.write(value);
@@ -138,7 +139,7 @@ export function addPresetIcon(
 		}
 
 		const chooseFont = ctx.chooseFont;
-		if (field === "fontFamily" && chooseFont) {
+		if (isFontKey(field) && chooseFont) {
 			menu.addItem((item) =>
 				item
 					.setTitle("Choose any font…")

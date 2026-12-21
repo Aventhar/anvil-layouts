@@ -13,6 +13,7 @@ import { renderDividerFields } from "./line";
 import { renderPictureEffectsFields, renderPictureFields } from "./picture";
 import { renderPlacementSection } from "./placement";
 import { renderSavedStyleSection } from "./saved-style";
+import { renderListsFields, renderTablesFields } from "./tables-lists";
 import { renderTextEffectsFields, renderTextFields, renderTypographyFields } from "./text";
 
 /*
@@ -221,6 +222,8 @@ export function renderStyleSection(el: HTMLElement, block: Block, ctx: Inspector
 		renderTypographyFields(el, block, style, ctx);
 		renderTextEffectsFields(el, style, ctx);
 	}
+	renderTablesFields(el, block, style, ctx);
+	renderListsFields(el, block, style, ctx);
 	renderBoxFields(el, block, style, ctx);
 	renderBorderFields(el, style, ctx);
 	renderBackgroundFields(el, style, ctx);

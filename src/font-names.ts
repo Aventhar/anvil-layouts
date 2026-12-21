@@ -74,6 +74,13 @@ export function fontFamilyValue(family: string): string {
 	return `"${name.replace(/["\\]/g, "")}"`;
 }
 
+/** The style settings that name a font: the block's own, and its lists' numbers. */
+export const FONT_KEYS = ["fontFamily", "listNumberFont"] as const;
+
+export type FontKey = (typeof FONT_KEYS)[number];
+
+export const isFontKey = (key: string): key is FontKey => (FONT_KEYS as readonly string[]).includes(key);
+
 /**
  * A font-family as drawn: the value as written, then the layout's fallback, so a
  * family this device doesn't have shows in that rather than the browser's default.

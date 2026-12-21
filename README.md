@@ -64,6 +64,7 @@ Anvil-Layouts lets you design the look of a page once, then reuse it in as many 
   - [Position the layout on the page](#position-the-layout-on-the-page)
 - [Styling blocks](#styling-blocks)
   - [Text and typography](#text-and-typography)
+  - [Tables and lists](#tables-and-lists)
   - [Size and space](#size-and-space)
   - [Borders and frames](#borders-and-frames)
   - [Backgrounds](#backgrounds)
@@ -560,6 +561,13 @@ Headings inside a block follow the block's text settings, too.
 - **Text effects**: **Text shadow**, **Text outline** and **Outline color**.
 
 Fonts have their own chapter: [Fonts](#fonts).
+
+### Tables and lists
+
+Markdown, Container and Nested layout blocks have two more sections. Their settings reach every table and list in the block, and in the blocks inside it, so you can set them once on a container for a whole layout. A block inside with its own settings wins. Left unset, tables and lists keep your theme's look.
+
+- **Tables**: **Table width** (full width, or as wide as its content), **Lines** (around every cell, between rows, around the table only, or none), **Line color**, **Header background** and **Stripes**, a color behind every other row. **All settings** adds **Line width**, **Header text color**, **Cell padding** and **Cell alignment** (top, middle or bottom). A base embedded in the block takes its **Line color**, **Header background** and **Header text color** too. To style every base in your vault, use Anvil-Tools' **Base styles**.
+- **Lists**: **Bullet**, any text such as a dash, an arrow or ★ in place of the theme's dot, or `none`; **Bullet and number color**; and **Numbering**: 1, 2, 3, 01, 02, letters, or Roman numerals. **All settings** adds **Number font**, **Space between items** and **Nested indent**.
 
 ### Size and space
 

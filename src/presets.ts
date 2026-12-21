@@ -133,6 +133,48 @@ export const BUILTIN_PRESETS: Record<string, Array<[string, string]>> = {
 		["24px", "Medium"],
 		["40px", "Heavy"],
 	],
+	tableLineColor: themeColors(),
+	tableHeaderBackground: themeColors(),
+	tableHeaderColor: themeColors(),
+	tableStripes: [
+		["color-mix(in srgb, var(--text-normal) 5%, transparent)", "Faint"],
+		["color-mix(in srgb, var(--interactive-accent) 10%, transparent)", "Faint accent"],
+		...themeColors(),
+	],
+	tableLineWidth: [
+		["1px", "Fine"],
+		["2px", "Bold"],
+	],
+	tableCellPadding: [
+		["2px 6px", "Tight"],
+		["4px 8px", "As most themes"],
+		["8px 12px", "Roomy"],
+	],
+	listBullet: [
+		["–", "– Dash"],
+		["›", "› Chevron"],
+		["→", "→ Arrow"],
+		["★", "★ Star"],
+		["✦", "✦ Sparkle"],
+		["◆", "◆ Diamond"],
+		["✓", "✓ Check"],
+		["none", "No bullets"],
+	],
+	listMarkerColor: themeColors(),
+	listNumberFont: [
+		["var(--font-text)", "Reading font"],
+		["var(--font-monospace)", "Monospace"],
+		["var(--font-interface)", "Interface font"],
+	],
+	listSpacing: [
+		["0", "Packed"],
+		["4px", "Close"],
+		["8px", "Open"],
+	],
+	listIndent: [
+		["1em", "Shallow"],
+		["2em", "Deep"],
+	],
 	imageRadius: [
 		["6px", "Softened"],
 		["16px", "Rounded"],

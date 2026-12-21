@@ -25,7 +25,7 @@ import {
 } from "../note-sync";
 import { blockListPlan, syncBlockList } from "../reorder";
 import { addPreset, removePreset } from "../presets";
-import { fontFamilyValue } from "../font-names";
+import { fontFamilyValue, isFontKey } from "../font-names";
 import { FontPickerModal, fontLabel, loadedFamilies } from "../kit";
 import { Block, BlockType, InstanceSpec, LayoutTemplate } from "../types";
 import { ChooseLayoutModal, PickLayoutModal } from "./choose-layout";
@@ -1417,7 +1417,7 @@ export class LayoutEditor extends Component {
 					void this.plugin.save();
 				},
 				extras: (field) => {
-					if (field !== "fontFamily") return [];
+					if (!isFontKey(field)) return [];
 					return this.plugin
 						.installedFonts()
 						.map((f) => f.family)

@@ -1451,6 +1451,59 @@ button.anvil-color-swatch:focus-visible {
 	margin-block-start: var(--al-paragraph-spacing);
 }
 
+/* --------------------------------------------------------- tables, lists -- */
+
+/*
+ * A block's Tables and Lists settings. Most are Obsidian's own table and list
+ * variables, set on the block (see tables-lists.ts), so a theme's drawing stays. These
+ * rules read the few it has none for. Each is a variable too, so a block inside
+ * another with settings of its own wins: the nearest block's value is the one read.
+ */
+.al-block.al-set-table-width table {
+	width: var(--al-table-width);
+}
+
+.al-block.al-set-table-lines :is(th, td) {
+	border-inline-width: var(--al-cell-sides);
+	border-block-width: var(--al-cell-rows);
+}
+
+.al-block.al-set-table-lines table {
+	border: var(--al-table-outline) solid var(--table-border-color);
+}
+
+.al-block.al-set-cell-padding :is(th, td) {
+	padding: var(--al-cell-padding);
+}
+
+/*
+ * A bullet of text in place of the theme's dot, or none at all: as the item's own
+ * marker, and in the bullet Obsidian draws itself where it does (reading view's lists).
+ */
+.al-block.al-set-list-bullet ul > li {
+	list-style-type: var(--al-list-bullet);
+}
+
+.al-block.al-set-list-bullet .list-bullet {
+	display: var(--al-list-bullet-display);
+}
+
+.al-block.al-set-list-bullet .list-bullet::after {
+	content: var(--al-list-bullet);
+	width: auto;
+	height: auto;
+	border: none;
+	border-radius: 0;
+	background-color: transparent;
+	box-shadow: none;
+	color: var(--list-marker-color);
+	line-height: 1;
+}
+
+.al-block.al-set-number-font ol > li::marker {
+	font-family: var(--al-list-number-font);
+}
+
 /* First-line indent, the book convention: every paragraph but the first.
 
    An empty box at the start of the line whose margin is the indent, rather than

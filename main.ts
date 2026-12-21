@@ -111,7 +111,7 @@ import {
 	onApi,
 	publishApi,
 } from "./src/kit";
-import { fontFamilyValue } from "./src/font-names";
+import { FONT_KEYS, fontFamilyValue, isFontKey } from "./src/font-names";
 import { InspectorContext } from "./src/editor/inspector/context";
 import { DEFAULT_ANVIL_FOLDER, anvilFolder, migrateData as migrateSaved } from "./src/settings-data";
 
@@ -806,12 +806,14 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 				if (this.renameFamilyInLayout(template, from, to)) changed = true;
 			}
 			for (const style of this.data.savedStyles) {
-				const value = style.style.fontFamily;
-				if (!value) continue;
-				const next = renameFamilyIn(value, from, to);
-				if (next !== value) {
-					style.style.fontFamily = next;
-					changed = true;
+				for (const key of FONT_KEYS) {
+					const value = style.style[key];
+					if (!value) continue;
+					const next = renameFamilyIn(value, from, to);
+					if (next !== value) {
+						style.style[key] = next;
+						changed = true;
+					}
 				}
 			}
 		}
@@ -880,11 +882,12 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 	private renameFamilyInLayout(template: LayoutTemplate, from: string, to: string): boolean {
 		let changed = false;
 		const walk = (block: Block): void => {
-			const value = block.style?.fontFamily;
-			if (value && block.style) {
+			for (const key of FONT_KEYS) {
+				const value = block.style?.[key];
+				if (!value || !block.style) continue;
 				const next = renameFamilyIn(value, from, to);
 				if (next !== value) {
-					block.style.fontFamily = next;
+					block.style[key] = next;
 					changed = true;
 				}
 			}
@@ -1314,7 +1317,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 					void this.save();
 				},
 				extras: (field) => {
-					if (field !== "fontFamily") return [];
+					if (!isFontKey(field)) return [];
 					return this.installedFonts()
 						.map((f) => f.family)
 						.sort((a, b) => a.localeCompare(b))

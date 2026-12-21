@@ -1173,6 +1173,125 @@ export const HELP = {
 		summary: "The outline's color. Unset, it is the note's background color.",
 	},
 
+	tableWidth: {
+		title: "Table width",
+		css: "width",
+		summary: "Whether tables stretch across the block or stay as wide as their content.",
+		details: [
+			"Every Tables setting reaches the tables in this block and in the blocks inside " +
+				"it, so set them once on a container for a whole layout. A block inside with " +
+				"its own setting wins.",
+		],
+	},
+
+	tableLines: {
+		title: "Lines",
+		css: "border",
+		summary: "Which lines a table is drawn with: around every cell, between rows only, around the outside only, or none.",
+		details: ["Unset, tables keep your theme's lines."],
+	},
+
+	tableLineColor: {
+		title: "Line color",
+		css: "--table-border-color",
+		summary: "The color of a table's lines.",
+	},
+
+	tableLineWidth: {
+		title: "Line width",
+		css: "--table-border-width",
+		summary: "How thick a table's lines are.",
+		examples: [
+			{ code: "1px", note: "Fine, as most themes draw them" },
+			{ code: "2px", note: "Bold" },
+		],
+	},
+
+	tableHeaderBackground: {
+		title: "Header background",
+		css: "--table-header-background",
+		summary: "The color behind a table's first row, its headings.",
+	},
+
+	tableHeaderColor: {
+		title: "Header text color",
+		css: "--table-header-color",
+		summary: "The color of a table's headings.",
+	},
+
+	tableStripes: {
+		title: "Stripes",
+		css: "--table-row-alt-background",
+		summary: "A color behind every other row, which makes a wide table easier to follow across.",
+		details: ["A faint color works best: text has to stay readable on it."],
+	},
+
+	tableCellPadding: {
+		title: "Cell padding",
+		css: "padding",
+		summary: "The space inside each cell, around its text.",
+		examples: [
+			{ code: "2px 6px", note: "Tight: above and below, then either side" },
+			{ code: "8px 12px", note: "Roomy" },
+		],
+	},
+
+	tableCellAlign: {
+		title: "Cell alignment",
+		css: "vertical-align",
+		summary: "Where text sits in a cell that's taller than it: at the top, in the middle or at the bottom.",
+		details: ["Left, center or right is the table's own, set in its markdown with colons in the line under the headings."],
+	},
+
+	listBullet: {
+		title: "Bullet",
+		css: "content",
+		summary: "What bulleted items are marked with, in place of your theme's dot: any text, such as a dash, an arrow or a symbol.",
+		details: [
+			"Type none to have no bullets at all. A numbered list keeps its numbers; Numbering sets their style.",
+			"Every Lists setting reaches the lists in this block and in the blocks inside it. A block inside with its own setting wins.",
+		],
+		examples: [
+			{ code: "–", note: "A dash" },
+			{ code: "★", note: "A star" },
+			{ code: "none", note: "No bullets" },
+		],
+	},
+
+	listMarkerColor: {
+		title: "Bullet and number color",
+		css: "--list-marker-color",
+		summary: "The color of bullets and of the numbers in numbered lists.",
+	},
+
+	listNumbers: {
+		title: "Numbering",
+		css: "list-style-type",
+		summary: "How numbered lists count: 1, 2, 3, or letters, or Roman numerals.",
+	},
+
+	listNumberFont: {
+		title: "Number font",
+		css: "font-family",
+		summary: "The font a numbered list's numbers are drawn in, which can differ from the text's.",
+		details: ["Fonts imported with Anvil-Tools are offered in the menu, as for Font."],
+	},
+
+	listSpacing: {
+		title: "Space between items",
+		summary: "The gap between one list item and the next.",
+		examples: [
+			{ code: "0", note: "Packed tight" },
+			{ code: "8px", note: "Open" },
+		],
+	},
+
+	listIndent: {
+		title: "Nested indent",
+		css: "--list-indent",
+		summary: "How far a list inside a list is pushed in from the one it's in.",
+	},
+
 	// ------------------------------------------------------------ size, space --
 
 	width: {
