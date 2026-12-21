@@ -1,5 +1,5 @@
 /**
- * A layout's settings in the Anvil sidebar's Layout section: pick one of its blocks and
+ * A layout's settings in the Anvil sidebar's Layouts section: pick one of its blocks and
  * change how it looks and what it shows, with the same panel the layout editor has,
  * without opening the editor. Changes are saved to the layout as they settle, for every
  * note that uses it, and can be undone from here while Obsidian is open.

@@ -267,24 +267,24 @@ The Anvil sidebar is one panel in Obsidian's right sidebar, shared by every Anvi
 you have installed. It follows the note you're reading and shows what each plugin can do
 with it, one section each:
 
-- **Scene** (Anvil-Landmarks): the scene in the note: its views, layers and overlays
+- **Landmarks** (Anvil-Landmarks): the scene in the note: its views, layers and overlays
   (with settings each view can have its own), measuring, study, tours and landmarks.
-- **Layout** (Anvil-Layouts): which layout the note uses, with **Edit layout**,
+- **Layouts** (Anvil-Layouts): which layout the note uses, with **Edit layout**,
   **Fill in…**, and the layout's settings, to change a block's look right there.
-- **This note** (Anvil-Tools): the note's properties folded or not, hidden properties,
+- **Tools (note)** (Anvil-Tools): the note's properties folded or not, hidden properties,
   Note view's lock, and the inline glyphs the note uses.
-- **Vault** (Anvil-Tools): the last backup with **Back up now**, the trash and the
+- **Tools (vault)** (Anvil-Tools): the last backup with **Back up now**, the trash and the
   spelling list.
 
-![A note with a map and an encyclopedia layout, and the Anvil sidebar beside it: the Scene section folded, then Layout with the layout the note uses, This note with its properties, hidden properties, lock and glyphs, and Vault with the last backup, the trash and the spelling list](docs/anvil-sidebar.jpg)
+![A note with a map and an encyclopedia layout, and the Anvil sidebar beside it: the Landmarks section folded, then Layouts with the layout the note uses, Tools (note) with its properties, hidden properties, lock and glyphs, and Tools (vault) with the last backup, the trash and the spelling list](docs/anvil-sidebar.jpg)
 
-*The Anvil sidebar with all three plugins installed. Scene is folded here; select its heading to open it.*
+*The Anvil sidebar with all three plugins installed. Landmarks is folded here; select its heading to open it.*
 
 To open it, select the anvil button in the left ribbon, or run **Show Anvil sidebar**
 from the command palette. A section with nothing for the note you're reading is hidden.
 Select a section's heading to fold or unfold it; the panel remembers which are folded.
 
-In the **Layout** section, **Uses** shows the note's layout. Choose another from the menu
+In the **Layouts** section, **Uses** shows the note's layout. Choose another from the menu
 to switch the note to it: only the block's `layout:` line changes. A note with several
 layout blocks gets one row each.
 

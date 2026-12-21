@@ -1,5 +1,5 @@
 /**
- * The Layout section of the Anvil sidebar (src/kit/sidebar.ts): for a note with
+ * The Layouts section of the Anvil sidebar (src/kit/sidebar.ts): for a note with
  * layout blocks, which layout each uses, with a menu to switch it, Edit layout, and
  * Fill in. Switching rewrites only the block's `layout:` line. A block holding text
  * under a name its layout has no block for (often left by a block renamed while the
@@ -16,7 +16,7 @@ import { readItems } from "./reorder";
 import { Block, LayoutTemplate } from "./types";
 import { LayoutSettingsHost, drawLayoutSettings } from "./sidebar-settings";
 
-/** The Layout section's id in the Anvil sidebar. */
+/** The Layouts section's id in the Anvil sidebar. */
 export const LAYOUT_SECTION_ID = "anvil-layouts.layout";
 
 /** What the section needs from the plugin. */
@@ -105,7 +105,7 @@ export function layoutSection(host: LayoutSectionHost): SidebarSection {
 	return {
 		id: LAYOUT_SECTION_ID,
 		plugin: "anvil-layouts",
-		title: "Layout",
+		title: "Layouts",
 		order: SIDEBAR_ORDER.layout,
 		open(el, panel) {
 			const { app } = host;
