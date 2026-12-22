@@ -1,5 +1,5 @@
 import { BlockStyle } from "../../types";
-import { ImagePickerModal } from "../image-picker";
+import { PictureFileModal } from "../../kit/ui/pickers";
 import { assumePixels, collapseBox, expandBox, parseBorder, serializeBorder } from "../shorthand";
 import { InspectorContext } from "./context";
 import { choiceField, colorField, field, partsField, sectionHeading, styleTextField, syncField } from "./fields";
@@ -16,7 +16,7 @@ export function renderBorderFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "Edges");
+	sectionHeading(el, "Border");
 
 	const parts = parseBorder(style.border);
 	const apply = (): void => {
@@ -28,7 +28,7 @@ export function renderBorderFields(
 		el,
 		ctx,
 		"borderWidth",
-		"Border thickness",
+		"Border width",
 		undefined,
 		{
 			isSet: () => parts.width !== "",
@@ -100,7 +100,7 @@ export function renderBorderFields(
 		el,
 		ctx,
 		"borderSides",
-		"Border on",
+		"Border sides",
 		[
 			["", "All sides (default)"],
 			["top", "Top"],
@@ -120,7 +120,7 @@ export function renderBorderFields(
 		el,
 		ctx,
 		"borderRadius",
-		"Rounded corners",
+		"Corner radius",
 		["top L", "top R", "bottom R", "bottom L"],
 		() => expandBox(style.borderRadius),
 		(v) => {
@@ -141,7 +141,7 @@ export function renderBorderFields(
 
 /** A second line around the block, drawn as an outline so it never shifts the layout. */
 export function renderFrameFields(el: HTMLElement, style: BlockStyle, ctx: InspectorContext): void {
-	styleTextField(el, ctx, style, "Second frame", "frameWidth", "none");
+	styleTextField(el, ctx, style, "Frame width", "frameWidth", "none");
 
 	if (!style.frameWidth) return;
 
@@ -187,7 +187,7 @@ export function renderBorderImageFields(
 		el,
 		ctx,
 		"borderImage",
-		"Frame picture",
+		"Border picture",
 		undefined,
 		{
 			isSet: () => style.borderImage !== undefined,
@@ -216,9 +216,9 @@ export function renderBorderImageFields(
 		.addExtraButton((b) =>
 			b
 				.setIcon("image")
-				.setTooltip("Pick an image from the vault")
+				.setTooltip("Choose a picture")
 				.onClick(() => {
-					new ImagePickerModal(ctx.app, (file) => {
+					new PictureFileModal(ctx.app, "Find a picture in this vault", (file) => {
 						style.borderImage = file.path;
 						ctx.onChange({ fields: true });
 					}).open();
@@ -227,7 +227,7 @@ export function renderBorderImageFields(
 		.addExtraButton((b) =>
 			b
 				.setIcon("x")
-				.setTooltip("Remove the frame picture")
+				.setTooltip("Clear the frame picture")
 				.onClick(() => {
 					delete style.borderImage;
 					delete style.borderImageSlice;
@@ -239,13 +239,13 @@ export function renderBorderImageFields(
 
 	if (!style.borderImage) return;
 
-	styleTextField(el, ctx, style, "Corner size in picture", "borderImageSlice", "30", undefined, false);
-	styleTextField(el, ctx, style, "Frame thickness", "borderImageWidth", "24px");
+	styleTextField(el, ctx, style, "Border picture corner size", "borderImageSlice", "30", undefined, false);
+	styleTextField(el, ctx, style, "Border picture width", "borderImageWidth", "24px");
 	choiceField(
 		el,
 		ctx,
 		"borderImageRepeat",
-		"Frame sides",
+		"Border picture edges",
 		[
 			["", "Stretch (default)"],
 			["repeat", "Tile"],

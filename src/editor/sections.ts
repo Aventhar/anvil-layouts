@@ -104,9 +104,9 @@ function sections(el: HTMLElement): HTMLElement[] {
  * one. Returns how many fields matched; an empty query shows everything again.
  *
  * A field matches on its name, its internal key and the CSS property it sets — so
- * "margin" finds Space outside and "radius" finds Rounded corners. Only when nothing
+ * "margin" finds Outer spacing and "padding" finds Inner spacing. Only when nothing
  * matches those does the search fall back to the fields' help text, which finds
- * "frosted" in Blur behind without making every search for "color" match half the
+ * "frosted" in Backdrop blur without making every search for "color" match half the
  * panel.
  */
 export function filterSections(el: HTMLElement, query: string): number {

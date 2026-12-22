@@ -87,13 +87,13 @@ export class NoteUpdateModal extends Modal {
 		this.contentEl.createEl("p", { text: this.copy.body(this.hits.length, noteWord) });
 
 		if (this.copy.summary.length > 0) {
-			const changes = this.contentEl.createEl("ul", { cls: "al-fold-list" });
+			const changes = this.contentEl.createEl("ul", { cls: "al-dialog-list" });
 			for (const line of this.copy.summary) changes.createEl("li", { text: line });
 		}
 
-		this.contentEl.createEl("p", { cls: "al-fold-aside", text: "Notes affected:" });
+		this.contentEl.createEl("p", { cls: "al-dialog-aside", text: "Notes affected:" });
 
-		const list = this.contentEl.createEl("ul", { cls: "al-fold-list" });
+		const list = this.contentEl.createEl("ul", { cls: "al-dialog-list" });
 		for (const hit of this.hits.slice(0, LISTED)) {
 			list.createEl("li", { text: hit.file.path });
 		}

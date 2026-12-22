@@ -1,9 +1,17 @@
 import { Notice, Setting } from "obsidian";
 import { Block, BlockContent, ContentSource } from "../../types";
-import { ImagePickerModal } from "../image-picker";
+import { PictureFileModal } from "../../kit/ui/pickers";
 import { inlineTemplate } from "../tree";
 import { InspectorContext } from "./context";
-import { AnvilLandmarksApi, LANDMARKS_API_VERSION, LANDMARKS_PLUGIN_ID, getApi } from "../../kit";
+import {
+	AnvilChroniclesApi,
+	AnvilLandmarksApi,
+	CHRONICLES_API_VERSION,
+	CHRONICLES_PLUGIN_ID,
+	LANDMARKS_API_VERSION,
+	LANDMARKS_PLUGIN_ID,
+	getApi,
+} from "../../kit";
 import { headingSuggestions, propertySuggestions, suggestNames } from "./suggest";
 import { field, sectionHeading, syncField, valueField } from "./fields";
 
@@ -31,8 +39,8 @@ export function renderTemplateRefSection(
 		el,
 		ctx,
 		"templateRef",
-		"Layout to nest",
-		"This layout is excluded from the list — a layout cannot contain itself.",
+		"Nested layout",
+		"This layout is excluded from the list — a layout can't contain itself.",
 		{
 			isSet: () => content.templateId !== undefined,
 			clear: () => {
@@ -64,7 +72,7 @@ function renderEachItem(el: HTMLElement, content: BlockContent, ctx: InspectorCo
 		el,
 		ctx,
 		"eachItem",
-		"One block per item",
+		"One block per list item",
 		"For a list: draw this block once for each item, with the same styling.",
 		{
 			isSet: () => content.eachItem === true,
@@ -92,7 +100,7 @@ function renderUnit(el: HTMLElement, content: BlockContent, ctx: InspectorContex
 		el,
 		ctx,
 		"unit",
-		"Show lengths in",
+		"Length units",
 		"km",
 		() => content.unit,
 		(v) => {
@@ -113,6 +121,57 @@ function renderUnit(el: HTMLElement, content: BlockContent, ctx: InspectorContex
 	);
 }
 
+/**
+ * Dates in one of Anvil-Chronicles' calendars: off, the vault's default, or one by
+ * name. Without Anvil-Chronicles the field stays, grayed, saying what it needs; a
+ * calendar already chosen can still be reset.
+ */
+function renderDateCalendar(el: HTMLElement, content: BlockContent, ctx: InspectorContext): void {
+	const chronicles = getApi<AnvilChroniclesApi>(ctx.app, CHRONICLES_PLUGIN_ID, CHRONICLES_API_VERSION);
+	// Dropdown values: "off", "default", or "=" and a calendar's name.
+	const current = typeof content.dateCalendar !== "string" ? "off" : content.dateCalendar ? `=${content.dateCalendar}` : "default";
+	const setting = field(
+		el,
+		ctx,
+		"dateCalendar",
+		"Date calendar",
+		chronicles
+			? "A date such as 1042-3-15 shows in the calendar's own words. Anything else shows as written. The calendars are Anvil-Chronicles'."
+			: "Needs Anvil-Chronicles, whose settings hold the vault's calendars. Until it's on, values show as written.",
+		{
+			isSet: () => content.dateCalendar !== undefined,
+			clear: () => {
+				delete content.dateCalendar;
+			},
+		}
+	);
+	if (!chronicles) {
+		setting.settingEl.addClass("al-field-disabled");
+		setting.addDropdown((dd) => {
+			dd.addOption(current, current === "off" ? "Needs Anvil-Chronicles" : `${content.dateCalendar || "Default calendar"} (needs Anvil-Chronicles)`);
+			dd.setValue(current).setDisabled(true);
+		});
+		return;
+	}
+	const calendars = chronicles.calendars();
+	const fallback = chronicles.defaultCalendar();
+	setting.addDropdown((dd) => {
+		dd.addOption("off", "Off: as written");
+		dd.addOption("default", fallback ? `Default calendar (${fallback})` : "Default calendar (none yet)");
+		for (const name of calendars) dd.addOption(`=${name}`, name);
+		// A calendar since renamed or removed stays chosen, so it can be seen and changed.
+		if (content.dateCalendar && !calendars.includes(content.dateCalendar)) {
+			dd.addOption(current, `${content.dateCalendar} (not found)`);
+		}
+		dd.setValue(current).onChange((v) => {
+			if (v === "off") delete content.dateCalendar;
+			else content.dateCalendar = v === "default" ? "" : v.slice(1);
+			syncField(setting);
+			ctx.onChange({ tree: true });
+		});
+	});
+}
+
 export function renderImageContentSection(
 	el: HTMLElement,
 	block: Block,
@@ -120,16 +179,16 @@ export function renderImageContentSection(
 ): void {
 	const content = (block.content = block.content ?? { source: "literal" });
 
-	sectionHeading(el, "Image");
+	sectionHeading(el, "Picture");
 
 	field(
 		el,
 		ctx,
 		"source",
-		"Comes from",
+		"Picture source",
 		"A fixed picture, or one named by a property so each note brings its own."
 	).addDropdown((dd) => {
-		dd.addOption("literal", "A fixed image");
+		dd.addOption("literal", "A fixed picture");
 		dd.addOption("property", "Note property (frontmatter)");
 		dd.setValue(content.source === "property" ? "property" : "literal").onChange((v) => {
 			content.source = v as ContentSource;
@@ -142,7 +201,7 @@ export function renderImageContentSection(
 			el,
 			ctx,
 			"imageProperty",
-			"Property name",
+			"Picture from property",
 			"cover",
 			() => content.property,
 			(v) => {
@@ -162,10 +221,10 @@ export function renderImageContentSection(
 		el,
 		ctx,
 		"imageFile",
-		content.source === "property" ? "Fallback image" : "Image",
+		content.source === "property" ? "Fallback picture" : "Picture from file",
 		content.source === "property"
 			? "Used when the property is missing. Leave empty for none."
-			: "A vault image, or an external https:// URL.",
+			: "A picture in the vault, or one on the web (an https:// URL).",
 		{
 			isSet: () => content.value !== undefined,
 			clear: () => {
@@ -194,9 +253,9 @@ export function renderImageContentSection(
 		.addExtraButton((b) =>
 			b
 				.setIcon("image")
-				.setTooltip("Pick an image from the vault")
+				.setTooltip("Choose picture")
 				.onClick(() => {
-					new ImagePickerModal(ctx.app, (file) => {
+					new PictureFileModal(ctx.app, "Find a picture in this vault", (file) => {
 						content.value = file.path;
 						ctx.onChange({ fields: true });
 					}).open();
@@ -223,7 +282,7 @@ export function renderImageContentSection(
 		el,
 		ctx,
 		"label",
-		"Label",
+		"Label text",
 		"**Cover**",
 		() => content.label,
 		(v) => {
@@ -239,13 +298,13 @@ export function renderImageContentSection(
 		el,
 		ctx,
 		"placeholder",
-		"Placeholder",
-		"Pick an image…",
+		"Placeholder text",
+		"Pick a picture…",
 		() => content.placeholder,
 		(v) => {
 			content.placeholder = v;
 		},
-		{ desc: "Grayed hint shown while no image is set.", assumePx: false }
+		{ desc: "Grayed hint shown while no picture is set.", assumePx: false }
 	);
 }
 
@@ -260,19 +319,19 @@ export function renderInlineButton(el: HTMLElement, block: Block, ctx: Inspector
 	if (!source) return;
 
 	new Setting(el)
-		.setName("Make it part of this layout")
+		.setName("Unlink layout")
 		.setDesc(
-			`Replaces the link with a copy of "${source.name}" as it is now. The blocks ` +
+			`Replaces the link with a copy of “${source.name}” as it is now. The blocks ` +
 				"become editable here, and later changes to that layout stop reaching this one."
 		)
 		.addButton((btn) =>
 			btn
-				.setButtonText("Replace with a copy")
+				.setButtonText("Copy into this layout")
 				.setDestructive()
 				.onClick(() => {
 					inlineTemplate(block, source, ctx.root);
 					ctx.onChange({ tree: true, fields: true });
-					new Notice(`"${source.name}" is now part of this layout.`);
+					new Notice(`“${source.name}” is now part of this layout.`);
 				})
 		);
 }
@@ -280,14 +339,12 @@ export function renderInlineButton(el: HTMLElement, block: Block, ctx: Inspector
 export function renderContentSection(el: HTMLElement, block: Block, ctx: InspectorContext): void {
 	const content = (block.content = block.content ?? { source: "literal" });
 
-	sectionHeading(el, "Content");
-
 	// Source is always set to something, so it carries no modified marker.
 	field(
 		el,
 		ctx,
 		"source",
-		"Comes from",
+		"Content source",
 		"Free text is always available. Binding to a property is optional."
 	).addDropdown((dd) => {
 		for (const [value, label] of Object.entries(CONTENT_SOURCES)) dd.addOption(value, label);
@@ -297,31 +354,12 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 		});
 	});
 
-	valueField(
-		el,
-		ctx,
-		"label",
-		"Label",
-		"**Name**",
-		() => content.label,
-		(v) => {
-			content.label = v;
-		},
-		{
-			desc:
-				"Optional prefix before the content, written as markdown — Name is plain, " +
-				"**Name** is bold, ***Name*** bold italic. Hidden when the block resolves " +
-				"to nothing.",
-			assumePx: false,
-		}
-	);
-
 	if (content.source === "property") {
 		valueField(
 			el,
 			ctx,
 			"property",
-			"Property name",
+			"Source property",
 			"title",
 			() => content.property,
 			(v) => {
@@ -336,6 +374,7 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 		);
 		renderEachItem(el, content, ctx);
 		renderUnit(el, content, ctx);
+		renderDateCalendar(el, content, ctx);
 	}
 
 	if (content.source === "section") {
@@ -343,7 +382,7 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 			el,
 			ctx,
 			"section",
-			"Heading",
+			"Source heading",
 			"Method",
 			() => content.heading,
 			(v) => {
@@ -366,7 +405,7 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 			el,
 			ctx,
 			"embed",
-			"Note or block to embed",
+			"Source note or block",
 			"Some Note#Heading",
 			() => content.target,
 			(v) => {
@@ -376,12 +415,60 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 		);
 	}
 
+	const defaultSetting = field(
+		el,
+		ctx,
+		"defaultText",
+		"Default text",
+		"Shown until the note supplies its own. Leave empty for none.",
+		{
+			isSet: () => content.value !== undefined,
+			clear: () => {
+				delete content.value;
+			},
+		},
+		{
+			read: () => content.value,
+			write: (v) => {
+				content.value = v;
+			},
+		}
+	);
+
+	defaultSetting.addTextArea((t) => {
+		t.inputEl.rows = 4;
+		t.setValue(content.value ?? "").onChange((v) => {
+			content.value = v || undefined;
+			syncField(defaultSetting);
+			ctx.onChange();
+		});
+	});
+
+	valueField(
+		el,
+		ctx,
+		"label",
+		"Label text",
+		"**Name**",
+		() => content.label,
+		(v) => {
+			content.label = v;
+		},
+		{
+			desc:
+				"Optional prefix before the content, written as markdown — Name is plain, " +
+				"**Name** is bold, ***Name*** bold italic. Hidden when the block resolves " +
+				"to nothing.",
+			assumePx: false,
+		}
+	);
+
 	if (content.source !== "literal") {
 		field(
 			el,
 			ctx,
 			"fallback",
-			"If empty, fall back to",
+			"Fallback source",
 			"Keeps notes with incomplete data looking intentional rather than broken.",
 			{
 				isSet: () => content.fallback !== undefined,
@@ -422,41 +509,12 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 		}
 	}
 
-	const defaultSetting = field(
-		el,
-		ctx,
-		"defaultText",
-		"Default text",
-		"Shown until the note supplies its own. Leave empty for none.",
-		{
-			isSet: () => content.value !== undefined,
-			clear: () => {
-				delete content.value;
-			},
-		},
-		{
-			read: () => content.value,
-			write: (v) => {
-				content.value = v;
-			},
-		}
-	);
-
-	defaultSetting.addTextArea((t) => {
-		t.inputEl.rows = 4;
-		t.setValue(content.value ?? "").onChange((v) => {
-			content.value = v || undefined;
-			syncField(defaultSetting);
-			ctx.onChange();
-		});
-	});
-
 	valueField(
 		el,
 		ctx,
 		"placeholder",
-		"Placeholder",
-		"Headline / hero image…",
+		"Placeholder text",
+		"Headline / hero picture…",
 		() => content.placeholder,
 		(v) => {
 			content.placeholder = v;

@@ -1,3 +1,4 @@
+import { importedName } from "./kit/exchange";
 import { Block, BlockStyle, LayoutTemplate } from "./types";
 
 /**
@@ -99,10 +100,11 @@ export function stylesUsedBy(templates: LayoutTemplate[], all: SavedStyle[]): Sa
 
 /**
  * What importing some saved styles would do. One identical to a style already here
- * is skipped. One whose id is taken by a different style is added under a new id —
- * and "(imported)" on its name — rather than replacing the one here, which other
- * layouts in this vault may be using; `renamed` says which, so the incoming layouts
- * can be pointed at the right one.
+ * (the same id, or the same name, with the same settings) is skipped, and layouts
+ * arriving with it are pointed at yours. One whose id is taken by a different style is
+ * added under a new id rather than replacing the one here, which other layouts in this
+ * vault may be using; `renamed` says which, so the incoming layouts can be pointed at
+ * the right one. A name already used comes in as "Name (imported)".
  */
 export function planStyleImport(
 	existing: SavedStyle[],
@@ -111,25 +113,48 @@ export function planStyleImport(
 	const byId = new Map(existing.map((s) => [s.id, s]));
 	// Incoming ids count as taken too, so a renamed style can't land on one of them.
 	const pool = [...existing, ...incoming];
+	const names = new Set(existing.map((s) => s.name.toLowerCase()));
 	const add: SavedStyle[] = [];
 	const renamed = new Map<string, string>();
+	const same = (a: SavedStyle, b: SavedStyle): boolean => JSON.stringify(a.style) === JSON.stringify(b.style);
 
 	for (const style of incoming) {
 		const current = byId.get(style.id);
-		if (current && JSON.stringify(current.style) === JSON.stringify(style.style)) continue;
-		if (!current) {
-			const copy = clone(style);
-			add.push(copy);
-			pool.push(copy);
+		if (current && same(current, style)) continue;
+		const twin = existing.find((s) => s.name.toLowerCase() === style.name.toLowerCase() && same(s, style));
+		if (twin) {
+			renamed.set(style.id, twin.id);
 			continue;
 		}
-		const copy = { ...clone(style), id: styleIdFor(`${style.id}-imported`, pool) };
-		copy.name = `${style.name} (imported)`;
-		renamed.set(style.id, copy.id);
+		const copy = clone(style);
+		if (current) {
+			copy.id = styleIdFor(`${style.id}-imported`, pool);
+			renamed.set(style.id, copy.id);
+		}
+		copy.name = importedName(style.name, (name) => names.has(name.toLowerCase()));
+		names.add(copy.name.toLowerCase());
 		add.push(copy);
 		pool.push(copy);
 	}
 	return { add, renamed };
+}
+
+/**
+ * The saved styles in an export of them, read loosely (a style needs a name and its
+ * settings), and what adding them would do: see planStyleImport. `skipped` counts
+ * those you have already.
+ */
+export function importStyles(existing: SavedStyle[], list: unknown): { add: SavedStyle[]; skipped: number } {
+	const incoming: SavedStyle[] = [];
+	for (const item of Array.isArray(list) ? (list as unknown[]) : []) {
+		if (!item || typeof item !== "object") continue;
+		const { id, name, style } = item as Partial<SavedStyle>;
+		if (typeof name !== "string" || !name.trim() || !style || typeof style !== "object" || Array.isArray(style)) continue;
+		const cleanId = typeof id === "string" && id ? id : styleIdFor(name, [...existing, ...incoming]);
+		incoming.push({ id: cleanId, name: name.trim(), style });
+	}
+	const { add } = planStyleImport(existing, incoming);
+	return { add, skipped: incoming.length - add.length };
 }
 
 /** Points blocks at the ids their styles were stored under. */

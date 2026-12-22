@@ -3,7 +3,7 @@ import { collapseBox, expandBox } from "../shorthand";
 import { InspectorContext } from "./context";
 import { choiceField, partsField, sectionHeading, shows, sliderField, styleTextField } from "./fields";
 
-// Size & space, and Effects: the block's box and how it stands off the page.
+// The block's size and spacing (shown under Content), and Effects: the block's box and how it stands off the page.
 
 /** The block's own size and inner spacing, and what happens when content exceeds it. */
 export function renderBoxFields(
@@ -12,67 +12,28 @@ export function renderBoxFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "Size & space");
-
-	styleTextField(el, ctx, style, "Width", "width", "auto");
-	styleTextField(el, ctx, style, "Width at most", "maxWidth", "none");
+	styleTextField(el, ctx, style, "Block width", "width", "auto");
+	styleTextField(el, ctx, style, "Maximum width", "maxWidth", "none");
 
 	if (ctx.advanced && shows(block, style, "minHeight")) {
-		styleTextField(el, ctx, style, "Height at least", "minHeight", "auto");
+		styleTextField(el, ctx, style, "Minimum height", "minHeight", "auto");
 	}
 	if (shows(block, style, "maxHeight"))
 	styleTextField(
 		el,
 		ctx,
 		style,
-		"Height at most",
+		"Maximum height",
 		"maxHeight",
 		"420px",
 		"Setting this without an overflow rule below would clip content, so overflow defaults to Scroll."
 	);
 
-	// Sits with Max height because it only matters once a height is capped.
-	if (ctx.advanced && shows(block, style, "overflow"))
-		choiceField(
-		el,
-		ctx,
-		"overflow",
-		"If it does not fit",
-		[
-			["", "Automatic"],
-			["visible", "Show anyway"],
-			["hidden", "Clip"],
-			["auto", "Scroll"],
-		],
-		() => style.overflow,
-		(v) => {
-			style.overflow = v as BlockStyle["overflow"];
-		}
-	);
-
-	if (ctx.advanced || style.printBreak !== undefined)
-		choiceField(
-			el,
-			ctx,
-			"printBreak",
-			"When printed",
-			[
-				["", block.type === "container" ? "Split across pages if needed" : "Keep on one page"],
-				["keep", "Keep on one page"],
-				["new-page", "Start a new page"],
-				["split", "Split across pages if needed"],
-			],
-			() => style.printBreak,
-			(v) => {
-				style.printBreak = v as BlockStyle["printBreak"];
-			}
-		);
-
 	partsField(
 		el,
 		ctx,
 		"padding",
-		"Space inside",
+		"Inner spacing",
 		["top", "right", "bottom", "left"],
 		() => expandBox(style.padding),
 		(v) => {
@@ -91,7 +52,7 @@ export function renderBoxFields(
 		el,
 		ctx,
 		"margin",
-		"Space outside",
+		"Outer spacing",
 		["top", "right", "bottom", "left"],
 		() => expandBox(style.margin),
 		(v) => {
@@ -105,20 +66,57 @@ export function renderBoxFields(
 			},
 		}
 	);
+
+	// Overflow only matters once a height is capped.
+	if (ctx.advanced && shows(block, style, "overflow"))
+		choiceField(
+		el,
+		ctx,
+		"overflow",
+		"Overflow",
+		[
+			["", "Automatic"],
+			["visible", "Show anyway"],
+			["hidden", "Clip"],
+			["auto", "Scroll"],
+		],
+		() => style.overflow,
+		(v) => {
+			style.overflow = v as BlockStyle["overflow"];
+		}
+	);
+
+	if (ctx.advanced || style.printBreak !== undefined)
+		choiceField(
+			el,
+			ctx,
+			"printBreak",
+			"Print page breaks",
+			[
+				["", block.type === "container" ? "Split across pages if needed" : "Keep on one page"],
+				["keep", "Keep on one page"],
+				["new-page", "Start a new page"],
+				["split", "Split across pages if needed"],
+			],
+			() => style.printBreak,
+			(v) => {
+				style.printBreak = v as BlockStyle["printBreak"];
+			}
+		);
 }
 
 /** How the block as a whole stands off the page: shadow, see-through, frosted. */
 export function renderEffectsFields(el: HTMLElement, style: BlockStyle, ctx: InspectorContext): void {
 	sectionHeading(el, "Effects");
 
-	styleTextField(el, ctx, style, "Shadow", "boxShadow", "none", undefined, false);
+	styleTextField(el, ctx, style, "Block shadow", "boxShadow", "none", undefined, false);
 
 	if (ctx.advanced) {
 		sliderField(
 			el,
 			ctx,
 			"opacity",
-			"Opacity",
+			"Block opacity",
 			{ min: 0, max: 100, step: 5, neutral: 100 },
 			() => style.opacity,
 			(v) => {
@@ -129,7 +127,7 @@ export function renderEffectsFields(el: HTMLElement, style: BlockStyle, ctx: Ins
 			el,
 			ctx,
 			"backdropBlur",
-			"Blur behind",
+			"Backdrop blur",
 			{ min: 0, max: 30, step: 1, neutral: 0 },
 			() => style.backdropBlur,
 			(v) => {

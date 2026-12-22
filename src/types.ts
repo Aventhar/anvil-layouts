@@ -20,6 +20,13 @@ export interface BlockContent {
 	 * isn't a length, or any value without Anvil-Landmarks, shows as written.
 	 */
 	unit?: string;
+	/**
+	 * `property` source: shows a date in one of Anvil-Chronicles' calendars, by name, or
+	 * "" for the vault's default calendar: "1042-3-15" shows as "15 Thawmoot 1042 AF".
+	 * Absent, values show as written; so does a value that isn't a date there, or any
+	 * value without Anvil-Chronicles.
+	 */
+	dateCalendar?: string;
 	/** `section` source: note-body heading to pull. */
 	heading?: string;
 	/** `template` source: id of another saved layout. */

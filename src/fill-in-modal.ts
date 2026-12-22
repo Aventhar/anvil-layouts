@@ -2,7 +2,7 @@ import { App, Modal, Notice, Setting, TFile, parseYaml } from "obsidian";
 import { processNote } from "./kit";
 import { sameValue } from "./kit/same";
 import { guardUnsaved, UnsavedGuard } from "./kit/ui/unsaved";
-import { ImagePickerModal } from "./editor/image-picker";
+import { PictureFileModal } from "./kit/ui/pickers";
 import { FillableBlock, fenceSource, fillableBlocks, findLayoutFence, setBlockTexts } from "./fill-in";
 import { noteBlocks } from "./renderer";
 import { InstanceSpec, LayoutTemplate } from "./types";
@@ -82,6 +82,9 @@ export class FillInModal extends Modal {
 					.onClick(() => void this.save())
 			);
 
+		// Typing starts in the first field.
+		contentEl.querySelector<HTMLElement>("input, textarea")?.focus();
+
 		// Cmd/Ctrl+Enter saves from anywhere in the form, as in Obsidian's own dialogs.
 		this.scope.register(["Mod"], "Enter", (evt) => {
 			evt.preventDefault();
@@ -119,7 +122,7 @@ export class FillInModal extends Modal {
 			if (block.type === "image") {
 				setting.addButton((b) =>
 					b.setButtonText("Choose…").onClick(() => {
-						new ImagePickerModal(this.app, (file) => {
+						new PictureFileModal(this.app, "Find a picture in this vault", (file) => {
 							text.setValue(file.path);
 							write(file.path);
 						}).open();
@@ -171,7 +174,7 @@ export class FillInModal extends Modal {
 			return result.text;
 		});
 		if (missing) new Notice(`“${this.file.basename}” no longer has a block for this layout.`);
-		else if (refused) new Notice(`Couldn’t save to “${this.file.basename}”: its blocks: line holds YAML that can’t be edited here. Put each entry on a line of its own.`);
+		else if (refused) new Notice(`Couldn't save to “${this.file.basename}”: its blocks: line holds YAML that can't be edited here. Put each entry on a line of its own.`);
 		else if (wrote) new Notice(`Saved to “${this.file.basename}”.`);
 	}
 }

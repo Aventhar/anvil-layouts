@@ -3,7 +3,7 @@ import { Block, BlockStyle, resolveLayoutMode } from "../../types";
 import { formatPlacement, parsePlacement } from "../placement";
 import { findParent } from "../tree";
 import { InspectorContext } from "./context";
-import { choiceField, field, sectionHeading, valueField } from "./fields";
+import { choiceField, field, valueField } from "./fields";
 
 // Where it sits: a block's column and row in its container's grid, or the whole layout's place on the page.
 
@@ -20,15 +20,13 @@ export function renderPlacementSection(
 	block: Block,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "Where it sits");
-
 	if (block.id === ctx.root.id) {
 		const style = (block.style = block.style ?? {});
 		choiceField(
 			el,
 			ctx,
 			"pageAlign",
-			"Position on the page",
+			"Page alignment",
 			[
 				["center", "Center"],
 				["left", "Left"],
@@ -69,7 +67,7 @@ export function renderPlacementSection(
 		el,
 		ctx,
 		"placementCol",
-		"Column",
+		"Grid column",
 		undefined,
 		{
 			isSet: () => placement.col !== undefined,
@@ -106,7 +104,7 @@ export function renderPlacementSection(
 	// already say how much room they take.
 	const placed = current !== null && typeof current.column === "number";
 	if (placed && columnCount > 1) {
-		field(el, ctx, "placementSpan", "Width").addDropdown((dd) => {
+		field(el, ctx, "placementSpan", "Column span").addDropdown((dd) => {
 			const start = current.column as number;
 			const most = columnCount - start + 1;
 			for (let i = 1; i <= most; i++) {
@@ -124,7 +122,7 @@ export function renderPlacementSection(
 		el,
 		ctx,
 		"placementRow",
-		"Row",
+		"Grid row",
 		"Automatic",
 		() => placement.row,
 		(v) => {

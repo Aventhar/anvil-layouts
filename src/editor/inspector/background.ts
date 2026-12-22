@@ -1,5 +1,5 @@
 import { BlockStyle } from "../../types";
-import { ImagePickerModal } from "../image-picker";
+import { PictureFileModal } from "../../kit/ui/pickers";
 import { InspectorContext } from "./context";
 import { BLEND_MODES, choiceField, colorField, field, sectionHeading, syncField } from "./fields";
 
@@ -11,7 +11,7 @@ export function renderBackgroundFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "Behind the block");
+	sectionHeading(el, "Background");
 
 	colorField(
 		el,
@@ -30,7 +30,7 @@ export function renderBackgroundFields(
 		el,
 		ctx,
 		"gradientFrom",
-		"Gradient from",
+		"Gradient start color",
 		"transparent",
 		() => style.gradientFrom,
 		(v) => {
@@ -41,7 +41,7 @@ export function renderBackgroundFields(
 		el,
 		ctx,
 		"gradientTo",
-		"Gradient to",
+		"Gradient end color",
 		"transparent",
 		() => style.gradientTo,
 		(v) => {
@@ -86,8 +86,8 @@ export function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundImage",
-		"Background image",
-		"A vault image, or an external https:// URL.",
+		"Background picture",
+		"A picture in the vault, or one on the web (an https:// URL).",
 		{
 			isSet: () => style.backgroundImage !== undefined,
 			clear: () => {
@@ -116,9 +116,9 @@ export function renderBackgroundImageFields(
 		.addExtraButton((b) =>
 			b
 				.setIcon("image")
-				.setTooltip("Pick an image from the vault")
+				.setTooltip("Choose a picture")
 				.onClick(() => {
-					new ImagePickerModal(ctx.app, (file) => {
+					new PictureFileModal(ctx.app, "Find a picture in this vault", (file) => {
 						style.backgroundImage = file.path;
 						// Safe to rebuild: the picker took focus, nothing is being typed.
 						ctx.onChange({ fields: true });
@@ -128,7 +128,7 @@ export function renderBackgroundImageFields(
 		.addExtraButton((b) =>
 			b
 				.setIcon("x")
-				.setTooltip("Remove the image")
+				.setTooltip("Clear the picture")
 				.onClick(() => {
 					delete style.backgroundImage;
 					delete style.backgroundSize;
@@ -147,7 +147,7 @@ export function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundSize",
-		"Image size",
+		"Background picture size",
 		[
 			["", "Original size"],
 			["cover", "Cover — fill the block, cropping the overflow"],
@@ -165,7 +165,7 @@ export function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundPosition",
-		"Image position",
+		"Background picture position",
 		[
 			["", "Top left (default)"],
 			["center", "Center"],
@@ -188,7 +188,7 @@ export function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundRepeat",
-		"Image repeat",
+		"Background picture repeat",
 		[
 			["no-repeat", "Show once"],
 			["repeat", "Tile in both directions"],
@@ -209,7 +209,7 @@ export function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundDim",
-		"Dim image",
+		"Background picture dimming",
 		undefined,
 		{
 			isSet: () => style.backgroundDim !== undefined,
@@ -235,7 +235,7 @@ export function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundDimTone",
-		"Dim toward",
+		"Dimming tone",
 		[
 			["dark", "Dark"],
 			["light", "Light"],
@@ -252,7 +252,7 @@ export function renderBackgroundImageFields(
 		el,
 		ctx,
 		"backgroundBlend",
-		"Blend picture",
+		"Background picture blend",
 		BLEND_MODES,
 		() => style.backgroundBlend,
 		(v) => {

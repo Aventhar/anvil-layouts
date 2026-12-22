@@ -1,3 +1,4 @@
+import { plural } from "../kit/text";
 import { Block, BlockType, LayoutTemplate } from "../types";
 
 let idCounter = 0;
@@ -74,7 +75,7 @@ export function makeBlock(type: BlockType, root?: Block): Block {
 	} else if (type === "templateRef") {
 		block.content = { source: "template" };
 	} else if (type === "image") {
-		block.content = { source: "literal", placeholder: "Pick an image…" };
+		block.content = { source: "literal", placeholder: "Pick a picture…" };
 	} else {
 		block.content = { source: "literal", placeholder: "Type here…" };
 	}
@@ -279,11 +280,17 @@ export function referencedTemplates(root: Block, into = new Set<string>()): Set<
 	return into;
 }
 
+/** " as a date", in a calendar by name when the block names one; nothing when it shows values as written. */
+function dateNote(calendar: string | undefined): string {
+	if (typeof calendar !== "string") return "";
+	return calendar ? ` as a date in ${calendar}` : " as a date";
+}
+
 export function blockLabel(block: Block): string {
 	const content = block.content;
 	if (block.type === "container") {
 		const cols = block.layout?.columns?.length ?? 1;
-		return `Container · ${cols} column${cols === 1 ? "" : "s"}`;
+		return `Container · ${plural(cols, "column")}`;
 	}
 	if (block.type === "divider") return "Divider";
 	if (block.type === "templateRef") {
@@ -294,11 +301,11 @@ export function blockLabel(block: Block): string {
 		block.type === "heading"
 			? `Heading ${block.level ?? 2}`
 			: block.type === "image"
-			? "Image"
+			? "Picture"
 			: "Markdown";
 	switch (content?.source) {
 		case "property":
-			return `${kind} · ${content.eachItem ? "each item of" : "property:"} ${content.property || "(unset)"}${content.unit ? ` in ${content.unit}` : ""}`;
+			return `${kind} · ${content.eachItem ? "each item of" : "property:"} ${content.property || "(unset)"}${content.unit ? ` in ${content.unit}` : ""}${dateNote(content.dateCalendar)}`;
 		case "section":
 			return `${kind} · section: ${content.heading || "(unset)"}`;
 		case "embed":

@@ -310,6 +310,7 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .anvil-sidebar-section {
+	position: relative;
 	border-top: 1px solid var(--anvil-border);
 	padding-top: var(--anvil-space-3);
 	margin-bottom: var(--anvil-space-4);
@@ -350,10 +351,6 @@ button.anvil-color-swatch:focus-visible {
 }
 
 /* Dragging a section by its heading: where it will go, a line above or below another. */
-.anvil-sidebar-section {
-	position: relative;
-}
-
 .anvil-sidebar-section.is-dragging {
 	opacity: 0.5;
 }
@@ -424,6 +421,205 @@ button.anvil-color-swatch:focus-visible {
 .anvil-reorder-item.is-drop-after {
 	box-shadow: inset -2px 0 0 var(--interactive-accent);
 }
+
+/* ------------------------------------------------------------ shared parts -- */
+
+/* Hidden until it's needed: a reset button with nothing to reset, a problem line with no problem. */
+.anvil-hidden {
+	display: none;
+}
+
+/* Settings (src/ui/settings.ts): each group a bordered card. */
+.setting-group.anvil-settings-card .setting-items,
+.setting-group.anvil-settings-card-joined .setting-items,
+.setting-group.anvil-settings-card-continued .setting-items {
+	border: 1px solid var(--anvil-border);
+}
+
+.setting-group.anvil-settings-card + .setting-group.anvil-settings-card,
+.setting-group.anvil-settings-card + .setting-group.anvil-settings-card-joined,
+.setting-group.anvil-settings-card-continued + .setting-group.anvil-settings-card,
+.setting-group.anvil-settings-card-continued + .setting-group.anvil-settings-card-joined {
+	margin-top: var(--anvil-space-7);
+}
+
+/*
+ * A group continuing the one above joins it as one card: no gap, square corners where
+ * they meet, one border line between. The card above is marked as joined when the
+ * settings are described, since the review discourages selectors that look ahead.
+ */
+.setting-group.anvil-settings-card-joined + .setting-group.anvil-settings-card-continued {
+	margin-top: 0;
+}
+
+.setting-group.anvil-settings-card-joined .setting-items {
+	border-bottom-width: 0;
+	border-bottom-left-radius: 0;
+	border-bottom-right-radius: 0;
+	margin-bottom: 0;
+	padding-bottom: 0;
+}
+
+.setting-group.anvil-settings-card-continued .setting-items {
+	border-top-left-radius: 0;
+	border-top-right-radius: 0;
+	margin-top: 0;
+}
+
+/* A setting that can't be used now, such as following Anvil-Tools while it's off. */
+.anvil-setting-unavailable .setting-item-name {
+	color: var(--anvil-faint);
+}
+
+/* A setting whose description says what's wrong with it. */
+.anvil-setting-problem .setting-item-description {
+	color: var(--anvil-error);
+}
+
+/* Why what was typed can't be taken (src/ui/fields.ts, src/ui/pickers.ts). */
+.anvil-field-problem {
+	margin-top: var(--anvil-space-2);
+	color: var(--anvil-error);
+	font-size: var(--anvil-text-small);
+}
+
+/* "Desktop only", before the name of a setting for what can't work on mobile. */
+.anvil-desktop-only {
+	display: inline-block;
+	margin-inline-end: var(--anvil-space-2);
+	padding: 0 var(--anvil-space-2);
+	border-radius: var(--anvil-radius-s);
+	background-color: var(--anvil-hover);
+	color: var(--anvil-muted);
+	font-size: var(--anvil-text-smaller);
+	font-weight: var(--font-semibold);
+	vertical-align: middle;
+}
+
+/* A color field's swatch (src/ui/fields.ts), on a checkerboard so a see-through color reads as see-through. */
+button.anvil-swatch {
+	flex: 0 0 auto;
+	width: 30px;
+	height: 30px;
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--anvil-border);
+	border-radius: var(--anvil-radius-s);
+	box-shadow: none;
+	cursor: pointer;
+	background-color: transparent;
+	background-image:
+		linear-gradient(45deg, var(--anvil-border) 25%, transparent 25%),
+		linear-gradient(-45deg, var(--anvil-border) 25%, transparent 25%),
+		linear-gradient(45deg, transparent 75%, var(--anvil-border) 75%),
+		linear-gradient(-45deg, transparent 75%, var(--anvil-border) 75%);
+	background-size: 10px 10px;
+	background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+}
+
+button.anvil-swatch:hover,
+button.anvil-swatch:focus-visible {
+	border-color: var(--anvil-accent);
+}
+
+/* Unset: what it falls back to, under a dashed edge. */
+button.anvil-swatch.is-unset {
+	border-style: dashed;
+}
+
+.anvil-swatch-fill {
+	width: 100%;
+	height: 100%;
+}
+
+/* Per-field help (src/ui/fields.ts): a quiet "?" beside the field name, lit on hover. */
+.anvil-help-icon {
+	display: inline-flex;
+	margin-inline-start: var(--anvil-space-3);
+	color: var(--anvil-faint);
+	cursor: help;
+	vertical-align: middle;
+}
+
+.anvil-help-icon:hover,
+.anvil-help-icon:focus-visible {
+	color: var(--text-accent);
+}
+
+.anvil-help-icon .svg-icon {
+	width: var(--icon-s);
+	height: var(--icon-s);
+}
+
+/* An editor's descriptions, moved into the "?" beside each name (descriptionsAsHelp). */
+.anvil-desc-hinted > .setting-item-info > .setting-item-description {
+	display: none;
+}
+
+.anvil-help-css {
+	font-family: var(--font-monospace);
+	font-size: var(--anvil-text-smaller);
+	color: var(--anvil-faint);
+}
+
+.anvil-help-detail,
+.anvil-help-note {
+	color: var(--anvil-muted);
+}
+
+.anvil-help-examples-title {
+	margin-bottom: var(--anvil-space-2);
+	font-size: var(--anvil-text-small);
+	text-transform: uppercase;
+	letter-spacing: 1px;
+	color: var(--anvil-faint);
+}
+
+.anvil-help-examples {
+	margin: 0;
+	padding-inline-start: 19px;
+}
+
+.anvil-help-examples li {
+	margin: var(--anvil-space-2) 0;
+}
+
+/* A viewer's toolbar button (src/ui/toolbar.ts): an icon, words beside it when it shows a choice. */
+.anvil-tool {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--anvil-space-1);
+}
+
+.anvil-tool.has-text {
+	width: auto;
+	padding-inline: var(--anvil-space-2);
+	color: inherit;
+	font-size: var(--anvil-text-small);
+}
+
+.anvil-tool.is-active {
+	background-color: var(--anvil-hover);
+	color: var(--text-accent);
+}
+
+.anvil-tool-icon {
+	display: inline-flex;
+}
+
+/* PDF exports: a viewer's toolbar buttons are for the screen only. */
+.print .anvil-tool {
+	display: none;
+}
+
+/* Touch screens have no hover: what's shown on hover elsewhere shows always, and targets are a finger wide. */
+@media (hover: none) {
+	.anvil-tool,
+	button.anvil-swatch {
+		min-width: 36px;
+		min-height: 36px;
+	}
+}
 /* anvil-kit:tokens:end */
 
 .anvil-layouts {
@@ -478,32 +674,32 @@ button.anvil-color-swatch:focus-visible {
 
 /* Unfilled blocks: visible while authoring, quiet enough to ignore. */
 .anvil-layouts .al-empty {
-	color: var(--text-faint);
+	color: var(--anvil-faint);
 	font-style: italic;
-	border: 1px dashed var(--background-modifier-border);
+	border: 1px dashed var(--anvil-border);
 	border-radius: 6px;
-	padding: 8px 12px;
+	padding: var(--anvil-space-4) var(--anvil-space-5);
 	min-height: 24px;
 }
 
 .anvil-layouts .al-error,
 .al-error {
-	border: 1px solid var(--text-error);
+	border: 1px solid var(--anvil-error);
 	border-radius: 6px;
-	padding: 12px 14px;
+	padding: var(--anvil-space-5) 14px;
 	font-size: 14px;
 	line-height: 1.5;
 }
 
 /* The reason, in the error color and a shade heavier than what follows it. */
 .al-error-message {
-	color: var(--text-error);
+	color: var(--anvil-error);
 	font-weight: 600;
 }
 
 /* What to do about it — normal text color, since this is the half worth reading. */
 .al-error-hint {
-	margin-top: 8px;
+	margin-top: var(--anvil-space-4);
 	color: var(--text-normal);
 }
 
@@ -511,12 +707,12 @@ button.anvil-color-swatch:focus-visible {
    half of what it is demonstrating. */
 .al-error-example {
 	margin: 10px 0 0 0;
-	padding: 10px 12px;
-	background: var(--background-secondary);
+	padding: 10px var(--anvil-space-5);
+	background: var(--anvil-panel);
 	color: var(--text-normal);
-	border-radius: 4px;
+	border-radius: var(--anvil-radius-s);
 	font-family: var(--font-monospace);
-	font-size: 13px;
+	font-size: var(--anvil-text-small);
 	line-height: 1.45;
 	white-space: pre;
 	overflow-x: auto;
@@ -557,8 +753,8 @@ button.anvil-color-swatch:focus-visible {
  */
 .al-editor-header {
 	padding: var(--anvil-space-4) var(--anvil-space-6);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 8px;
+	border: 1px solid var(--anvil-border);
+	border-radius: var(--anvil-radius-m);
 	flex: 0 0 auto;
 }
 
@@ -600,8 +796,16 @@ button.anvil-color-swatch:focus-visible {
 	max-height: none;
 	display: flex;
 	flex-direction: column;
-	/* Room above the panes for the close button, which sits in the top-right corner. */
-	padding: 32px var(--anvil-space-2) var(--anvil-space-2);
+	padding: var(--anvil-space-6) var(--anvil-space-2) var(--anvil-space-2);
+}
+
+/* "Edit Recipe card", lined up with the panes, clear of the close button in the corner. */
+.modal.al-editor-modal > .modal-title {
+	margin-bottom: 0;
+	padding: 0 var(--anvil-space-7) 0 var(--anvil-space-5);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .modal.al-editor-modal > .modal-title:empty {
@@ -667,15 +871,15 @@ button.anvil-color-swatch:focus-visible {
 	min-width: 0;
 	/* Scrolls inside its own track rather than stretching the grid. */
 	min-height: 0;
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 8px;
+	border: 1px solid var(--anvil-border);
+	border-radius: var(--anvil-radius-m);
 }
 
 .al-editor-pane-title {
-	font-size: 12px;
+	font-size: var(--anvil-text-smaller);
 	text-transform: uppercase;
 	letter-spacing: 1px;
-	color: var(--text-faint);
+	color: var(--anvil-faint);
 	margin-bottom: var(--anvil-space-4);
 }
 
@@ -694,9 +898,9 @@ button.anvil-color-swatch:focus-visible {
 	letter-spacing: 0;
 	padding: var(--anvil-space-1) var(--anvil-space-4);
 	background: transparent;
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 4px;
-	color: var(--text-muted);
+	border: 1px solid var(--anvil-border);
+	border-radius: var(--anvil-radius-s);
+	color: var(--anvil-muted);
 	cursor: pointer;
 	box-shadow: none;
 }
@@ -706,7 +910,7 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .al-editor-hint {
-	color: var(--text-muted);
+	color: var(--anvil-muted);
 	font-size: 14px;
 	padding: var(--anvil-space-4) 0;
 }
@@ -723,7 +927,7 @@ button.anvil-color-swatch:focus-visible {
 	gap: var(--anvil-space-3);
 	padding: var(--anvil-space-2) var(--anvil-space-3);
 	margin-bottom: 3px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--anvil-border);
 	border-radius: 5px;
 	cursor: pointer;
 }
@@ -731,12 +935,12 @@ button.anvil-color-swatch:focus-visible {
 /* The container's box: its row, its add buttons, and everything inside it. */
 .al-tree-group {
 	margin-bottom: 3px;
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--anvil-border);
 	border-radius: 6px;
 }
 
 .al-tree-group.is-selected {
-	border-color: var(--interactive-accent);
+	border-color: var(--anvil-accent);
 }
 
 /* Indentation comes from this padding, so a child is inside its container's border
@@ -746,12 +950,12 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .al-tree-row:hover {
-	background: var(--background-modifier-hover);
+	background: var(--anvil-hover);
 }
 
 .al-tree-row.is-selected {
-	border-color: var(--interactive-accent);
-	background: var(--background-modifier-active-hover, var(--background-secondary));
+	border-color: var(--anvil-accent);
+	background: var(--background-modifier-active-hover, var(--anvil-panel));
 }
 
 /* A container's own row is the head of its box, not a box of its own: the group
@@ -762,17 +966,17 @@ button.anvil-color-swatch:focus-visible {
 	padding: 5px 7px;
 	margin-bottom: 0;
 	border: none;
-	border-radius: 4px 4px 0 0;
-	background: var(--background-secondary);
+	border-radius: var(--anvil-radius-s) var(--anvil-radius-s) 0 0;
+	background: var(--anvil-panel);
 }
 
 .al-tree-row.al-tree-head.is-selected {
-	background: var(--background-modifier-active-hover, var(--background-secondary));
+	background: var(--background-modifier-active-hover, var(--anvil-panel));
 }
 
 .al-tree-icon {
 	display: flex;
-	color: var(--text-muted);
+	color: var(--anvil-muted);
 	flex: 0 0 auto;
 }
 
@@ -780,7 +984,7 @@ button.anvil-color-swatch:focus-visible {
 .al-tree-name {
 	flex: 0 1 auto;
 	font-family: var(--font-monospace);
-	font-size: 13px;
+	font-size: var(--anvil-text-small);
 	color: var(--text-normal);
 	white-space: nowrap;
 	overflow: hidden;
@@ -790,7 +994,7 @@ button.anvil-color-swatch:focus-visible {
 .al-tree-label {
 	flex: 1 1 auto;
 	font-size: 14px;
-	color: var(--text-muted);
+	color: var(--anvil-muted);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -820,7 +1024,7 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .al-tree-row:focus-visible {
-	outline: 2px solid var(--background-modifier-border-focus);
+	outline: 2px solid var(--anvil-border-focus);
 	outline-offset: -2px;
 }
 
@@ -845,12 +1049,12 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .al-tree-add-btn {
-	font-size: 12px;
+	font-size: var(--anvil-text-smaller);
 	padding: var(--anvil-space-1) var(--anvil-space-3);
 	background: transparent;
-	border: 1px dashed var(--background-modifier-border);
-	color: var(--text-muted);
-	border-radius: 4px;
+	border: 1px dashed var(--anvil-border);
+	color: var(--anvil-muted);
+	border-radius: var(--anvil-radius-s);
 	cursor: pointer;
 	box-shadow: none;
 }
@@ -869,9 +1073,9 @@ button.anvil-color-swatch:focus-visible {
  * spacing.
  */
 .al-editor-preview.al-show-grid .al-block {
-	outline: 1px solid var(--background-modifier-border);
+	outline: 1px solid var(--anvil-border);
 	outline-offset: 1px;
-	border-radius: 4px;
+	border-radius: var(--anvil-radius-s);
 	/* Empty blocks would otherwise draw a zero-height ring and vanish. */
 	min-height: 16px;
 }
@@ -887,7 +1091,7 @@ button.anvil-color-swatch:focus-visible {
    selected block keeps its solid accent ring — selection is the stronger signal. */
 .al-editor-preview .al-block.al-would-hide:not(.al-preview-selected),
 .al-editor-preview.al-show-grid .al-block.al-would-hide:not(.al-preview-selected) {
-	outline: 1px dashed var(--background-modifier-border);
+	outline: 1px dashed var(--anvil-border);
 	outline-offset: 1px;
 }
 
@@ -899,9 +1103,9 @@ button.anvil-color-swatch:focus-visible {
 
 .al-editor-preview .al-preview-selected,
 .al-editor-preview.al-show-grid .al-preview-selected {
-	outline: 1px solid var(--interactive-accent);
+	outline: 1px solid var(--anvil-accent);
 	outline-offset: 1px;
-	border-radius: 4px;
+	border-radius: var(--anvil-radius-s);
 	/* Empty containers would otherwise draw a zero-height ring. */
 	min-height: 16px;
 }
@@ -911,9 +1115,9 @@ button.anvil-color-swatch:focus-visible {
 	position: absolute;
 	inset: 0;
 	pointer-events: none;
-	background: var(--interactive-accent);
+	background: var(--anvil-accent);
 	opacity: 0.06;
-	border-radius: 4px;
+	border-radius: var(--anvil-radius-s);
 }
 
 .al-editor-preview .al-preview-selected {
@@ -925,8 +1129,8 @@ button.anvil-color-swatch:focus-visible {
 	align-items: center;
 	flex-wrap: wrap;
 	gap: var(--anvil-space-2) 10px;
-	font-size: 13px;
-	color: var(--text-faint);
+	font-size: var(--anvil-text-small);
+	color: var(--anvil-faint);
 	margin-bottom: var(--anvil-space-5);
 }
 
@@ -935,7 +1139,7 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .al-editor-preview-source .al-editor-preview-source-button {
-	font-size: 12px;
+	font-size: var(--anvil-text-smaller);
 	height: auto;
 	padding: var(--anvil-space-1) var(--anvil-space-4);
 }
@@ -945,19 +1149,19 @@ button.anvil-color-swatch:focus-visible {
 	margin-left: var(--anvil-space-4);
 	padding: 0 var(--anvil-space-3);
 	border-radius: var(--anvil-radius-s);
-	background: var(--background-modifier-hover);
-	color: var(--text-muted);
+	background: var(--anvil-hover);
+	color: var(--anvil-muted);
 	font-size: var(--anvil-text-smaller);
 }
 
 .al-preview-note-path {
-	color: var(--text-faint);
+	color: var(--anvil-faint);
 	font-size: var(--anvil-text-smaller);
 }
 
 /* Property and heading names offered as you type. */
 .al-name-suggestion-detail {
-	color: var(--text-faint);
+	color: var(--anvil-faint);
 	font-size: var(--anvil-text-smaller);
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -972,7 +1176,7 @@ button.anvil-color-swatch:focus-visible {
 .al-editor-inspector .setting-item {
 	padding: 10px var(--anvil-space-4);
 	display: block;
-	border-top: 1px solid var(--background-modifier-border);
+	border-top: 1px solid var(--anvil-border);
 }
 
 .al-editor-inspector .setting-item .setting-item-name {
@@ -984,7 +1188,7 @@ button.anvil-color-swatch:focus-visible {
 	flex-wrap: wrap;
 	row-gap: var(--anvil-space-1);
 	min-height: 22px;
-	font-size: 15px;
+	font-size: var(--anvil-text-medium);
 	font-weight: 500;
 	color: var(--text-normal);
 }
@@ -1000,7 +1204,7 @@ button.anvil-color-swatch:focus-visible {
 	margin: var(--anvil-space-6) -16px 0;
 	padding: var(--anvil-space-3) var(--anvil-space-6) 5px;
 	border-top: none;
-	border-bottom: 1px solid var(--background-modifier-border);
+	border-bottom: 1px solid var(--anvil-border);
 }
 
 .al-editor-inspector .setting-item-heading:first-child {
@@ -1008,7 +1212,7 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .al-editor-inspector .setting-item-heading .setting-item-name {
-	font-size: 12px;
+	font-size: var(--anvil-text-smaller);
 	font-weight: 600;
 	text-transform: uppercase;
 	letter-spacing: 1px;
@@ -1021,8 +1225,8 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .al-editor-inspector .setting-item-description {
-	font-size: 13px;
-	color: var(--text-faint);
+	font-size: var(--anvil-text-small);
+	color: var(--anvil-faint);
 }
 
 .al-editor-inspector .setting-item-control {
@@ -1051,7 +1255,7 @@ button.anvil-color-swatch:focus-visible {
 }
 
 /* Swatches and icon buttons keep their size; the text beside them does the shrinking. */
-.al-editor-inspector .setting-item-control .al-swatch,
+.al-editor-inspector .setting-item-control .anvil-swatch,
 .al-editor-inspector .setting-item-control .clickable-icon,
 .al-editor-inspector .setting-item-control button {
 	flex: 0 0 auto;
@@ -1103,43 +1307,15 @@ button.anvil-color-swatch:focus-visible {
 	justify-content: flex-start;
 }
 
-.al-import-textarea {
-	width: 100%;
-	font-family: var(--font-monospace);
-	font-size: 14px;
-	resize: vertical;
+/* Export layouts: the list scrolls in a vault with many, so Export stays in view. */
+.al-export-list {
+	max-height: 50vh;
+	overflow-y: auto;
+	border-block: 1px solid var(--anvil-border);
 }
 
-/* Color swatches sit on a checkerboard, so a translucent color reads as translucent
-   rather than as a slightly different flat color. */
-.al-swatch {
-	background-image:
-		linear-gradient(45deg, var(--background-modifier-border) 25%, transparent 25%),
-		linear-gradient(-45deg, var(--background-modifier-border) 25%, transparent 25%),
-		linear-gradient(45deg, transparent 75%, var(--background-modifier-border) 75%),
-		linear-gradient(-45deg, transparent 75%, var(--background-modifier-border) 75%);
-	background-size: 10px 10px;
-	background-position: 0 0, 0 5px, 5px -5px, -5px 0;
-}
-
-.al-swatch {
-	flex: 0 0 auto;
-	width: 30px;
-	height: 30px;
-	border-radius: 5px;
-	border: 1px solid var(--background-modifier-border);
-	cursor: pointer;
-	overflow: hidden;
-}
-
-.al-swatch:hover,
-.al-swatch:focus-visible {
-	border-color: var(--interactive-accent);
-}
-
-.al-swatch-fill {
-	width: 100%;
-	height: 100%;
+.al-export-list .setting-item {
+	padding-inline-end: var(--anvil-space-4);
 }
 
 /* Image blocks. Block display so width and height behave predictably, and a ceiling
@@ -1232,7 +1408,7 @@ button.anvil-color-swatch:focus-visible {
 .al-parts-caption {
 	text-align: center;
 	font-size: 11px;
-	color: var(--text-faint);
+	color: var(--anvil-faint);
 	white-space: nowrap;
 }
 
@@ -1246,7 +1422,7 @@ button.anvil-color-swatch:focus-visible {
 	margin-right: var(--anvil-space-3);
 	border-radius: 50%;
 	flex: 0 0 auto;
-	background: var(--interactive-accent);
+	background: var(--anvil-accent);
 }
 
 /*
@@ -1256,7 +1432,7 @@ button.anvil-color-swatch:focus-visible {
 .al-reset {
 	display: inline-flex;
 	margin-left: var(--anvil-space-3);
-	color: var(--text-faint);
+	color: var(--anvil-faint);
 	cursor: pointer;
 }
 
@@ -1270,7 +1446,7 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .al-reset-inert:hover {
-	color: var(--text-faint);
+	color: var(--anvil-faint);
 }
 
 .al-reset .svg-icon {
@@ -1278,12 +1454,18 @@ button.anvil-color-swatch:focus-visible {
 	height: 22px;
 }
 
+/* A field that needs another Anvil plugin, or can't be set here: grayed, its control off. */
+.al-editor-inspector .al-field-disabled .setting-item-name {
+	color: var(--anvil-faint);
+}
+
 /* Presets live behind one icon per field, rather than a dropdown in every row. */
 .al-preset-icon {
 	display: inline-flex;
-	margin-left: var(--anvil-space-3);
-	color: var(--text-faint);
+	margin-inline-start: var(--anvil-space-3);
+	color: var(--anvil-faint);
 	cursor: pointer;
+	vertical-align: middle;
 }
 
 .al-preset-icon:hover,
@@ -1291,117 +1473,31 @@ button.anvil-color-swatch:focus-visible {
 	color: var(--text-accent);
 }
 
+/* The size of the help icon beside it (the kit's .anvil-help-icon). */
 .al-preset-icon .svg-icon {
-	width: 22px;
-	height: 22px;
+	width: var(--icon-s);
+	height: var(--icon-s);
 }
 
-/* The value being named, shown so a save is never a guess about what is captured. */
-.al-preset-value {
-	font-family: var(--font-monospace);
-	font-size: 13px;
-	color: var(--text-muted);
-	background: var(--background-secondary);
-	border-radius: 6px;
-	padding: var(--anvil-space-4) var(--anvil-space-5);
-	word-break: break-all;
-}
-
-.al-preset-empty {
-	padding: var(--anvil-space-4) 0 var(--anvil-space-6);
-}
-
-/* Per-field help: a quiet "?" beside the field name, lit on hover. */
-.al-help-icon {
-	display: inline-flex;
-	margin-left: var(--anvil-space-3);
-	color: var(--text-faint);
-	cursor: help;
-}
-
-.al-help-icon:hover,
-.al-help-icon:focus-visible {
-	color: var(--text-accent);
-}
-
-.al-help-icon .svg-icon {
-	width: 22px;
-	height: 22px;
-}
-
-.al-help-css {
-	font-family: var(--font-monospace);
-	font-size: 12px;
-	color: var(--text-faint);
-}
-
-.al-help-detail {
-	color: var(--text-muted);
-}
-
-.al-help-examples-title {
-	margin-bottom: var(--anvil-space-2);
-	font-size: 14px;
-	text-transform: uppercase;
-	letter-spacing: 1px;
-	color: var(--text-faint);
-}
-
-.al-help-examples {
-	margin: 0;
-	padding-left: 19px;
-}
-
-.al-help-examples li {
-	margin: 5px 0;
-}
-
-.al-help-note {
-	color: var(--text-muted);
-}
-
-.al-fold-aside {
+/*
+ * Anvil-Layouts' smaller windows (folding sections, updating notes): a quiet lead-in,
+ * then a list that scrolls once it's long, so the buttons below stay in view.
+ */
+.al-dialog-aside {
 	margin-bottom: 0;
-	color: var(--text-muted);
+	color: var(--anvil-muted);
 }
 
-.al-comment-preview {
-	font-family: var(--font-monospace);
-	font-size: 13px;
-	color: var(--text-muted);
-	background: var(--background-secondary);
-	border-radius: 6px;
-	padding: var(--anvil-space-4) var(--anvil-space-5);
-	white-space: pre-wrap;
-	margin: 0 0 var(--anvil-space-4);
-}
-
-.al-fold-list {
+.al-dialog-list {
 	margin: var(--anvil-space-2) 0 var(--anvil-space-5);
-	padding-left: 20px;
-	font-size: 14px;
-}
-
-.al-fold-list li {
-	margin: var(--anvil-space-2) 0;
-}
-
-/* Rename-propagation dialog: the file list can run long, so it scrolls. */
-.al-rename-list {
-	margin: var(--anvil-space-2) 0 var(--anvil-space-5);
-	padding-left: 19px;
-	max-height: 192px;
+	padding-left: var(--anvil-space-7);
+	max-height: 40vh;
 	overflow-y: auto;
-	font-size: 14px;
+	font-size: var(--anvil-text-small);
 }
 
-.al-rename-list li {
-	margin: var(--anvil-space-1) 0;
-}
-
-.al-rename-files-title {
-	margin-bottom: 0;
-	color: var(--text-muted);
+.al-dialog-list li {
+	margin: var(--anvil-space-2) 0;
 }
 
 /*
@@ -1439,12 +1535,7 @@ button.anvil-color-swatch:focus-visible {
 }
 
 .al-warning {
-	color: var(--text-error);
-}
-
-/* A setting that can't be used now, such as one needing Anvil-Tools: grayed out. */
-.al-setting-unavailable .setting-item-name {
-	color: var(--text-faint);
+	color: var(--anvil-error);
 }
 
 /*
@@ -1628,7 +1719,7 @@ button.al-title-icon {
 	height: auto;
 	background: transparent;
 	box-shadow: none;
-	color: var(--text-muted);
+	color: var(--anvil-muted);
 }
 
 .al-title-icon:hover:not(:disabled) {
@@ -1654,7 +1745,7 @@ button.al-title-icon {
 }
 
 .al-inspector-search-note {
-	color: var(--text-muted);
+	color: var(--anvil-muted);
 	font-size: var(--anvil-text-small);
 	padding: var(--anvil-space-4) var(--anvil-space-1) 0;
 }
@@ -1673,7 +1764,7 @@ button.al-title-icon {
 
 .al-section-chevron {
 	display: inline-flex;
-	color: var(--text-faint);
+	color: var(--anvil-faint);
 	transition: transform 120ms ease;
 }
 
@@ -1691,7 +1782,7 @@ button.al-title-icon {
 }
 
 .al-section-heading:focus-visible {
-	box-shadow: 0 0 0 2px var(--background-modifier-border-focus);
+	box-shadow: 0 0 0 2px var(--anvil-border-focus);
 	border-radius: var(--anvil-radius-s);
 }
 
@@ -1731,7 +1822,7 @@ button.al-title-icon {
 }
 
 .al-starter-intro {
-	color: var(--text-muted);
+	color: var(--anvil-muted);
 	margin-top: 0;
 }
 
@@ -1752,7 +1843,7 @@ button.al-starter-card {
 	text-align: left;
 	white-space: normal;
 	background: var(--background-primary);
-	border: 1px solid var(--background-modifier-border);
+	border: 1px solid var(--anvil-border);
 	border-radius: 10px;
 	box-shadow: none;
 	cursor: pointer;
@@ -1760,7 +1851,7 @@ button.al-starter-card {
 
 button.al-starter-card:hover,
 button.al-starter-card:focus-visible {
-	border-color: var(--interactive-accent);
+	border-color: var(--anvil-accent);
 	background: var(--background-primary-alt);
 }
 
@@ -1773,7 +1864,7 @@ button.al-starter-card:focus-visible {
 	height: 150px;
 	overflow: hidden;
 	border-radius: 6px;
-	background: var(--background-secondary-alt, var(--background-secondary));
+	background: var(--background-secondary-alt, var(--anvil-panel));
 	pointer-events: none;
 }
 
@@ -1791,7 +1882,7 @@ button.al-starter-card:focus-visible {
 	align-items: center;
 	justify-content: center;
 	font-size: 40px;
-	color: var(--text-faint);
+	color: var(--anvil-faint);
 }
 
 .al-starter-name {
@@ -1802,7 +1893,7 @@ button.al-starter-card:focus-visible {
 
 .al-starter-description {
 	font-size: var(--anvil-text-small);
-	color: var(--text-muted);
+	color: var(--anvil-muted);
 	line-height: 1.35;
 }
 
@@ -1970,7 +2061,7 @@ button.al-starter-card:focus-visible {
 .al-contrast-mark {
 	display: inline-flex;
 	margin-left: var(--anvil-space-2);
-	color: var(--text-warning);
+	color: var(--anvil-warning);
 }
 
 .al-contrast-mark svg {
@@ -1993,7 +2084,7 @@ button.al-starter-card:focus-visible {
 
 .al-contrast-note-icon {
 	display: inline-flex;
-	color: var(--text-warning);
+	color: var(--anvil-warning);
 	flex-shrink: 0;
 }
 
@@ -2005,7 +2096,7 @@ button.al-starter-card:focus-visible {
 /* Style by value: each rule's fields grouped under a rule line, so where one rule
    ends and the next begins is clear at a glance. */
 .al-value-rule {
-	border-left: 2px solid var(--background-modifier-border);
+	border-left: 2px solid var(--anvil-border);
 	padding-left: 10px;
 	margin: var(--anvil-space-3) 0 10px;
 }
@@ -2019,7 +2110,7 @@ button.al-starter-card:focus-visible {
 /* In Live Preview, text a note types into its layout can be clicked and edited in
    place. A faint outline on hover says which blocks those are. */
 .markdown-source-view .anvil-layouts [data-al-edit-id]:not(.al-inline-editing):hover {
-	outline: 1px dashed var(--interactive-accent);
+	outline: 1px dashed var(--anvil-accent);
 	outline-offset: 2px;
 	cursor: text;
 }
@@ -2035,13 +2126,13 @@ button.al-starter-card:focus-visible {
 	width: 100%;
 	min-height: 1.6em;
 	margin: 0;
-	padding: 2px 4px;
+	padding: var(--anvil-space-1) var(--anvil-space-2);
 	font: inherit;
 	color: inherit;
 	letter-spacing: inherit;
 	text-align: inherit;
 	background: color-mix(in srgb, var(--background-primary) 35%, transparent);
-	border: 1px solid var(--interactive-accent);
+	border: 1px solid var(--anvil-accent);
 	border-radius: 3px;
 	resize: none;
 	overflow: hidden;
@@ -2074,41 +2165,18 @@ button.al-starter-card:focus-visible {
 	margin-left: auto;
 }
 
-/* Settings: each group a bordered card, as in every Anvil plugin's settings */
 
-.setting-group.al-settings-card .setting-items,
-.setting-group.al-settings-card-joined .setting-items,
-.setting-group.al-settings-card-continued .setting-items {
-	border: 1px solid var(--anvil-border);
+/* A note's layout block in the Anvil sidebar: the menu takes the room, its icons keep theirs. */
+.al-sidebar-block .setting-item-control {
+	flex-wrap: nowrap;
+	min-width: 0;
 }
 
-.setting-group.al-settings-card + .setting-group.al-settings-card,
-.setting-group.al-settings-card + .setting-group.al-settings-card-joined,
-.setting-group.al-settings-card-continued + .setting-group.al-settings-card,
-.setting-group.al-settings-card-continued + .setting-group.al-settings-card-joined {
-	margin-top: var(--anvil-space-7);
+.al-sidebar-block .setting-item-control select {
+	flex: 1 1 auto;
+	min-width: 0;
 }
 
-/*
- * A group continuing the one above (the font list under Custom fonts) joins it as one
- * card: no gap, square corners where they meet, and one border line between. The
- * card above is marked as joined when the settings are described, since the review
- * discourages selectors that look ahead to a later sibling.
- */
-.setting-group.al-settings-card-joined + .setting-group.al-settings-card-continued {
-	margin-top: 0;
-}
-
-.setting-group.al-settings-card-joined .setting-items {
-	border-bottom-width: 0;
-	border-bottom-left-radius: 0;
-	border-bottom-right-radius: 0;
-	margin-bottom: 0;
-	padding-bottom: 0;
-}
-
-.setting-group.al-settings-card-continued .setting-items {
-	border-top-left-radius: 0;
-	border-top-right-radius: 0;
-	margin-top: 0;
+.al-sidebar-block .clickable-icon.is-active {
+	color: var(--text-accent);
 }

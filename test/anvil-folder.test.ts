@@ -1,28 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { freePath, movedPath, nested } from "../src/anvil-folder";
+import { ownFolders } from "../src/settings-data";
+import { SAMPLES_ROOT } from "../src/samples";
 import { followRenamedImages } from "../src/bundle";
 import { LayoutTemplate } from "../src/types";
 import { SavedStyle } from "../src/saved-styles";
 
-describe("moving the Anvil folder", () => {
-	it("moves paths inside a folder, and the folder itself", () => {
-		expect(movedPath("Anvil/Images/a.png", "Anvil/Images", "Ω Assets/Anvil/Images")).toBe("Ω Assets/Anvil/Images/a.png");
-		expect(movedPath("Anvil/Images", "Anvil/Images", "New/Images")).toBe("New/Images");
-		expect(movedPath("Anvil/Images2/a.png", "Anvil/Images", "New/Images")).toBeNull();
+describe("the Anvil folder's own folders", () => {
+	it("are Images and this plugin's samples, never the whole Samples folder", () => {
+		expect(ownFolders("Ω Assets/Anvil")).toEqual([
+			{ name: "Images", path: "Ω Assets/Anvil/Images" },
+			{ name: `Samples/${SAMPLES_ROOT}`, path: `Ω Assets/Anvil/Samples/${SAMPLES_ROOT}` },
+		]);
 	});
 
-	it("finds a free name", () => {
-		const taken = new Set(["F/a.png", "F/a 2.png", "F/notes"]);
-		expect(freePath("F/b.png", (p) => taken.has(p))).toBe("F/b.png");
-		expect(freePath("F/a.png", (p) => taken.has(p))).toBe("F/a 3.png");
-		expect(freePath("F/notes", (p) => taken.has(p))).toBe("F/notes 2");
-		expect(freePath("F.d/notes", (p) => p === "F.d/notes")).toBe("F.d/notes 2");
-	});
-
-	it("never moves a folder into itself", () => {
-		expect(nested("Anvil/Images", "Anvil/Images/Anvil/Images")).toBe(true);
-		expect(nested("Anvil/Images/x", "Anvil/Images")).toBe(true);
-		expect(nested("Anvil/Images", "Other/Images")).toBe(false);
+	it("follow an empty folder setting to the default", () => {
+		expect(ownFolders("").map((f) => f.path)).toEqual(["Anvil/Images", `Anvil/Samples/${SAMPLES_ROOT}`]);
 	});
 });
 

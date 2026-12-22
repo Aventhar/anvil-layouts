@@ -245,7 +245,7 @@ carry the pictures too (format 4, written only when there are any).
 
 ## Saved styles
 
-A named look any block in any layout can use — the one place to restyle a set of
+A named style any block in any layout can use — the one place to restyle a set of
 notes. It bends the portability rule (the style lives in the plugin's data, not the
 layout), so exports have to make up for it.
 
@@ -260,16 +260,22 @@ layout), so exports have to make up for it.
 - **Deleting a style bakes it in.** Every block using it gets the style's settings as
   its own, so tidying the list never changes how a note looks
 - **Exports carry the styles their blocks use**, as format 3, written only when there
-  are any. Import follows the layout rule: identical is skipped, a clash is added as
-  "(imported)" and the incoming blocks pointed at it, never replacing a style other
-  layouts here may use
+  are any. Import follows the layout rule: identical (same id, or same name and
+  settings) is skipped and the incoming blocks pointed at yours; a clash of id or name
+  is added as "(imported)" and the incoming blocks pointed at it, never replacing a
+  style other layouts here may use
+- **Styles travel on their own too**, as the kit's exchange file
+  (`anvil-layouts/saved-styles`), with the same import rule. So do saved presets
+  (`anvil-layouts/saved-presets`), whose import also reads the old `.config.json`;
+  the config export, presets plus editor preferences, is gone
 
 ## The palette
 
 Named colors any color field can use: since 2.3.0 the suite's palette, one for every
 Anvil plugin, kept by anvil-kit (`PaletteStore`) in the Anvil folder
 (`Palettes/palette.json`; see anvil-kit's SUITE.md, Data). The color picker is the
-kit's too (`ColorPickerModal`), as is the settings row (`drawPaletteRow`).
+kit's too (`ColorPickerModal`), as is the settings list (`paletteListDefinition`),
+to which Layouts adds where each color is used.
 `src/palette.ts` is Layouts' side: where its layouts and saved styles keep references.
 
 A field stores `var(--anvil-color-<id>, <color>)`: the variable, which the kit
@@ -290,8 +296,9 @@ the shared palette.
   saved style using it; a color changed has its fallbacks refreshed once picking
   settles. Neither changes a look, so neither asks. A missing file (Sync not done, the
   folder moving) isn't a palette emptied: nothing is baked then.
-- **The Anvil folder moving** moves the file with Images and Samples
-  (`PaletteStore.moveFolder`); moved by Sync, it's re-read.
+- **The Anvil folder moving** moves the file with Images and Layouts' own samples
+  folder, `Samples/Anvil-Layouts Examples` (the kit's `AnvilFolderFollower`, given
+  `ownFolders` from src/settings-data.ts); moved by Sync, it's re-read.
 - **Settings** redraw when a color is added, renamed or deleted anywhere, not while
   one is being picked, so the picker isn't torn down under the pointer.
 

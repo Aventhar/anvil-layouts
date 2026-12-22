@@ -3,7 +3,7 @@ import { Block, GridLayout, LayoutMode, resolveLayoutMode } from "../../types";
 import { collapseGap, expandGap } from "../shorthand";
 import { Track, TrackMode, formatTracks, isSimple, parseTracks, resizeTracks } from "../tracks";
 import { InspectorContext } from "./context";
-import { choiceField, field, partsField, sectionHeading, valueField } from "./fields";
+import { choiceField, field, partsField, valueField } from "./fields";
 
 // Arrangement: how a container lays out what it holds — the column builder and the raw track list.
 
@@ -16,7 +16,7 @@ export const COLUMN_CHOICES = 12;
 /**
  * Columns, asked as "how many, and how wide is each" rather than as a track list.
  *
- * The text box is still there behind "Edit as CSS", and takes over entirely when the
+ * The text box is still there behind Grid CSS, and takes over entirely when the
  * tracks are beyond what the builder can describe — a hand-written track is shown as
  * written rather than flattened into the nearest simple thing.
  */
@@ -52,7 +52,7 @@ export function renderColumnBuilder(
 			{ redraw: { tree: true }, assumePx: false }
 		);
 	} else {
-		field(el, ctx, "columnCount", "How many columns").addDropdown((dd) => {
+		field(el, ctx, "columnCount", "Column count").addDropdown((dd) => {
 			// Always at least as far as the layout already goes. A count with no matching
 			// option would leave the dropdown showing "1", and the next click would
 			// silently cut the layout down to one column.
@@ -68,7 +68,7 @@ export function renderColumnBuilder(
 				el,
 				ctx,
 				"columnWidth",
-				tracks.length === 1 ? "Its width" : `Column ${index + 1}`
+				tracks.length === 1 ? "Column width" : `Column ${index + 1} width`
 			);
 			setting.controlEl.addClass("al-parts");
 
@@ -127,28 +127,11 @@ export function renderColumnBuilder(
 			});
 		});
 	}
-
-	if (simple) {
-		new Setting(el)
-			.setName("Edit as CSS")
-			.addToggle((toggle) =>
-				toggle.setValue(ctx.cssColumns).onChange((value) => ctx.onCssColumns(value))
-			);
-	} else {
-		// No switch at all rather than one wired to nothing: these tracks can only be
-		// edited as CSS, and a disabled toggle just invites clicking. Simplify the text
-		// box back to widths the builder knows and the builder comes back on its own.
-		new Setting(el).setDesc(
-			"These column widths are written in CSS, so the simple controls can't show them."
-		);
-	}
 }
 
 export function renderLayoutSection(el: HTMLElement, block: Block, ctx: InspectorContext): void {
 	const layout = (block.layout = block.layout ?? { mode: "grid" });
 	const mode = resolveLayoutMode(layout);
-
-	sectionHeading(el, "Arrangement");
 
 	// Written out rather than via choiceField, which has no way to rebuild the panel
 	// and would read a grid — the default — as a changed value on every block.
@@ -156,7 +139,7 @@ export function renderLayoutSection(el: HTMLElement, block: Block, ctx: Inspecto
 		el,
 		ctx,
 		"layoutMode",
-		"Arrange blocks",
+		"Arrangement",
 		undefined,
 		{
 			isSet: () => mode !== "grid",
@@ -202,7 +185,7 @@ export function renderLayoutSection(el: HTMLElement, block: Block, ctx: Inspecto
 		el,
 		ctx,
 		"gap",
-		"Space between blocks",
+		"Gap between blocks",
 		["row", "column"],
 		() => expandGap(layout.gap),
 		([row, column]) => {
@@ -223,7 +206,7 @@ export function renderLayoutSection(el: HTMLElement, block: Block, ctx: Inspecto
 		el,
 		ctx,
 		"align",
-		"Vertical alignment",
+		"Vertical block alignment",
 		[
 			["", "Stretch (default)"],
 			["start", "Top"],
@@ -242,7 +225,7 @@ export function renderLayoutSection(el: HTMLElement, block: Block, ctx: Inspecto
 			el,
 			ctx,
 			"justify",
-			"Horizontal alignment",
+			"Horizontal block alignment",
 			[
 				["", "Left (default)"],
 				["center", "Center"],
@@ -255,6 +238,30 @@ export function renderLayoutSection(el: HTMLElement, block: Block, ctx: Inspecto
 			},
 			"Where the blocks sit along the row, since they take only the width they need."
 		);
+
+	if (mode === "grid") renderGridCss(el, ctx, layout);
+}
+
+/**
+ * The switch between the column builder and the text box, after the grid's other
+ * settings. Tracks beyond the builder get a note instead.
+ */
+function renderGridCss(el: HTMLElement, ctx: InspectorContext, layout: GridLayout): void {
+	const simple = isSimple(parseTracks(layout.columns));
+	if (simple) {
+		new Setting(el)
+			.setName("Grid CSS")
+			.addToggle((toggle) =>
+				toggle.setTooltip("Edit as CSS").setValue(ctx.cssColumns).onChange((value) => ctx.onCssColumns(value))
+			);
+	} else {
+		// No switch at all rather than one wired to nothing: these tracks can only be
+		// edited as CSS, and a disabled toggle just invites clicking. Simplify the text
+		// box back to widths the builder knows and the builder comes back on its own.
+		new Setting(el).setDesc(
+			"These column widths are written in CSS, so the simple controls can't show them."
+		);
+	}
 }
 
 export function splitTracks(value: string): string[] | undefined {

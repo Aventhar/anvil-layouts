@@ -1,4 +1,6 @@
-import { AbstractInputSuggest, App, Modal, Notice, Setting, TFolder } from "obsidian";
+import { App, Modal, Notice, Setting } from "obsidian";
+import { FolderSuggest } from "./kit/ui/pickers";
+import { plural } from "./kit/text";
 import { cleanFolder } from "./samples";
 
 export interface SampleReport {
@@ -20,35 +22,6 @@ export interface SampleInstaller {
 	manifest: { version: string };
 }
 
-/** Suggests the vault's folders as the box is typed in. */
-class FolderSuggest extends AbstractInputSuggest<TFolder> {
-	constructor(
-		app: App,
-		private input: HTMLInputElement
-	) {
-		super(app, input);
-	}
-
-	getSuggestions(query: string): TFolder[] {
-		const lower = query.toLowerCase();
-		return this.app.vault
-			.getAllLoadedFiles()
-			.filter((f): f is TFolder => f instanceof TFolder && !f.isRoot())
-			.filter((f) => f.path.toLowerCase().includes(lower))
-			.sort((a, b) => a.path.localeCompare(b.path));
-	}
-
-	renderSuggestion(folder: TFolder, el: HTMLElement): void {
-		el.setText(folder.path);
-	}
-
-	selectSuggestion(folder: TFolder): void {
-		this.setValue(folder.path);
-		this.input.dispatchEvent(new Event("input"));
-		this.close();
-	}
-}
-
 export class SamplesModal extends Modal {
 	private folder: string;
 	private busy = false;
@@ -66,13 +39,13 @@ export class SamplesModal extends Modal {
 		this.titleEl.setText("Install sample layouts");
 		this.contentEl.createEl("p", {
 			text:
-				"Four finished layouts — a recipe card, a Pathfinder statblock, a magazine " +
-				"feature and an encyclopedia article — with a note that uses each, and the " +
+				"Four finished layouts (a recipe card, a Pathfinder statblock, a magazine " +
+				"feature and an encyclopedia article), with a note that uses each, and the " +
 				"pictures they show.",
 		});
 		this.contentEl.createEl("p", {
 			text:
-				`They are downloaded from the Anvil-Layouts ${this.plugin.manifest.version} ` +
+				`They're downloaded from the Anvil-Layouts ${this.plugin.manifest.version} ` +
 				"release on GitHub, about 1 MB. The notes and pictures go in the folder you " +
 				"choose; a file already there by the same name is kept, not replaced.",
 		});
@@ -88,6 +61,13 @@ export class SamplesModal extends Modal {
 				});
 				text.inputEl.addClass("al-samples-folder");
 				new FolderSuggest(this.app, text.inputEl);
+				// Enter installs, as the button would.
+				text.inputEl.addEventListener("keydown", (evt) => {
+					if (evt.key !== "Enter" || evt.isComposing) return;
+					evt.preventDefault();
+					install?.click();
+				});
+				text.inputEl.win.setTimeout(() => text.inputEl.focus(), 0);
 			});
 
 		new Setting(this.contentEl)
@@ -124,15 +104,15 @@ export class SamplesModal extends Modal {
 
 function describe(report: SampleReport, folder: string): string {
 	const parts = [
-		`Installed the samples in ${folder}: ${report.layoutsAdded.length} ${report.layoutsAdded.length === 1 ? "layout" : "layouts"} added`,
+		`Installed the samples in ${folder}: ${plural(report.layoutsAdded.length, "layout")} added`,
 	];
 	if (report.layoutsSkipped.length) parts.push(`${report.layoutsSkipped.length} already up to date`);
 	if (report.layoutsRenamed.length) {
 		parts.push(`kept beside yours as ${report.layoutsRenamed.join(", ")}`);
 	}
-	parts.push(`${report.written} ${report.written === 1 ? "file" : "files"} written`);
+	parts.push(`${plural(report.written, "file")} written`);
 	if (report.kept.length) parts.push(`${report.kept.length} already there and kept`);
 	if (report.stylesAdded.length) parts.push(`added saved styles: ${report.stylesAdded.join(", ")}`);
 	if (report.colorsAdded.length) parts.push(`added colors: ${report.colorsAdded.join(", ")}`);
-	return `${parts.join(" — ")}.`;
+	return `${parts.join("; ")}.`;
 }

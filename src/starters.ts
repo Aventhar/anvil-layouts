@@ -36,7 +36,7 @@ const title = (level: number, placeholder: string, extra: Partial<Block> = {}): 
 const image = (id: string, extra: Partial<Block> = {}): Block => ({
 	id,
 	type: "image",
-	content: { source: "literal", placeholder: "Pick an image…" },
+	content: { source: "literal", placeholder: "Pick a picture…" },
 	...extra,
 });
 

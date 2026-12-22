@@ -75,7 +75,7 @@ export function renderTypographyFields(
 	if (!ctx.advanced) return;
 
 	styleTextField(el, ctx, style, "Paragraph spacing", "paragraphSpacing", "inherit");
-	styleTextField(el, ctx, style, "Indent", "textIndent", "none");
+	styleTextField(el, ctx, style, "First-line indent", "textIndent", "none");
 
 	choiceField(
 		el,
@@ -97,7 +97,7 @@ export function renderTypographyFields(
 		el,
 		ctx,
 		"textWrap",
-		"Line breaks",
+		"Line wrapping",
 		[
 			["", "Inherit (default)"],
 			["balance", "Balanced — headings"],
@@ -114,7 +114,7 @@ export function renderTypographyFields(
 		el,
 		ctx,
 		"numbers",
-		"Numbers",
+		"Digit style",
 		[
 			["", "Inherit (default)"],
 			["normal", "The font's default"],
@@ -151,7 +151,7 @@ export function renderTypographyFields(
 			el,
 			ctx,
 			"maxLines",
-			"Limit to lines",
+			"Maximum lines",
 			[
 				["", "No limit"],
 				...Array.from({ length: 10 }, (_, i): [string, string] => [
@@ -173,15 +173,13 @@ export function renderTextEffectsFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "Text effects");
-
 	styleTextField(el, ctx, style, "Text shadow", "textShadow", "none", undefined, false);
-	styleTextField(el, ctx, style, "Text outline", "textOutlineWidth", "none");
+	styleTextField(el, ctx, style, "Text outline width", "textOutlineWidth", "none");
 	colorField(
 		el,
 		ctx,
 		"textOutlineColor",
-		"Outline color",
+		"Text outline color",
 		"var(--background-primary)",
 		() => style.textOutlineColor,
 		(v) => {
@@ -202,7 +200,7 @@ export function renderTextFields(
 
 	// Always shown, not only under All settings: a font imported into the vault is
 	// chosen here, and someone who has just imported one should not have to hunt.
-	styleTextField(el, ctx, style, "Font", "fontFamily", "var(--font-text)", undefined, false);
+	styleTextField(el, ctx, style, "Text font", "fontFamily", "var(--font-text)", undefined, false);
 	// A family this device doesn't seem to have is drawn in the layout's fallback: said
 	// here, so a layout that looks different from where it was made says why.
 	const missing = ctx.knownFamilies ? unknownFamiliesIn(style.fontFamily, ctx.knownFamilies()) : [];
@@ -210,14 +208,27 @@ export function renderTextFields(
 		el.createDiv({
 			cls: "al-field-note al-warning",
 			text:
-				`Not installed here: ${missing.join(", ")}. Shown in the layout's fallback font until ` +
+				`Not installed here: ${missing.join(", ")}. Shown in the layout's default font until ` +
 				"it is: install it with Anvil-Tools' Import fonts tool. (A font on this computer that " +
 				"Obsidian hasn't loaded yet is listed too.)",
 		});
 	}
 
+	if (shows(block, style, "color"))
+	colorField(
+		el,
+		ctx,
+		"color",
+		"Text color",
+		"var(--text-muted)",
+		() => style.color,
+		(v) => {
+			style.color = v;
+		}
+	);
+
 	// Empty inherits the note's own size rather than defaulting to a number.
-	styleTextField(el, ctx, style, "Font size", "fontSize", "inherit");
+	styleTextField(el, ctx, style, "Text size", "fontSize", "inherit");
 
 	// An imported family's faces are known, so each choice can say what it will
 	// really look like: a weight the family lacks shows as its nearest, or is faked.
@@ -236,7 +247,7 @@ export function renderTextFields(
 		el,
 		ctx,
 		"fontWeight",
-		"Font weight",
+		"Text weight",
 		[
 			["", "Inherit (default)"],
 			...Object.entries(WEIGHT_NAMES).map(([weight, name]): [string, string] => [
@@ -254,7 +265,7 @@ export function renderTextFields(
 		el,
 		ctx,
 		"fontStyle",
-		"Italic",
+		"Text italic",
 		[
 			["", "Inherit (default)"],
 			["normal", "Upright"],
@@ -271,56 +282,12 @@ export function renderTextFields(
 		}
 	);
 
-	if (shows(block, style, "color"))
-	colorField(
-		el,
-		ctx,
-		"color",
-		"Text color",
-		"var(--text-muted)",
-		() => style.color,
-		(v) => {
-			style.color = v;
-		}
-	);
-
-	if (shows(block, style, "labelColor"))
-	colorField(
-		el,
-		ctx,
-		"labelColor",
-		"Label color",
-		"var(--text-faint)",
-		() => style.labelColor,
-		(v) => {
-			style.labelColor = v;
-		},
-		"Colors the block's label only. Leave empty to match the text."
-	);
-
-	if (shows(block, style, "labelPosition"))
-	choiceField(
-		el,
-		ctx,
-		"labelPosition",
-		"Label position",
-		[
-			["", "Before the text (default)"],
-			["above", "Above the text"],
-			["beside", "Beside the text, in two columns"],
-		],
-		() => style.labelPosition,
-		(v) => {
-			style.labelPosition = v as BlockStyle["labelPosition"];
-		}
-	);
-
 	if (shows(block, style, "textAlign"))
 	choiceField(
 		el,
 		ctx,
 		"textAlign",
-		"Align text",
+		"Text alignment",
 		[
 			["", "Inherit (default)"],
 			["left", "Left"],
@@ -339,7 +306,7 @@ export function renderTextFields(
 		el,
 		ctx,
 		"textColumns",
-		"Split into columns",
+		"Text columns",
 		[
 			["", "One"],
 			["2", "Two"],
@@ -351,5 +318,36 @@ export function renderTextFields(
 			style.textColumns = v ? Number(v) : undefined;
 		},
 		"Flows text into newspaper-style columns inside this single block."
+	);
+
+	if (shows(block, style, "labelColor"))
+	colorField(
+		el,
+		ctx,
+		"labelColor",
+		"Label text color",
+		"var(--text-faint)",
+		() => style.labelColor,
+		(v) => {
+			style.labelColor = v;
+		},
+		"Colors the block's label only. Leave empty to match the text."
+	);
+
+	if (shows(block, style, "labelPosition"))
+	choiceField(
+		el,
+		ctx,
+		"labelPosition",
+		"Label placement",
+		[
+			["", "Before the text (default)"],
+			["above", "Above the text"],
+			["beside", "Beside the text, in two columns"],
+		],
+		() => style.labelPosition,
+		(v) => {
+			style.labelPosition = v as BlockStyle["labelPosition"];
+		}
 	);
 }

@@ -11,20 +11,20 @@ export function renderByValueSection(el: HTMLElement, block: Block, ctx: Inspect
 	sectionHeading(el, "Style by value");
 	const rules = block.byValue ?? [];
 
-	rules.forEach((rule, index) => renderRule(el.createDiv({ cls: "al-value-rule" }), block, rule, index, ctx));
-
 	field(
 		el,
 		ctx,
 		"byValue",
-		rules.length ? "Another rule" : "Add a rule",
+		"Rules",
 		"Restyle or hide this block when its text is a particular word, like Rare or Common."
 	).addButton((btn) =>
-		btn.setButtonText("Add").onClick(() => {
+		btn.setButtonText("Add rule").onClick(() => {
 			block.byValue = [...rules, { is: "" }];
 			ctx.onChange({ fields: true });
 		})
 	);
+
+	rules.forEach((rule, index) => renderRule(el.createDiv({ cls: "al-value-rule" }), block, rule, index, ctx));
 }
 
 function renderRule(
@@ -41,7 +41,7 @@ function renderRule(
 		ctx.onChange({ fields: true });
 	};
 
-	const match = field(el, ctx, "ruleIs", "When the text is", undefined, {
+	const match = field(el, ctx, "ruleIs", "Rule condition", undefined, {
 		isSet: () => rule.is.trim() !== "",
 		clear: () => {
 			rule.is = "";
@@ -61,9 +61,9 @@ function renderRule(
 				t.inputEl.win.setTimeout(() => t.inputEl.focus(), 0);
 			}
 		})
-		.addExtraButton((b) => b.setIcon("trash-2").setTooltip("Remove this rule").onClick(remove));
+		.addExtraButton((b) => b.setIcon("trash-2").setTooltip("Delete this rule").onClick(remove));
 
-	field(el, ctx, "ruleThen", "Then", undefined, {
+	field(el, ctx, "ruleThen", "Rule style", undefined, {
 		isSet: () => rule.hide === true,
 		clear: () => {
 			delete rule.hide;
@@ -81,7 +81,7 @@ function renderRule(
 	if (rule.hide) return;
 
 	const colors: Array<["background" | "color" | "borderColor", "ruleBackground" | "ruleColor" | "ruleBorderColor", string]> = [
-		["background", "ruleBackground", "Background"],
+		["background", "ruleBackground", "Background color"],
 		["color", "ruleColor", "Text color"],
 		["borderColor", "ruleBorderColor", "Border color"],
 	];

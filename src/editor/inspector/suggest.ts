@@ -1,4 +1,5 @@
 import { AbstractInputSuggest, App, TFile } from "obsidian";
+import { plural } from "../../kit/text";
 import { propertyPaths } from "../../property-path";
 
 /**
@@ -76,7 +77,7 @@ function ranked(
 	const rest = Array.from(counts.values())
 		.filter((c) => !seen.has(c.name.toLowerCase()))
 		.sort((a, b) => b.notes - a.notes || a.name.localeCompare(b.name))
-		.map((c) => ({ name: c.name, detail: `in ${c.notes} note${c.notes === 1 ? "" : "s"}` }));
+		.map((c) => ({ name: c.name, detail: `in ${plural(c.notes, "note")}` }));
 	return [
 		...inNote.map((s) => ({ name: s.name, detail: s.detail || (noteName ? `in ${noteName}` : "") })),
 		...rest,

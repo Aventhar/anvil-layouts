@@ -1,11 +1,13 @@
 /**
- * Named values a user can save per field, and the config file that carries them
- * between vaults.
+ * Named values a user can save per field, and reading them from another vault: an
+ * export of saved presets, or the config file earlier versions wrote.
  *
  * Presets are keyed by the field's help key, which is already a unique name for
  * every field in the inspector — so a preset saved on Padding can never be offered
  * on Font family.
  */
+
+import { importedName } from "./kit/exchange";
 
 export interface CustomPreset {
 	/** Field's help key, e.g. "padding". */
@@ -30,6 +32,7 @@ export interface ConfigBundle {
 	preferences: Partial<EditorPreferences>;
 }
 
+/** The config file earlier versions exported, still read for its presets. */
 export const CONFIG_FORMAT = 1;
 
 /**
@@ -54,8 +57,8 @@ export const BUILTIN_PRESETS: Record<string, Array<[string, string]>> = {
 	],
 	background: [
 		...themeColors(),
-		// See-through, for Blur behind: the page behind shows, frosted.
-		["color-mix(in srgb, var(--background-primary) 60%, transparent)", "Translucent (for Blur behind)"],
+		// See-through, for Backdrop blur: the page behind shows, frosted.
+		["color-mix(in srgb, var(--background-primary) 60%, transparent)", "Translucent (for Backdrop blur)"],
 		["color-mix(in srgb, var(--background-secondary) 75%, transparent)", "Translucent panel"],
 	],
 	color: themeColors(),
@@ -273,48 +276,51 @@ export function removePreset(
 	return all.filter((p) => !(p.field === field && p.label === label));
 }
 
-export function exportConfig(
-	presets: CustomPreset[],
-	preferences: EditorPreferences
-): string {
-	const bundle: ConfigBundle = {
-		formatVersion: CONFIG_FORMAT,
-		presets,
-		preferences,
-	};
-	return JSON.stringify(bundle, null, 2);
+/** Presets from a file, those that hold a field, a name and a value. */
+function cleanPresets(list: unknown): CustomPreset[] {
+	if (!Array.isArray(list)) return [];
+	return (list as unknown[]).filter(
+		(p): p is CustomPreset =>
+			!!p &&
+			typeof p === "object" &&
+			typeof (p as CustomPreset).field === "string" &&
+			typeof (p as CustomPreset).label === "string" &&
+			(p as CustomPreset).label.trim() !== "" &&
+			typeof (p as CustomPreset).value === "string"
+	);
 }
 
-export interface MergeResult {
+export interface PresetImport {
 	presets: CustomPreset[];
 	added: number;
-	replaced: number;
+	/** Names that came in as "Name (imported)", because their field used them for another value. */
+	renamed: string[];
+	/** Presets you had already, the same field, name and value. */
+	skipped: number;
 }
 
 /**
- * Folds an incoming bundle into what is already saved.
- *
- * Same field and same name is treated as an update rather than a duplicate, so
- * re-importing a config twice leaves the same result as importing it once.
+ * Adds presets from another vault to these. One you have already is skipped; one
+ * whose name its field already uses for another value comes in as "Name (imported)".
+ * Nothing of yours is replaced: importing someone's presets adds to yours.
  */
-export function mergePresets(
-	current: CustomPreset[],
-	incoming: CustomPreset[]
-): MergeResult {
-	let presets = current;
+export function importPresets(current: CustomPreset[], list: unknown): PresetImport {
+	const presets = [...current];
+	const renamed: string[] = [];
 	let added = 0;
-	let replaced = 0;
-
-	for (const preset of incoming) {
-		const exists = presets.some(
-			(p) => p.field === preset.field && p.label === preset.label
-		);
-		if (exists) replaced++;
-		else added++;
-		presets = addPreset(presets, preset);
+	let skipped = 0;
+	for (const preset of cleanPresets(list)) {
+		const field = presets.filter((p) => p.field === preset.field);
+		if (field.some((p) => p.label === preset.label && p.value === preset.value)) {
+			skipped++;
+			continue;
+		}
+		const label = importedName(preset.label, (name) => field.some((p) => p.label === name));
+		if (label !== preset.label) renamed.push(label);
+		presets.push({ field: preset.field, label, value: preset.value });
+		added++;
 	}
-
-	return { presets, added, replaced };
+	return { presets, added, renamed, skipped };
 }
 
 /** Rejects anything that is not a config bundle, before it can corrupt saved data. */
@@ -322,21 +328,15 @@ export function parseConfig(json: string): ConfigBundle {
 	const parsed = JSON.parse(json) as ConfigBundle;
 
 	if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.presets)) {
-		throw new Error("That does not look like a Anvil-Layouts config.");
+		throw new Error("this file isn't an export of saved presets, or an Anvil-Layouts config.");
 	}
 	if (parsed.formatVersion !== CONFIG_FORMAT) {
 		throw new Error(
-			`Config format v${parsed.formatVersion} is not supported by this version.`
+			`this config file is in format ${String(parsed.formatVersion)}, which this version of Anvil-Layouts can't read.`
 		);
 	}
 
-	const presets = parsed.presets.filter(
-		(p): p is CustomPreset =>
-			!!p &&
-			typeof p.field === "string" &&
-			typeof p.label === "string" &&
-			typeof p.value === "string"
-	);
+	const presets = cleanPresets(parsed.presets);
 
 	return {
 		formatVersion: parsed.formatVersion,

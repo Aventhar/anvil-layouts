@@ -55,7 +55,7 @@ export function renderTablesFields(el: HTMLElement, block: Block, style: BlockSt
 		el,
 		ctx,
 		"tableLines",
-		"Lines",
+		"Table lines",
 		[
 			["", "Inherit (default)"],
 			["all", "Around every cell"],
@@ -69,22 +69,25 @@ export function renderTablesFields(el: HTMLElement, block: Block, style: BlockSt
 		}
 	);
 
-	colorField(el, ctx, "tableLineColor", "Line color", "var(--background-modifier-border)", () => style.tableLineColor, (v) => {
+	// The finer controls show under All settings, each in its place.
+	if (ctx.advanced) styleTextField(el, ctx, style, "Table line width", "tableLineWidth", "1px");
+	colorField(el, ctx, "tableLineColor", "Table line color", "var(--background-modifier-border)", () => style.tableLineColor, (v) => {
 		style.tableLineColor = v;
 	});
-	colorField(el, ctx, "tableHeaderBackground", "Header background", "transparent", () => style.tableHeaderBackground, (v) => {
+	if (ctx.advanced) {
+		colorField(el, ctx, "tableHeaderColor", "Header text color", "var(--text-normal)", () => style.tableHeaderColor, (v) => {
+			style.tableHeaderColor = v;
+		});
+	}
+	colorField(el, ctx, "tableHeaderBackground", "Header background color", "transparent", () => style.tableHeaderBackground, (v) => {
 		style.tableHeaderBackground = v;
 	});
-	colorField(el, ctx, "tableStripes", "Stripes", "none", () => style.tableStripes, (v) => {
+	colorField(el, ctx, "tableStripes", "Stripe color", "none", () => style.tableStripes, (v) => {
 		style.tableStripes = v;
 	});
 
 	if (!ctx.advanced) return;
 
-	styleTextField(el, ctx, style, "Line width", "tableLineWidth", "1px");
-	colorField(el, ctx, "tableHeaderColor", "Header text color", "var(--text-normal)", () => style.tableHeaderColor, (v) => {
-		style.tableHeaderColor = v;
-	});
 	styleTextField(el, ctx, style, "Cell padding", "tableCellPadding", "4px 8px");
 	choiceField(
 		el,
@@ -109,7 +112,7 @@ export function renderListsFields(el: HTMLElement, block: Block, style: BlockSty
 	if (!belongs(block, style, LIST_KEYS)) return;
 	sectionHeading(el, "Lists");
 
-	styleTextField(el, ctx, style, "Bullet", "listBullet", "The theme's dot", undefined, false);
+	styleTextField(el, ctx, style, "Bullet character", "listBullet", "The theme's dot", undefined, false);
 	colorField(el, ctx, "listMarkerColor", "Bullet and number color", "var(--text-faint)", () => style.listMarkerColor, (v) => {
 		style.listMarkerColor = v;
 	});
@@ -117,7 +120,7 @@ export function renderListsFields(el: HTMLElement, block: Block, style: BlockSty
 		el,
 		ctx,
 		"listNumbers",
-		"Numbering",
+		"List numbering",
 		[
 			["", "Inherit (default)"],
 			["decimal", "1, 2, 3"],
@@ -135,7 +138,7 @@ export function renderListsFields(el: HTMLElement, block: Block, style: BlockSty
 
 	if (!ctx.advanced) return;
 
-	styleTextField(el, ctx, style, "Number font", "listNumberFont", "The text's font", undefined, false);
-	styleTextField(el, ctx, style, "Space between items", "listSpacing", "inherit");
-	styleTextField(el, ctx, style, "Nested indent", "listIndent", "inherit");
+	styleTextField(el, ctx, style, "List number font", "listNumberFont", "The text's font", undefined, false);
+	styleTextField(el, ctx, style, "List item spacing", "listSpacing", "inherit");
+	styleTextField(el, ctx, style, "List nest indent", "listIndent", "inherit");
 }

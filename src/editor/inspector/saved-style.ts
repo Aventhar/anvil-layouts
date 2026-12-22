@@ -1,4 +1,5 @@
-import { App, Modal, Notice, Setting } from "obsidian";
+import { Notice, Setting } from "obsidian";
+import { askConfirm, askText, plural } from "../../kit";
 import { resolveStyle } from "../../saved-styles";
 import { Block, BlockStyle } from "../../types";
 import { InspectorContext } from "./context";
@@ -26,7 +27,7 @@ export function renderSavedStyleSection(el: HTMLElement, block: Block, ctx: Insp
 	const styles = ctx.savedStyles;
 	if (!styles) return;
 
-	sectionHeading(el, "Saved style");
+	sectionHeading(el, "Saved styles");
 
 	const linked = block.savedStyle ? styles.get(block.savedStyle) : undefined;
 	const ownCount = (): number => Object.keys(ownLook(block.style)).length;
@@ -44,7 +45,7 @@ export function renderSavedStyleSection(el: HTMLElement, block: Block, ctx: Insp
 		el,
 		ctx,
 		"savedStyle",
-		"Use style",
+		"Saved style",
 		undefined,
 		{
 			isSet: () => block.savedStyle !== undefined,
@@ -68,22 +69,29 @@ export function renderSavedStyleSection(el: HTMLElement, block: Block, ctx: Insp
 	if (!linked) {
 		const setting = new Setting(el);
 		setting.addButton((b) => {
-			b.setButtonText("Save as new style…").onClick(() => {
-				new NameStyleModal(ctx.app, (name) => {
-					void styles.create(name, ownLook(block.style)).then((saved) => {
-						block.savedStyle = saved.id;
-						keepPlacementOnly(block);
-						ctx.onChange({ fields: true });
-						new Notice(`Saved the style “${saved.name}”. This block now uses it.`);
-					});
-				}).open();
+			b.setButtonText("Save as new style…").onClick(async () => {
+				const name = await askText(ctx.app, {
+					title: "New style",
+					label: "Name",
+					desc: "Shown in the Use style list of every block, in every layout.",
+					placeholder: "Sidebar card",
+					confirm: "Save",
+					check: (value) =>
+						styles.all().some((s) => s.name.toLowerCase() === value.toLowerCase()) ? "A style has this name already." : null,
+				});
+				if (name === null) return;
+				const saved = await styles.create(name, ownLook(block.style));
+				block.savedStyle = saved.id;
+				keepPlacementOnly(block);
+				ctx.onChange({ fields: true });
+				new Notice(`Saved the style “${saved.name}”. This block now uses it.`);
 			});
 			const refresh = (): void => {
 				const count = ownCount();
 				setting.setDesc(
 					count > 0
-						? "Keep this block's look as a named style, to give other blocks the same one."
-						: "Set this block's look below, then save it as a named style to reuse."
+						? "Keep this block's style under a name, to give other blocks the same one."
+						: "Style this block below, then save its style under a name to reuse it."
 				);
 				b.setDisabled(count === 0);
 			};
@@ -100,9 +108,7 @@ export function renderSavedStyleSection(el: HTMLElement, block: Block, ctx: Insp
 		setting.setDesc(
 			count === 0
 				? `This block looks exactly like “${linked.name}”. Settings changed below apply to this block only.`
-				: `${count} setting${count === 1 ? "" : "s"} below ${
-						count === 1 ? "is" : "are"
-					} this block's own, on top of “${linked.name}”.`
+				: `${plural(count, "setting")} below ${count === 1 ? "is" : "are"} this block's own, on top of “${linked.name}”.`
 		);
 	};
 	refreshers.push(describe);
@@ -133,15 +139,16 @@ export function renderSavedStyleSection(el: HTMLElement, block: Block, ctx: Insp
 					const others = uses.blocks - (savedCopyUses(ctx, block.id, linked.id) ? 1 : 0);
 					if (others <= 0) apply();
 					else
-						new ConfirmModal(
-							ctx.app,
-							`Update “${linked.name}”?`,
-							`It is used by ${uses.blocks} block${uses.blocks === 1 ? "" : "s"} in ` +
-								`${uses.layouts.join(", ")}. They will all take this block's look. ` +
-								"This happens straight away, and Undo does not reverse it.",
-							"Update",
-							apply
-						).open();
+						void askConfirm(ctx.app, {
+							title: `Update ${linked.name}?`,
+							message:
+								`It's used by ${plural(uses.blocks, "block")} in ${uses.layouts.join(", ")}. ` +
+								"They'll all take this block's style. This happens straight away, and Undo doesn't reverse it.",
+							confirm: "Update",
+							destructive: true,
+						}).then((yes) => {
+							if (yes) apply();
+						});
 				});
 		})
 		.addButton((b) => {
@@ -157,7 +164,7 @@ export function renderSavedStyleSection(el: HTMLElement, block: Block, ctx: Insp
 		.addButton((b) =>
 			b
 				.setButtonText("Unlink")
-				.setTooltip("Stop using the style, keeping its look as this block's own settings")
+				.setTooltip("Stop using the saved style, keeping its settings as this block's own")
 				.onClick(() => {
 					block.style = resolveStyle(block, () => linked);
 					delete block.savedStyle;
@@ -172,72 +179,4 @@ function savedCopyUses(ctx: InspectorContext, blockId: string, styleId: string):
 	const find = (b: Block): Block | undefined =>
 		b.id === blockId ? b : (b.children ?? []).map(find).find(Boolean);
 	return saved ? find(saved.root)?.savedStyle === styleId : false;
-}
-
-class NameStyleModal extends Modal {
-	constructor(
-		app: App,
-		private onName: (name: string) => void
-	) {
-		super(app);
-	}
-
-	onOpen(): void {
-		this.titleEl.setText("Save as a new style");
-		let name = "";
-		const submit = (): void => {
-			if (!name.trim()) return;
-			this.close();
-			this.onName(name.trim());
-		};
-		new Setting(this.contentEl)
-			.setName("Name")
-			.setDesc("Shown in the Use style list of every block, in every layout.")
-			.addText((t) => {
-				t.setPlaceholder("Sidebar card").onChange((v) => (name = v));
-				t.inputEl.addEventListener("keydown", (evt) => {
-					if (evt.key === "Enter") submit();
-				});
-				t.inputEl.win.setTimeout(() => t.inputEl.focus(), 0);
-			});
-		new Setting(this.contentEl)
-			.addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
-			.addButton((b) => b.setButtonText("Save").setCta().onClick(submit));
-	}
-
-	onClose(): void {
-		this.contentEl.empty();
-	}
-}
-
-class ConfirmModal extends Modal {
-	constructor(
-		app: App,
-		private heading: string,
-		private message: string,
-		private confirm: string,
-		private onConfirm: () => void
-	) {
-		super(app);
-	}
-
-	onOpen(): void {
-		this.titleEl.setText(this.heading);
-		this.contentEl.createEl("p", { text: this.message });
-		new Setting(this.contentEl)
-			.addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
-			.addButton((b) =>
-				b
-					.setButtonText(this.confirm)
-					.setDestructive()
-					.onClick(() => {
-						this.close();
-						this.onConfirm();
-					})
-			);
-	}
-
-	onClose(): void {
-		this.contentEl.empty();
-	}
 }

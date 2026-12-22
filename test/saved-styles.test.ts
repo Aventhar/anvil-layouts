@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
 	SavedStyle,
 	bakeStyleInto,
+	importStyles,
 	planStyleImport,
 	remapStyles,
 	resolveStyle,
@@ -95,5 +96,29 @@ describe("importing styles", () => {
 		const existing = [card, { id: "card-imported", name: "Card (imported)", style: {} }];
 		const plan = planStyleImport(existing, [{ id: "card", name: "Card", style: { padding: "1px" } }]);
 		expect(plan.add[0].id).toBe("card-imported-2");
+	});
+});
+
+describe("importing saved styles", () => {
+	it("skips one you have already, by id or by name, and points layouts at yours", () => {
+		const twin = { id: "box", name: "card", style: { padding: "8px", color: "red" } };
+		const plan = planStyleImport([card], [structuredClone(card), twin]);
+		expect(plan.add).toEqual([]);
+		expect(plan.renamed.get("box")).toBe("card");
+	});
+
+	it("brings a taken name in as Name (imported), never replacing yours", () => {
+		const theirs = { id: "panel", name: "Card", style: { padding: "2px" } };
+		const plan = planStyleImport([card], [theirs]);
+		expect(plan.add).toEqual([{ id: "panel", name: "Card (imported)", style: { padding: "2px" } }]);
+	});
+
+	it("reads an export loosely, counting what it skipped", () => {
+		const { add, skipped } = importStyles(
+			[card],
+			[structuredClone(card), { name: "Quote", style: { fontStyle: "italic" } }, { name: "", style: {} }, "junk"]
+		);
+		expect(add).toEqual([{ id: "quote", name: "Quote", style: { fontStyle: "italic" } }]);
+		expect(skipped).toBe(1);
 	});
 });

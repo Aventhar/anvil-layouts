@@ -6,18 +6,10 @@
  * this text is in the same pull as the change.
  */
 
-import { App, Modal, Setting, setIcon, setTooltip } from "obsidian";
+import { App, Setting } from "obsidian";
+import { HelpEntry, addHelpIcon as addKitHelpIcon } from "../kit";
 
-export interface HelpEntry {
-	title: string;
-	/** One or two sentences: what the field does. */
-	summary: string;
-	/** Anything that is not obvious from the summary. */
-	details?: string[];
-	/** The CSS this drives, for anyone who already knows the language. */
-	css?: string;
-	examples?: Array<{ code: string; note: string }>;
-}
+export type { HelpEntry };
 
 export const HELP = {
 	name: {
@@ -27,7 +19,7 @@ export const HELP = {
 			"this block.",
 		details: [
 			"Typing is slugged automatically, so names stay safe to use unquoted in YAML. " +
-				"Two blocks in one layout cannot share a name.",
+				"Two blocks in one layout can't share a name.",
 			"Renaming offers to update every note using the old key when you save. Decline " +
 				"and those notes fall back to the placeholder until you update them.",
 		],
@@ -76,7 +68,7 @@ export const HELP = {
 			"Matching ignores capitals, the space around the text, and bold or link " +
 				"markup around it — Rare, RARE, **Rare** and [[Rare]] all match a rule " +
 				"for rare.",
-			"With One block per item, each copy is matched on its own item, so one " +
+			"With One block per list item, each copy is matched on its own item, so one " +
 				"trait in a row can stand out from the rest.",
 		],
 		examples: [
@@ -89,7 +81,7 @@ export const HELP = {
 		title: "When the text is",
 		summary: "The word this rule looks for. It must be the block's whole text.",
 		details: [
-			"Capitals and the space around it do not matter. A rule left empty matches " +
+			"Capitals and the space around it don't matter. A rule left empty matches " +
 				"nothing.",
 		],
 	},
@@ -172,9 +164,9 @@ export const HELP = {
 			"Blocks fill the columns in the order they are listed, wrapping to a new row " +
 				"when they run out — unless a block says which column it wants, under Where " +
 				"it sits.",
-			"Adding a column makes it flexible to begin with, which cannot leave a layout " +
+			"Adding a column makes it flexible to begin with, which can't leave a layout " +
 				"looking broken the way an invented fixed width could.",
-			"The list offers up to twenty. Past that, write the widths under Edit as CSS " +
+			"The list offers up to twenty. Past that, write the widths under Grid CSS " +
 				"and the builder will show every one of them.",
 		],
 	},
@@ -202,7 +194,7 @@ export const HELP = {
 		summary:
 			"The grid's column tracks, comma separated. One entry per column, in order.",
 		details: [
-			"Commas inside minmax() are safe — they do not split the track.",
+			"Commas inside minmax() are safe — they don't split the track.",
 			"The bookmark beside the field name offers the common column shapes, and saves " +
 				"whatever you have typed as a preset of your own.",
 		],
@@ -223,7 +215,7 @@ export const HELP = {
 		summary:
 			"Fixed row tracks. Usually left empty so rows size themselves to their content.",
 		details: [
-			"Setting a fixed row height can clip whatever does not fit — pair it with Max " +
+			"Setting a fixed row height can clip whatever doesn't fit — pair it with Max " +
 				"height and Overflow if content might overrun.",
 		],
 		examples: [
@@ -270,8 +262,8 @@ export const HELP = {
 			"The other form, “Nested layout (editable copy)”, brings the blocks in as this " +
 				"layout's own instead. Copy when you want to adjust them here; link when one " +
 				"change should reach every layout using it.",
-			"A link's blocks belong to the other layout: they cannot be edited here, a note " +
-				"cannot type into them, and clicking one in the preview selects this block. " +
+			"A link's blocks belong to the other layout: they can't be edited here, a note " +
+				"can't type into them, and clicking one in the preview selects this block. " +
 				"“Replace with a copy” below hands them over to this layout for good.",
 			"Nesting is capped at 10 levels, and linked layouts travel with an export so one " +
 				"arrives complete in another vault.",
@@ -299,7 +291,7 @@ export const HELP = {
 			"Hidden entirely when the block resolves to nothing, so a missing property " +
 				"leaves no orphaned label behind.",
 			"Single-line values sit on one line with the label. Lists, tables, headings and " +
-				"multi-line text put the label on its own line above, because they cannot " +
+				"multi-line text put the label on its own line above, because they can't " +
 				"follow text on the same line and still parse.",
 		],
 		examples: [
@@ -339,7 +331,7 @@ export const HELP = {
 				"draw three copies and twelve draw twelve, with no slots to set up in advance.",
 			"A single value rather than a list draws the block once, as usual. An empty or " +
 				"missing list counts as absent, so the fallback and Hide when empty apply.",
-			"On an image block, a list of pictures draws one picture per item.",
+			"On a picture block, a list of pictures draws one picture per item.",
 			"The layout still has one block, so clicking any copy in the preview selects it.",
 		],
 		examples: [
@@ -367,6 +359,25 @@ export const HELP = {
 		],
 	},
 
+	dateCalendar: {
+		title: "Show as a date in",
+		summary:
+			"Shows a property that's a date in one of your calendars, in its own words: " +
+			"1042-3-15 shows as 15 Thawmoot 1042 AF.",
+		details: [
+			"The calendars are Anvil-Chronicles': Default calendar follows the one set in " +
+				"its settings, and changes when that does. Or choose a calendar by name.",
+			"A value Anvil-Chronicles reads as a date in that calendar shows in its words: " +
+				"a year, a month or a day, with a time if it has one. Anything else shows as written.",
+			"With one block per item, each item is read on its own. Without " +
+				"Anvil-Chronicles, the field is grayed out and every value shows as written.",
+		],
+		examples: [
+			{ code: "1042-3-15", note: "A day: 15 Thawmoot 1042 AF, in a calendar that writes days that way" },
+			{ code: "1042", note: "A year alone: 1042 AF" },
+		],
+	},
+
 	section: {
 		title: "Heading",
 		summary:
@@ -390,7 +401,7 @@ export const HELP = {
 			{ code: "Some Note", note: "The whole note" },
 			{ code: "Some Note#Heading", note: "One section of it" },
 			{ code: "Some Note#^blockid", note: "A single block" },
-			{ code: "diagram.png", note: "An image" },
+			{ code: "diagram.png", note: "A picture" },
 		],
 	},
 
@@ -431,7 +442,7 @@ export const HELP = {
 		details: [
 			"It is a hint, not content — it never counts as the block having something in it.",
 		],
-		examples: [{ code: "Headline / hero image…", note: "Says what belongs here" }],
+		examples: [{ code: "Headline / hero picture…", note: "Says what belongs here" }],
 	},
 
 	pageAlign: {
@@ -492,7 +503,7 @@ export const HELP = {
 		details: [
 			"Obsidian's CSS variables keep a layout theme-aware in both light and dark, " +
 				"where a hard-coded color will look wrong in one of them.",
-			"A partly transparent background lets a parent's color or image show through — " +
+			"A partly transparent background lets a parent's color or picture show through — " +
 				"which is how you tint a panel sitting on a photo.",
 			"The field takes full CSS backgrounds too, gradients included; the picker only " +
 				"writes flat colors.",
@@ -550,7 +561,7 @@ export const HELP = {
 		details: [
 			"This is what makes a label read as a field name rather than as part of the " +
 				"sentence — a muted label beside full-strength text is the usual pairing.",
-			"Applies to labels on every block type, including an image block's caption.",
+			"Applies to labels on every block type, including a picture block's caption.",
 			"Only visible on blocks that have a Label set, in the Content section above.",
 		],
 		examples: [
@@ -568,7 +579,7 @@ export const HELP = {
 			"four empty for none.",
 		details: [
 			"A bare number is taken as pixels — typing 12 stores 12px. Any other unit, or a percentage, is kept exactly as typed.",
-			"A side left blank while others are filled counts as 0 — a CSS shorthand cannot " +
+			"A side left blank while others are filled counts as 0 — a CSS shorthand can't " +
 				"say “unset” for one side alone.",
 			"Other units still work if you type them, but the fields and the shipped layouts " +
 				"all speak pixels.",
@@ -581,7 +592,7 @@ export const HELP = {
 	},
 
 	imageFile: {
-		title: "Image",
+		title: "Picture",
 		summary:
 			"The picture this block shows. Pick one from the vault, or type a path or an " +
 			"external URL.",
@@ -591,13 +602,13 @@ export const HELP = {
 				"folder path is rarely needed.",
 			"A note can supply its own picture for this block through its blocks: list, the " +
 				"same as any free-text block.",
-			"This is content, not decoration: it paints above the block's background image " +
+			"This is content, not decoration: it paints above the block's background picture " +
 				"rather than replacing it, so the two can be combined.",
 		],
 		examples: [
 			{ code: "Attachments/cover.jpg", note: "A file in the vault" },
 			{ code: "[[cover.png]]", note: "A wikilink — the brackets are stripped" },
-			{ code: "https://example.com/photo.jpg", note: "An external image" },
+			{ code: "https://example.com/photo.jpg", note: "A picture on the web" },
 		],
 	},
 
@@ -609,7 +620,7 @@ export const HELP = {
 		details: [
 			"The value can be a path or a wikilink — Obsidian writes a wikilink when you " +
 				"drag a file into a property, and both forms work here.",
-			"When the property is missing, the fallback image below is used.",
+			"When the property is missing, the fallback picture below is used.",
 		],
 		examples: [
 			{ code: "cover", note: "Reads the note's cover: property" },
@@ -621,9 +632,9 @@ export const HELP = {
 		title: "Alt text",
 		summary:
 			"Describes the picture for screen readers, and appears in its place if the file " +
-			"cannot be found.",
+			"can't be found.",
 		details: [
-			"Leave it empty only for images that are purely decorative — a description that " +
+			"Leave it empty only for pictures that are purely decorative — a description that " +
 				"repeats a nearby caption is worse than none.",
 		],
 	},
@@ -672,14 +683,14 @@ export const HELP = {
 	savedStyle: {
 		title: "Saved style",
 		summary:
-			"A named look, kept with the vault's settings, that any block in any layout can " +
+			"A named style, kept with the vault's settings, that any block in any layout can " +
 			"use. Changing the style changes every block using it.",
 		details: [
 			"The block's own settings sit on top of its style: an empty field shows the " +
 				"style's value as a gray hint, and anything typed in it applies to this block only.",
-			"Save as new style turns this block's look into a style and links the block to " +
+			"Save as new style turns this block's style into a saved style and links the block to " +
 				"it. Update style makes the style look like this block, everywhere it is used. " +
-				"Clear own settings drops this block's changes; Unlink keeps the look but stops " +
+				"Clear own settings drops this block's changes; Unlink keeps the style but stops " +
 				"following the style.",
 			"Updating a style takes effect at once, outside the layout's own Save and Undo. " +
 				"Saved styles are listed, renamed and deleted in Settings → Anvil-Layouts. Deleting " +
@@ -700,7 +711,7 @@ export const HELP = {
 				"an interface icon, wrong for an illustration.",
 			"A theme color keeps it right in both light and dark mode, where a fixed color " +
 				"can only ever suit one of them.",
-			"A picture bound to a property is left available, since what it will be is not " +
+			"A picture bound to a property is left available, since what it will be isn't " +
 				"known until the note is rendered. Recoloring is ignored for anything that " +
 				"turns out not to be an SVG.",
 		],
@@ -718,79 +729,79 @@ export const HELP = {
 	},
 
 	backgroundImage: {
-		title: "Background image",
+		title: "Background picture",
 		css: "background-image",
 		summary:
-			"An image painted behind the block's content. Use the picker to choose one " +
+			"A picture painted behind the block's content. Use the picker to choose one " +
 			"from the vault, or type a path or an external URL.",
 		details: [
 			"The vault path is what gets saved, not a resolved link — Obsidian's internal " +
-				"image URLs are only valid for the current session, so the path is resolved " +
+				"picture URLs are only valid for the current session, so the path is resolved " +
 				"fresh on every render.",
 			"A bare filename resolves the same way it would inside a wikilink, so you rarely " +
 				"need the full folder path.",
-			"Exporting a layout does not carry the image file with it. In another vault the " +
-				"path will not resolve and the block simply renders without a background.",
-			"Text over a photo often needs help: set a Text color, or pick an image with a " +
+			"Exporting a layout doesn't carry the picture file with it. In another vault the " +
+				"path won't resolve and the block simply renders without a background.",
+			"Text over a photo often needs help: set a Text color, or pick a picture with a " +
 				"quiet area where the text sits.",
 		],
 		examples: [
 			{ code: "Attachments/paper.jpg", note: "A file in the vault" },
 			{ code: "texture.png", note: "A bare filename, resolved like a wikilink" },
-			{ code: "https://example.com/bg.jpg", note: "An external image" },
+			{ code: "https://example.com/bg.jpg", note: "A picture on the web" },
 		],
 	},
 
 	backgroundSize: {
-		title: "Image size",
+		title: "Picture size",
 		css: "background-size",
-		summary: "How the image fills the block.",
+		summary: "How the picture fills the block.",
 		details: [
 			"Cover fills the block completely and crops whatever overflows — right for " +
-				"photos. Contain fits the whole image inside, which may leave gaps at the " +
+				"photos. Contain fits the whole picture inside, which may leave gaps at the " +
 				"sides. Original size uses the file's own dimensions, and is what you want " +
-				"for a repeating texture. Stretch distorts the image to fit exactly.",
+				"for a repeating texture. Stretch distorts the picture to fit exactly.",
 		],
 	},
 
 	backgroundPosition: {
-		title: "Image position",
+		title: "Picture position",
 		css: "background-position",
-		summary: "Which part of the image stays visible when it is cropped.",
+		summary: "Which part of the picture stays visible when it is cropped.",
 		details: [
-			"Only has a visible effect when the image is larger than the block — with Cover, " +
+			"Only has a visible effect when the picture is larger than the block — with Cover, " +
 				"this chooses what survives the crop.",
 		],
 	},
 
 	backgroundDim: {
-		title: "Dim image",
+		title: "Dim picture",
 		summary:
-			"Lays a flat wash over the image so text on top stays readable. 0 leaves the " +
-			"image untouched.",
+			"Lays a flat wash over the picture so text on top stays readable. 0 leaves the " +
+			"picture untouched.",
 		details: [
 			"This dims the picture only — not the block's own text, which is what would " +
 				"happen if the whole block were made transparent instead.",
-			"The wash always covers the whole block, even when the image itself is set to " +
-				"Contain or Show once and does not reach the edges.",
+			"The wash always covers the whole block, even when the picture itself is set to " +
+				"Contain or Show once and doesn't reach the edges.",
 			"30–50 is usually enough to hold body text over a busy photo.",
 		],
 	},
 
 	backgroundDimTone: {
 		title: "Dim toward",
-		summary: "Whether the wash darkens the image or washes it out.",
+		summary: "Whether the wash darkens the picture or washes it out.",
 		details: [
-			"Dark for light text over the image, light for dark text. Which one you need " +
-				"depends on your text color, not on the reader's theme — the image does not " +
+			"Dark for light text over the picture, light for dark text. Which one you need " +
+				"depends on your text color, not on the reader's theme — the picture doesn't " +
 				"change between light and dark mode, so neither should the wash.",
 		],
 	},
 
 	backgroundRepeat: {
-		title: "Image repeat",
+		title: "Picture repeat",
 		css: "background-repeat",
-		summary: "Whether the image tiles to fill the block.",
+		summary: "Whether the picture tiles to fill the block.",
 		details: [
 			"CSS tiles by default, which suits a small texture and almost never suits a " +
 				"photo. Show once with Cover is the usual pairing for a photographic " +
@@ -866,7 +877,7 @@ export const HELP = {
 			"it is using.",
 		details: [
 			"A bare number is taken as pixels. Other units still work if you type them — " +
-				"em scales with the surrounding text, where px does not.",
+				"em scales with the surrounding text, where px doesn't.",
 		],
 		examples: [
 			{ code: "14", note: "Body text" },
@@ -886,7 +897,7 @@ export const HELP = {
 			"Fonts are imported with Anvil-Tools' Import fonts tool. They are saved in the vault, " +
 				"so they work on every device the vault syncs to.",
 			"A font that isn't installed where the note is read shows in the layout's " +
-				"fallback font, chosen at the top of the editor, until it is.",
+				"default font (Layout default font, at the top of the editor) until it is.",
 		],
 		examples: [
 			{ code: "var(--font-text)", note: "The reading font" },
@@ -904,7 +915,7 @@ export const HELP = {
 		details: [
 			"This is how a family's in-between weights are reached — Medium and Semibold " +
 				"have no markdown of their own. A font imported with those files uses them.",
-			"Asking for a weight the font does not have uses the nearest one it does, and " +
+			"Asking for a weight the font doesn't have uses the nearest one it does, and " +
 				"a font with only one file may be thickened by the browser instead.",
 		],
 		examples: [
@@ -950,7 +961,7 @@ export const HELP = {
 		css: "max-height",
 		summary: "Ceiling for the block's height.",
 		details: [
-			"Setting this alone would clip whatever does not fit, so Overflow switches to " +
+			"Setting this alone would clip whatever doesn't fit, so Overflow switches to " +
 				"Scroll automatically unless you choose otherwise.",
 		],
 		examples: [{ code: "420px", note: "A long sidebar that scrolls on its own" }],
@@ -976,7 +987,7 @@ export const HELP = {
 		css: "overflow",
 		summary: "What happens to content taller than the block.",
 		details: [
-			"Automatic scrolls when a Max height is set and otherwise leaves it alone. " +
+			"Automatic scrolls when a Maximum height is set and otherwise leaves it alone. " +
 				"Show anyway lets content spill out. Clip cuts it off. Scroll always scrolls.",
 		],
 	},
@@ -1034,7 +1045,7 @@ export const HELP = {
 			"Shows the text in capitals, lower case or title case, whatever case it was " +
 			"typed in.",
 		details: [
-			"The note's text is not changed — only how it is shown. Title Case capitalizes " +
+			"The note's text isn't changed — only how it is shown. Title Case capitalizes " +
 				"every word, small ones included.",
 		],
 	},
@@ -1056,7 +1067,7 @@ export const HELP = {
 		title: "Paragraph spacing",
 		summary: "The gap between one paragraph, list or quote and the next inside this block.",
 		details: [
-			"0 runs paragraphs together, which pairs with Indent — the usual book look, " +
+			"0 runs paragraphs together, which pairs with Indent — the usual book style, " +
 				"where paragraphs are told apart by their indent rather than a gap.",
 		],
 		examples: [
@@ -1102,7 +1113,7 @@ export const HELP = {
 		css: "text-wrap",
 		summary: "How the browser chooses where lines end.",
 		details: [
-			"Balanced evens out the lines, so a two-line headline does not end on a lone " +
+			"Balanced evens out the lines, so a two-line headline doesn't end on a lone " +
 				"word — best for headings and short text.",
 			"Avoid Lone Words does the same for only the last line, and suits paragraphs.",
 		],
@@ -1248,7 +1259,7 @@ export const HELP = {
 		css: "content",
 		summary: "What bulleted items are marked with, in place of your theme's dot: any text, such as a dash, an arrow or a symbol.",
 		details: [
-			"Type none to have no bullets at all. A numbered list keeps its numbers; Numbering sets their style.",
+			"Type none to have no bullets at all. A numbered list keeps its numbers; List numbering sets their style.",
 			"Every Lists setting reaches the lists in this block and in the blocks inside it. A block inside with its own setting wins.",
 		],
 		examples: [
@@ -1299,7 +1310,7 @@ export const HELP = {
 		css: "width",
 		summary: "The block's own width, rather than whatever its column gives it.",
 		details: [
-			"Percentages are of the space the block sits in. Pair with Space outside set " +
+			"Percentages are of the space the block sits in. Pair with Outer spacing set " +
 				"to auto on the left and right to center it.",
 		],
 		examples: [
@@ -1324,7 +1335,7 @@ export const HELP = {
 		css: "margin",
 		summary: "Space between this block's edge and whatever is around it.",
 		details: [
-			"Adds to the container's Space between blocks. auto on both left and right " +
+			"Adds to the container's Gap between blocks. auto on both left and right " +
 				"centers a block narrower than its space.",
 		],
 	},
@@ -1344,7 +1355,7 @@ export const HELP = {
 		css: "opacity",
 		summary: "Fades the whole block — text, picture and background together.",
 		details: [
-			"To fade only a background picture, use Dim image instead; to see through the " +
+			"To fade only a background picture, use Background picture dimming instead; to see through the " +
 				"background but keep the text solid, use a translucent Background color.",
 		],
 	},
@@ -1410,7 +1421,7 @@ export const HELP = {
 			"The picture is cut into nine pieces: four corners, which are drawn as they " +
 				"are, four edges, which are stretched or repeated along each side, and a " +
 				"middle, which is left out.",
-			"Pictures made for this are usually sold or shared as border images or " +
+			"Pictures made for this are usually sold or shared as “border images” or " +
 				"nine-slice frames.",
 		],
 	},
@@ -1430,7 +1441,7 @@ export const HELP = {
 		title: "Frame thickness",
 		css: "border-image-width",
 		summary: "How wide the frame is drawn on the page.",
-		details: ["Give the block Space inside at least this wide, or text runs under the frame."],
+		details: ["Give the block Inner spacing at least this wide, or text runs under the frame."],
 	},
 
 	borderImageRepeat: {
@@ -1624,73 +1635,14 @@ export const HELP = {
 
 export type HelpKey = keyof typeof HELP;
 
-class HelpModal extends Modal {
-	constructor(app: App, private entry: HelpEntry) {
-		super(app);
-	}
-
-	onOpen(): void {
-		this.titleEl.setText(this.entry.title);
-		this.contentEl.addClass("al-help");
-
-		this.contentEl.createEl("p", { text: this.entry.summary });
-		for (const paragraph of this.entry.details ?? []) {
-			this.contentEl.createEl("p", { cls: "al-help-detail", text: paragraph });
-		}
-
-		if (this.entry.css) {
-			this.contentEl.createEl("p", {
-				cls: "al-help-css",
-				text: `Sets the CSS ${this.entry.css}.`,
-			});
-		}
-
-		if (!this.entry.examples?.length) return;
-
-		this.contentEl.createEl("p", { cls: "al-help-examples-title", text: "Examples" });
-		const list = this.contentEl.createEl("ul", { cls: "al-help-examples" });
-		for (const example of this.entry.examples) {
-			const item = list.createEl("li");
-			item.createEl("code", { text: example.code });
-			item.createSpan({ cls: "al-help-note", text: ` — ${example.note}` });
-		}
-	}
-
-	onClose(): void {
-		this.contentEl.empty();
-	}
-}
-
 /**
- * Adds a "?" beside a setting's name that opens its help.
+ * Adds a "?" beside a setting's name that opens its help, the suite's help icon.
  *
  * `hint` is the one-line description that used to sit under the field name. Sixty
  * fields each carrying a line of gray text turned the panel into a wall, so it moved
  * onto this icon: hover for the hint, click for the full entry.
  */
-export function addHelpIcon(
-	app: App,
-	setting: Setting,
-	key: HelpKey,
-	hint?: string
-): void {
-	const entry = HELP[key];
-	const button = setting.nameEl.createSpan({
-		cls: "al-help-icon",
-		attr: { role: "button", tabindex: "0", "aria-label": `About ${entry.title}` },
-	});
-	setIcon(button, "help-circle");
-	setTooltip(button, hint ?? entry.summary, { delay: 250 });
-
-	const open = (evt: Event): void => {
-		// The row itself is clickable in places — do not let this bubble into it.
-		evt.stopPropagation();
-		evt.preventDefault();
-		new HelpModal(app, entry).open();
-	};
-
-	button.addEventListener("click", open);
-	button.addEventListener("keydown", (evt) => {
-		if (evt.key === "Enter" || evt.key === " ") open(evt);
-	});
+export function addHelpIcon(app: App, setting: Setting, key: HelpKey, hint?: string, title?: string): void {
+	// Titled as the field is named, so renaming a field can't leave its help behind.
+	addKitHelpIcon(app, setting.nameEl, title ? { ...HELP[key], title } : HELP[key], hint);
 }

@@ -1,3 +1,6 @@
+// Generated from anvil-kit 1.15.0. Do not edit: change anvil-kit, then run its `npm run sync`.
+// The editors of Anvil-Layouts, Anvil-Landmarks and Anvil-Chronicles each open in a
+// window of their own this way.
 import { Platform } from "obsidian";
 
 /**

@@ -25,7 +25,7 @@ export const BLOCK_TYPES: Record<string, string> = {
 	container: "Container (holds other blocks)",
 	markdown: "Markdown",
 	heading: "Heading",
-	image: "Image",
+	image: "Picture",
 	// Kept so existing references still render and can be edited; new nesting is a
 	// copy, offered from the Blocks pane rather than as a block type.
 	templateRef: "Nested layout (linked)",
@@ -40,11 +40,7 @@ export function renderInspector(
 	el.empty();
 
 	sectionHeading(el, "Block");
-
-	if (block.id !== ctx.root.id && !ctx.fixedBlocks) renderNameSetting(el, block, ctx);
-
 	if (!ctx.fixedBlocks) renderTypeSetting(el, block, ctx);
-
 	if (block.type === "heading") {
 		field(
 			el,
@@ -66,38 +62,45 @@ export function renderInspector(
 			});
 		});
 	}
+	// Every type but Divider, which has no content to be missing. A container's
+	// emptiness is its blocks'.
+	if (block.type !== "divider") renderHideWhenEmpty(el, block, ctx);
+	if (block.id !== ctx.root.id && !ctx.fixedBlocks) renderNameSetting(el, block, ctx);
 
-	// A container's emptiness is its blocks', so it is decided with the block itself;
-	// for everything else it is about content, and sits at the end of that section.
-	if (block.type === "container") renderHideWhenEmpty(el, block, ctx);
-
+	// How it holds its blocks, for a container, then where it sits in the one around it.
+	sectionHeading(el, "Arrangement");
 	if (block.type === "container") renderLayoutSection(el, block, ctx);
-	else if (block.type === "templateRef") renderTemplateRefSection(el, block, ctx);
-	else if (block.type === "image") renderImageContentSection(el, block, ctx);
-	else if (block.type !== "divider") renderContentSection(el, block, ctx);
+	renderPlacementSection(el, block, ctx);
 
-	// Every type but Divider, which has no content to be missing.
-	if (block.type !== "container" && block.type !== "divider") {
-		renderHideWhenEmpty(el, block, ctx);
+	renderSavedStyleSection(el, block, ctx);
+
+	// What it shows, then how big it is. A section with nothing under it is dropped.
+	const style = (block.style = block.style ?? {});
+	sectionHeading(el, "Content");
+	if (block.type === "markdown" || block.type === "heading") renderContentSection(el, block, ctx);
+	renderBoxFields(el, block, style, ctx);
+
+	if (block.type === "templateRef") {
+		sectionHeading(el, "Nested layouts");
+		renderTemplateRefSection(el, block, ctx);
 	}
 
-	if (block.type === "markdown" || block.type === "heading") renderByValueSection(el, block, ctx);
+	renderStyleSection(el, block, ctx);
 
-	// The block's own subject — its picture, its line — before how it sits and looks.
-	const style = (block.style = block.style ?? {});
+	// A picture's own settings come after the block's look: where it comes from, the
+	// picture itself, and its effects.
 	if (block.type === "image") {
+		renderImageContentSection(el, block, ctx);
 		renderPictureFields(el, block, style, ctx);
 		renderPictureEffectsFields(el, style, ctx);
 	}
-	if (block.type === "divider") renderDividerFields(el, style, ctx);
 
-	renderPlacementSection(el, block, ctx);
-	renderStyleSection(el, block, ctx);
+	if (block.type === "markdown" || block.type === "heading") renderByValueSection(el, block, ctx);
 }
 
 /** A block's type. Changing to or from a container rebuilds it. */
 function renderTypeSetting(el: HTMLElement, block: Block, ctx: InspectorContext): void {
-	field(el, ctx, "type", "Type", "Changing to or from a container rebuilds this block.")
+	field(el, ctx, "type", "Block type", "Changing to or from a container rebuilds this block.")
 		.addDropdown((dd) => {
 			// Sorted here rather than in the map, so a type added later lands in order
 			// without anyone having to remember where it belongs.
@@ -161,10 +164,10 @@ export function renderNameSetting(el: HTMLElement, block: Block, ctx: InspectorC
 		el,
 		ctx,
 		"name",
-		"Name",
+		"Block identifier",
 		referenceable
 			? "This block's key in a note's blocks: list. Notes using the old name after a " +
-					"rename fall back to the placeholder — they are not updated for you."
+					"rename fall back to the placeholder — they aren't updated for you."
 			: "Identifies this block inside the layout. Notes never refer to it."
 	)
 		.addText((text) => {
@@ -190,7 +193,7 @@ export function renderNameSetting(el: HTMLElement, block: Block, ctx: InspectorC
 				if (next === oldId) return;
 				block.id = next;
 				if (next !== desired) {
-					new Notice(`Another block is already called "${desired}" — using "${next}".`);
+					new Notice(`Another block is already called “${desired}”, so this one is “${next}”.`);
 				}
 				ctx.onRename(oldId, next);
 			};
@@ -205,9 +208,9 @@ export function renderNameSetting(el: HTMLElement, block: Block, ctx: InspectorC
 }
 
 /**
- * Everything below Placement, grouped by what each setting affects rather than by
- * which CSS shorthand it belongs to. "Change the border" should be one place to look,
- * not three fields scattered through a run of twenty-five.
+ * The block's look, grouped by what each setting affects rather than by which CSS
+ * shorthand it belongs to. "Change the border" should be one place to look, not
+ * three fields scattered through a run of twenty-five.
  *
  * Each group is a top-level section rather than a subheading under "Style", so every
  * sticky header in the panel names something specific.
@@ -215,7 +218,6 @@ export function renderNameSetting(el: HTMLElement, block: Block, ctx: InspectorC
 export function renderStyleSection(el: HTMLElement, block: Block, ctx: InspectorContext): void {
 	const style = (block.style = block.style ?? {});
 
-	renderSavedStyleSection(el, block, ctx);
 	renderTextFields(el, block, style, ctx);
 	// A picture and a rule have no running text to set.
 	if (block.type !== "image" && block.type !== "divider") {
@@ -224,8 +226,8 @@ export function renderStyleSection(el: HTMLElement, block: Block, ctx: Inspector
 	}
 	renderTablesFields(el, block, style, ctx);
 	renderListsFields(el, block, style, ctx);
-	renderBoxFields(el, block, style, ctx);
-	renderBorderFields(el, style, ctx);
+	if (block.type === "divider") renderDividerFields(el, style, ctx);
 	renderBackgroundFields(el, style, ctx);
+	renderBorderFields(el, style, ctx);
 	renderEffectsFields(el, style, ctx);
 }

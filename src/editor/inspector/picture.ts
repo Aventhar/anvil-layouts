@@ -1,7 +1,7 @@
 import { Block, BlockStyle } from "../../types";
 import { isSvgSource } from "../../renderer";
 import { InspectorContext } from "./context";
-import { BLEND_MODES, choiceField, colorField, countField, partsField, sectionHeading, sliderField, styleTextField } from "./fields";
+import { BLEND_MODES, choiceField, colorField, countField, partsField, sliderField, styleTextField } from "./fields";
 
 // The image itself and Picture effects: an image block's own picture.
 
@@ -11,8 +11,6 @@ export function renderPictureEffectsFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "Picture effects");
-
 	const percent = { min: 0, max: 100, step: 5, neutral: 0 };
 	const around100 = { min: 0, max: 200, step: 5, neutral: 100 };
 	sliderField(el, ctx, "imageGrayscale", "Grayscale", percent, () => style.imageGrayscale, (v) => {
@@ -34,7 +32,7 @@ export function renderPictureEffectsFields(
 		el,
 		ctx,
 		"imageBlur",
-		"Blur",
+		"Picture blur",
 		{ min: 0, max: 20, step: 1, neutral: 0 },
 		() => style.imageBlur,
 		(v) => {
@@ -46,7 +44,7 @@ export function renderPictureEffectsFields(
 		el,
 		ctx,
 		"imageBlend",
-		"Blend",
+		"Picture blend",
 		BLEND_MODES,
 		() => style.imageBlend,
 		(v) => {
@@ -58,7 +56,7 @@ export function renderPictureEffectsFields(
 		el,
 		ctx,
 		"imageRotate",
-		"Rotate",
+		"Picture rotation",
 		[
 			["", "None"],
 			["-6", "Tilt left"],
@@ -77,7 +75,7 @@ export function renderPictureEffectsFields(
 		el,
 		ctx,
 		"imageFlip",
-		"Flip",
+		"Picture flip",
 		[
 			["", "None"],
 			["horizontal", "Left to right"],
@@ -98,8 +96,6 @@ export function renderPictureFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "The image itself");
-
 	partsField(
 		el,
 		ctx,
@@ -124,6 +120,26 @@ export function renderPictureFields(
 			},
 		},
 		"auto"
+	);
+
+	choiceField(
+		el,
+		ctx,
+		"imageAspect",
+		"Picture shape",
+		[
+			["", "Its own shape (default)"],
+			["1 / 1", "Square"],
+			["4 / 3", "4 : 3"],
+			["3 / 2", "3 : 2"],
+			["16 / 9", "16 : 9 — wide"],
+			["3 / 4", "3 : 4 — portrait"],
+			["2 / 3", "2 : 3 — portrait"],
+		],
+		() => style.imageAspect,
+		(v) => {
+			style.imageAspect = v;
+		}
 	);
 
 	choiceField(
@@ -183,27 +199,8 @@ export function renderPictureFields(
 		}
 	);
 
-	choiceField(
-		el,
-		ctx,
-		"imageAspect",
-		"Crop to a shape",
-		[
-			["", "Its own shape (default)"],
-			["1 / 1", "Square"],
-			["4 / 3", "4 : 3"],
-			["3 / 2", "3 : 2"],
-			["16 / 9", "16 : 9 — wide"],
-			["3 / 4", "3 : 4 — portrait"],
-			["2 / 3", "2 : 3 — portrait"],
-		],
-		() => style.imageAspect,
-		(v) => {
-			style.imageAspect = v;
-		}
-	);
-	styleTextField(el, ctx, style, "Picture corners", "imageRadius", "0");
-	styleTextField(el, ctx, style, "Picture border", "imageBorderWidth", "none");
+	styleTextField(el, ctx, style, "Picture corner radius", "imageRadius", "0");
+	styleTextField(el, ctx, style, "Picture border width", "imageBorderWidth", "none");
 	if (style.imageBorderWidth)
 	colorField(
 		el,
@@ -227,7 +224,7 @@ export function renderPictureFields(
 		el,
 		ctx,
 		"imageRecolor",
-		"Recolor",
+		"Picture recolor",
 		"var(--text-normal)",
 		() => style.imageRecolor,
 		(v) => {

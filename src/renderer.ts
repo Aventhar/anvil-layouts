@@ -5,8 +5,17 @@ import { matchRule, styleWithRule } from "./by-value";
 import { readPath } from "./property-path";
 import { withoutLayoutBlocks } from "./fences";
 import { pictureFrameCss } from "./kit/frames";
-import { AnvilLandmarksApi, LANDMARKS_API_VERSION, LANDMARKS_PLUGIN_ID, getApi } from "./kit";
+import {
+	AnvilChroniclesApi,
+	AnvilLandmarksApi,
+	CHRONICLES_API_VERSION,
+	CHRONICLES_PLUGIN_ID,
+	LANDMARKS_API_VERSION,
+	LANDMARKS_PLUGIN_ID,
+	getApi,
+} from "./kit";
 import { inUnit } from "./lengths";
+import { inCalendar } from "./dates";
 import {
 	App,
 	Component,
@@ -17,6 +26,7 @@ import {
 } from "obsidian";
 import {
 	Block,
+	BlockContent,
 	BlockStyle,
 	InstanceSpec,
 	LayoutTemplate,
@@ -409,7 +419,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 			if (!template) {
 				this.renderError(
 					root,
-					`No layout named "${this.spec.layout}" in this vault.`,
+					`No layout named “${this.spec.layout}” in this vault.`,
 					`The name after "layout:" is the layout's id, not its title — the editor ` +
 						`shows it under the name. ${this.availableLayouts()}`
 				);
@@ -484,7 +494,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (depth > MAX_TEMPLATE_DEPTH) {
 			this.renderError(
 				parent,
-				`Nesting deeper than ${MAX_TEMPLATE_DEPTH} levels — stopping.`,
+				`Layouts nested more than ${MAX_TEMPLATE_DEPTH} deep, so drawing stopped.`,
 				"A layout nests another, which nests another, and so on past what can be " +
 					"drawn. Usually a layout that reaches itself indirectly."
 			);
@@ -562,9 +572,9 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (!id) {
 			this.renderError(
 				el,
-				"A block links to another layout but does not say which one.",
+				"A block links to another layout but doesn't say which one.",
 				"Open this layout in the editor, select the block, and choose one under " +
-					"Layout to nest."
+					"Nested layout."
 			);
 			return;
 		}
@@ -572,7 +582,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (seen.has(id)) {
 			this.renderError(
 				el,
-				`Circular layout reference: "${id}" already appears higher in this tree.`,
+				`Circular layout reference: “${id}” already appears higher in this tree.`,
 				"Two layouts include each other, so drawing one would never finish. Insert " +
 					"one of them as an editable copy instead of a link."
 			);
@@ -582,7 +592,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (!nested) {
 			this.renderError(
 				el,
-				`Nested layout "${id}" not found in this vault.`,
+				`Nested layout “${id}” isn't in this vault.`,
 				"It was linked from another vault, or deleted since. Import it, or select " +
 					"the block and choose a different layout. " + this.availableLayouts()
 			);
@@ -693,7 +703,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (!url) {
 			this.renderError(
 				el,
-				`Image not found: ${reference}`,
+				`Picture not found: ${reference}`,
 				"Paths are relative to the vault root, like Attachments/photo.jpg. Check " +
 					"the file still exists and the spelling matches, capitals included."
 			);
@@ -902,7 +912,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 				return literal();
 
 			case "property": {
-				const value = this.readProperty(content.property, content.unit);
+				const value = this.readProperty(content);
 				if (value !== null) return { markdown: value, empty: false };
 				return this.applyFallback(content.fallback, literal);
 			}
@@ -938,15 +948,25 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		return readPath(this.app.metadataCache.getFileCache(file)?.frontmatter, key);
 	}
 
-	/** A length in the block's unit, when it has one and Anvil-Landmarks is there to convert. */
-	private inUnit(text: string, unit: string | undefined): string {
+	/**
+	 * A property value as the block shows it: a date in its calendar, when it has one and
+	 * Anvil-Chronicles reads the value as a date there; a length in its unit, when it has
+	 * one and Anvil-Landmarks is there to convert. Otherwise as written.
+	 */
+	private shown(text: string, content: BlockContent): string {
+		const { unit, dateCalendar } = content;
+		if (typeof dateCalendar === "string") {
+			const chronicles = getApi<AnvilChroniclesApi>(this.app, CHRONICLES_PLUGIN_ID, CHRONICLES_API_VERSION);
+			const date = inCalendar(text, dateCalendar, chronicles);
+			if (date !== text) return date;
+		}
 		if (!unit) return text;
 		const units = getApi<AnvilLandmarksApi>(this.app, LANDMARKS_PLUGIN_ID, LANDMARKS_API_VERSION)?.units?.() ?? null;
 		return inUnit(text, unit, units);
 	}
 
-	private readProperty(key: string | undefined, unit?: string): string | null {
-		const raw = this.rawProperty(key);
+	private readProperty(content: BlockContent): string | null {
+		const raw = this.rawProperty(content.property);
 		if (raw === undefined || raw === null || raw === "") return null;
 
 		// Lists become markdown lists so they render as lists, not "a,b,c".
@@ -955,9 +975,9 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (Array.isArray(raw)) {
 			const items = listItems(raw);
 			if (!items) return null;
-			return items.map((item) => `- ${this.inUnit(item, unit).replace(/\n/g, "\n  ")}`).join("\n");
+			return items.map((item) => `- ${this.shown(item, content).replace(/\n/g, "\n  ")}`).join("\n");
 		}
-		return this.inUnit(propertyText(raw), unit);
+		return this.shown(propertyText(raw), content);
 	}
 
 	/**
@@ -970,7 +990,7 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		if (!content?.eachItem || content.source !== "property") return null;
 		if (block.type === "container" || block.type === "divider" || block.type === "templateRef") return null;
 		const items = listItems(this.rawProperty(content.property));
-		return items && content.unit ? items.map((item) => this.inUnit(item, content.unit)) : items;
+		return items ? items.map((item) => this.shown(item, content)) : items;
 	}
 
 	/** Pull everything under a `## Heading` up to the next heading of equal-or-higher level. */

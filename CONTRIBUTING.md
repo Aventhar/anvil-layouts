@@ -9,7 +9,7 @@ Open an [issue](https://github.com/aventhar/anvil-layouts/issues) and include:
 - your Anvil-Layouts and Obsidian versions, and whether you're on desktop or mobile;
 - what you did, what you expected, and what happened instead;
 - the layout, if one is involved. **Export** (Settings → Anvil-Layouts → Layouts)
-  copies it to the clipboard, ready to paste into the issue. Leave out anything private;
+  saves it as a file in `Anvil/Exports`, ready to attach to the issue. Leave out anything private;
 - any red error box, and any errors in the developer console (`Ctrl+Shift+I`, or
   `Cmd+Opt+I` on macOS) that mention Anvil-Layouts.
 
@@ -42,6 +42,15 @@ npm run build
 ```
 
 The release workflow runs the same checks. Some things to keep in mind:
+
+- **Where things are.** `main.ts` holds the settings data and wires the parts
+  together. The code block is in `src/layout-block.ts`, the commands in
+  `src/commands.ts`, the settings tab in `src/settings-tab.ts`, exports, imports and
+  samples in `src/layout-exchange.ts` (and `src/export-modal.ts`), the shared palette
+  in `src/palette-link.ts`, and the links to Anvil-Tools, Anvil-Landmarks and
+  Anvil-Chronicles in `src/suite-links.ts`. The layout editor is in `src/editor/`, the Anvil sidebar
+  section in `src/sidebar-section.ts`, and `src/kit/` is copied in from anvil-kit:
+  change it there.
 
 - **minAppVersion is enforced.** Lint fails on any Obsidian API newer than the
   `minAppVersion` in `manifest.json`. Don't raise it without a good reason.

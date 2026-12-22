@@ -10,14 +10,14 @@ export function renderDividerFields(
 	style: BlockStyle,
 	ctx: InspectorContext
 ): void {
-	sectionHeading(el, "The line");
+	sectionHeading(el, "Dividers");
 
-	styleTextField(el, ctx, style, "Line thickness", "dividerThickness", "theme");
+	styleTextField(el, ctx, style, "Divider line width", "dividerThickness", "theme");
 	choiceField(
 		el,
 		ctx,
 		"dividerStyle",
-		"Line style",
+		"Divider line style",
 		[
 			["", "Solid (default)"],
 			["dashed", "Dashed"],
@@ -33,14 +33,14 @@ export function renderDividerFields(
 		el,
 		ctx,
 		"dividerColor",
-		"Line color",
+		"Divider line color",
 		"var(--hr-color)",
 		() => style.dividerColor,
 		(v) => {
 			style.dividerColor = v;
 		}
 	);
-	styleTextField(el, ctx, style, "Line length", "dividerLength", "100%");
-	styleTextField(el, ctx, style, "Space around", "dividerSpacing", "24px");
-	styleTextField(el, ctx, style, "Ornament", "dividerOrnament", "none", undefined, false);
+	styleTextField(el, ctx, style, "Divider line length", "dividerLength", "100%");
+	styleTextField(el, ctx, style, "Divider space around", "dividerSpacing", "24px");
+	styleTextField(el, ctx, style, "Divider ornament", "dividerOrnament", "none", undefined, false);
 }

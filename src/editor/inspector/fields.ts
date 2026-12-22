@@ -33,7 +33,7 @@ export function field(
 	setting.settingEl.dataset.alKey = key;
 	// The description rides on the help icon rather than under the name: with sixty
 	// fields in one panel, a line of gray text per field buries the names themselves.
-	addHelpIcon(ctx.app, setting, key, desc);
+	addHelpIcon(ctx.app, setting, key, desc, name);
 	if (io) {
 		addPresetIcon(
 			{
@@ -159,16 +159,19 @@ export function colorField(
 		if (disabled) t.setDisabled(true);
 	});
 
-	const swatch = setting.controlEl.createDiv({
-		cls: "al-swatch",
-		attr: { role: "button", tabindex: "0", "aria-label": `Pick ${name}` },
+	// The suite's swatch (anvil-kit's .anvil-swatch), kept in step with the text box.
+	const swatch = setting.controlEl.createEl("button", {
+		cls: "anvil-swatch",
+		attr: { "aria-label": `Pick ${name}` },
 	});
-	const fill = swatch.createDiv({ cls: "al-swatch-fill" });
+	swatch.disabled = disabled;
+	const fill = swatch.createDiv({ cls: "anvil-swatch-fill" });
 
 	// Painted by the browser, so var() and named colors preview correctly. An
 	// unusable value simply leaves the checkerboard showing.
 	function paint(): void {
-		fill.style.background = read() ?? "transparent";
+		fill.setCssProps({ background: read() ?? "transparent" });
+		swatch.toggleClass("is-unset", read() === undefined);
 	}
 
 	const open = (evt: Event): void => {
@@ -188,9 +191,6 @@ export function colorField(
 	};
 
 	swatch.addEventListener("click", open);
-	swatch.addEventListener("keydown", (evt) => {
-		if (evt.key === "Enter" || evt.key === " ") open(evt);
-	});
 
 	paint();
 }

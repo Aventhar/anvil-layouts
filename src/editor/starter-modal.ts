@@ -110,7 +110,7 @@ export class StarterModal extends Modal {
 		if (remove) {
 			const button = wrap.createEl("button", {
 				cls: "al-starter-remove clickable-icon",
-				attr: { "aria-label": `Remove “${starter?.name ?? ""}” from the gallery (the layout is kept)` },
+				attr: { "aria-label": `Take “${starter?.name ?? ""}” out of the gallery (the layout is kept)` },
 			});
 			setIcon(button, "x");
 			button.addEventListener("click", () => {

@@ -6,7 +6,8 @@
  * making the panel scannable in the first place.
  */
 
-import { App, Menu, Modal, Setting, setIcon, setTooltip } from "obsidian";
+import { App, Menu, setIcon, setTooltip } from "obsidian";
+import { askText, confirmDelete } from "../kit";
 import { BUILTIN_PRESETS, CustomPreset } from "../presets";
 import { isFontKey } from "../font-names";
 
@@ -33,57 +34,6 @@ export interface PresetContext {
 	refresh: () => void;
 	/** Redraw after a preset is saved or forgotten, which changes no layout. */
 	redraw: () => void;
-}
-
-/** Asks for the name to save a value under. */
-class NamePresetModal extends Modal {
-	private name: string;
-
-	constructor(
-		app: App,
-		private fieldName: string,
-		private value: string,
-		initial: string,
-		private onSave: (label: string) => void
-	) {
-		super(app);
-		this.name = initial;
-	}
-
-	onOpen(): void {
-		this.titleEl.setText(`Save ${this.fieldName} preset`);
-		this.contentEl.createEl("p", {
-			cls: "al-preset-value",
-			text: this.value,
-		});
-
-		const commit = (): void => {
-			const label = this.name.trim();
-			if (!label) return;
-			this.onSave(label);
-			this.close();
-		};
-
-		new Setting(this.contentEl).setName("Name").addText((t) => {
-			t.setValue(this.name).onChange((v) => (this.name = v));
-			t.inputEl.addEventListener("keydown", (evt) => {
-				if (evt.key !== "Enter") return;
-				evt.preventDefault();
-				commit();
-			});
-			// This modal's own window: a bare window belongs to the main one, and in a
-			// popout the timer would be scheduled against a window that is not showing it.
-			t.inputEl.win.setTimeout(() => t.inputEl.select(), 0);
-		});
-
-		new Setting(this.contentEl)
-			.addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
-			.addButton((b) => b.setButtonText("Save").setCta().onClick(commit));
-	}
-
-	onClose(): void {
-		this.contentEl.empty();
-	}
 }
 
 /** Adds the presets icon to a field's name row. */
@@ -178,11 +128,17 @@ export function addPresetIcon(
 				// Nothing to name when the field is empty, and a preset holding "" would
 				// be indistinguishable from clearing the field.
 				.setDisabled(value === "")
-				.onClick(() => {
-					new NamePresetModal(ctx.app, fieldName, value, value, (label) => {
-						ctx.save({ field, label, value });
-						ctx.redraw();
-					}).open();
+				.onClick(async () => {
+					const label = await askText(ctx.app, {
+						title: `New ${fieldName} preset`,
+						label: "Name",
+						desc: `Saves ${value} under this name, in ${fieldName}'s presets. A name it has already is saved over.`,
+						value,
+						confirm: "Save",
+					});
+					if (label === null) return;
+					ctx.save({ field, label, value });
+					ctx.redraw();
 				})
 		);
 
@@ -191,9 +147,10 @@ export function addPresetIcon(
 		if (match) {
 			menu.addItem((item) =>
 				item
-					.setTitle(`Forget "${match.label}"`)
+					.setTitle(`Delete “${match.label}”`)
 					.setIcon("trash-2")
-					.onClick(() => {
+					.onClick(async () => {
+						if (!(await confirmDelete(ctx.app, match.label, `It's taken off ${fieldName}'s presets. Fields set from it keep their value.`))) return;
 						ctx.remove(field, match.label);
 						ctx.redraw();
 					})

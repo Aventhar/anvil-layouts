@@ -127,7 +127,7 @@ export function drawLayoutSettings(el: HTMLElement, layoutId: string, host: Layo
 						if (!last) return;
 						ownWrite(layoutId);
 						void host.saveLayout(JSON.parse(last) as LayoutTemplate).then(() => {
-							new Notice(`${saved.name}: last change undone.`);
+							new Notice(`Undid the last change to “${saved.name}”.`);
 							drawLayoutSettings(el, layoutId, host, ownWrite);
 						});
 					})

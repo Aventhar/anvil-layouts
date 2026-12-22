@@ -1,7 +1,7 @@
 /**
  * The Layouts section of the Anvil sidebar (src/kit/sidebar.ts): for a note with
- * layout blocks, which layout each uses, with a menu to switch it, Edit layout, and
- * Fill in. Switching rewrites only the block's `layout:` line. A block holding text
+ * layout blocks, which layout each uses, with a menu to switch it, and icons to fill
+ * in its text, edit the layout and change its settings here. Switching rewrites only the block's `layout:` line. A block holding text
  * under a name its layout has no block for (often left by a block renamed while the
  * note's update was declined) says so, since that text isn't shown. A note with no
  * layout block gets "Add a layout": one chosen from the menu, added at the note's end.
@@ -10,6 +10,7 @@
 import { App, Notice, Setting, TFile } from "obsidian";
 import { FillInModal } from "./fill-in-modal";
 import { FENCE_HINT, findFences, indentOf, layoutIdOf } from "./fences";
+import { processNote } from "./kit/notes";
 import { SIDEBAR_ORDER, SidebarSection } from "./kit/sidebar";
 import { appendLayoutBlock } from "./insert-block";
 import { readItems } from "./reorder";
@@ -174,7 +175,8 @@ export function layoutSection(host: LayoutSectionHost): SidebarSection {
 								const template = host.get(chosen);
 								if (!template) return;
 								b.setDisabled(true);
-								void app.vault.process(file, (text) => appendLayoutBlock(text, template));
+								// Through the editor when the note is open, so typing not yet saved is kept.
+								void processNote(app, file, (text) => appendLayoutBlock(text, template));
 							});
 						});
 					return;
@@ -183,51 +185,59 @@ export function layoutSection(host: LayoutSectionHost): SidebarSection {
 					const template = block.layout ? host.get(block.layout) : undefined;
 					const setting = new Setting(el)
 						.setName(blocks.length > 1 ? `Block ${n + 1} uses` : "Uses")
-						.setDesc(template ? "" : block.layout ? `"${block.layout}" isn't a saved layout.` : "This block names no layout.")
+						.setDesc(template ? "" : block.layout ? `“${block.layout}” isn't a saved layout.` : "This block names no layout.")
 						.addDropdown((d) => {
 							if (!template) d.addOption(block.layout, block.layout ? `${block.layout} (missing)` : "None");
 							for (const layout of layouts) d.addOption(layout.id, layout.name);
 							d.setValue(block.layout).onChange((id) => {
-								void app.vault
-									.process(file, (text) => {
-										const changed = switchLayout(text, block.openLine, id);
-										if (changed === null) new Notice("That layout block has moved: look again and try once more.");
-										return changed ?? text;
-									})
-									.then(() => {
-										known.delete(file.path);
-										read(file);
-									});
+								void processNote(app, file, (text) => {
+									const changed = switchLayout(text, block.openLine, id);
+									if (changed === null) new Notice("Couldn't switch the layout: the block has moved in the note. Try again.");
+									return changed ?? text;
+								}).then(() => {
+									known.delete(file.path);
+									read(file);
+								});
 							});
 						});
 					const stray = template ? unknownEntries(texts.get(file.path) ?? "", block.openLine, template, (id) => host.get(id)) : [];
 					if (stray.length > 0) {
-						const names = stray.map((name) => `"${name}"`).join(", ");
+						const names = stray.map((name) => `“${name}”`).join(", ");
 						setting.setDesc(
 							`Not shown: ${names}. The layout has no block by ${stray.length === 1 ? "that name" : "those names"}: rename ${stray.length === 1 ? "it" : "them"} in the note, or add the block to the layout.`
 						);
 						setting.descEl.addClass("mod-warning");
 					}
-					// Under the menu, in the same row.
+					// Icons after the menu, so the row holds on a narrow sidebar: fill in the
+					// note's text, edit the layout, and its settings here, which open below.
 					if (template) {
+						setting.settingEl.addClass("al-sidebar-block");
 						const key = `${file.path}:${block.openLine}`;
 						const isOpen = openSettings.has(key);
+						if (FillInModal.hasFields(template, (id) => host.get(id))) {
+							setting.addExtraButton((b) =>
+								b
+									.setIcon("pencil-line")
+									.setTooltip("Fill in")
+									.onClick(() => new FillInModal(app, file, template, (id) => host.get(id), block.openLine).open())
+							);
+						}
 						setting.addExtraButton((b) =>
 							b
-								.setIcon(isOpen ? "chevron-up" : "settings-2")
-								.setTooltip(isOpen ? "Close the layout's settings" : "The layout's settings: change a block's look here")
+								.setIcon("layout-grid")
+								.setTooltip("Edit layout")
+								.onClick(() => void host.openEditor(template.id))
+						);
+						setting.addExtraButton((b) => {
+							b.setIcon(isOpen ? "chevron-up" : "settings-2")
+								.setTooltip(isOpen ? "Close the layout's settings" : "Layout settings: change a block's style here")
 								.onClick(() => {
 									if (isOpen) openSettings.delete(key);
 									else openSettings.add(key);
 									draw(file);
-								})
-						);
-						setting.addButton((b) => b.setButtonText("Edit layout").onClick(() => void host.openEditor(template.id)));
-						if (FillInModal.hasFields(template, (id) => host.get(id))) {
-							setting.addButton((b) =>
-								b.setButtonText("Fill in…").onClick(() => new FillInModal(app, file, template, (id) => host.get(id), block.openLine).open())
-							);
-						}
+								});
+							b.extraSettingsEl.toggleClass("is-active", isOpen);
+						});
 						if (isOpen) drawLayoutSettings(el.createDiv(), template.id, host.settings, (id) => own.add(id));
 					}
 				});

@@ -51,12 +51,12 @@ describe("parseBundle", () => {
 	});
 
 	it("refuses a format it does not know", () => {
-		expect(() => parseBundle(minimal({ formatVersion: 5 }))).toThrow(/v5 is not supported/);
+		expect(() => parseBundle(minimal({ formatVersion: 5 }))).toThrow(/format 5, which this version of Anvil-Layouts can.t read/);
 	});
 
 	it("refuses something that is not an export", () => {
-		expect(() => parseBundle(`{"hello": 1}`)).toThrow(/does not look like/);
-		expect(() => parseBundle("null")).toThrow(/does not look like/);
+		expect(() => parseBundle(`{"hello": 1}`)).toThrow(/doesn't look like/);
+		expect(() => parseBundle("null")).toThrow(/doesn't look like/);
 	});
 
 	it("refuses fonts or styles in the wrong shape", () => {

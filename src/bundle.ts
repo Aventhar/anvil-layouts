@@ -8,7 +8,7 @@
 import { Block, BlockStyle, LayoutTemplate, MAX_TEMPLATE_DEPTH } from "./types";
 import { Embedding, FONT_KEYS, FontStyle, familiesIn } from "./font-names";
 import { SavedStyle } from "./saved-styles";
-import { movedPath } from "./anvil-folder";
+import { movedPath } from "./kit/paths";
 import { stripEmbedSyntax } from "./renderer";
 
 /**
@@ -114,10 +114,15 @@ export function buildBundle(
 }
 
 export function parseBundle(json: string): TemplateBundle {
-	const parsed = JSON.parse(json) as TemplateBundle;
+	let parsed: TemplateBundle;
+	try {
+		parsed = JSON.parse(json) as TemplateBundle;
+	} catch {
+		throw new Error("this file doesn't look like an Anvil-Layouts export: it isn't JSON, or it's damaged.");
+	}
 
 	if (!parsed || typeof parsed !== "object" || !parsed.templates) {
-		throw new Error("That does not look like an Anvil-Layouts export.");
+		throw new Error("this file doesn't look like an Anvil-Layouts export.");
 	}
 	if (
 		parsed.formatVersion !== BUNDLE_FORMAT &&
@@ -126,7 +131,7 @@ export function parseBundle(json: string): TemplateBundle {
 		parsed.formatVersion !== BUNDLE_FORMAT_WITH_IMAGES
 	) {
 		throw new Error(
-			`Bundle format v${parsed.formatVersion} is not supported by this version.`
+			`this export is in format ${String(parsed.formatVersion)}, which this version of Anvil-Layouts can't read. Update the plugin, then import it again.`
 		);
 	}
 
@@ -141,7 +146,7 @@ export function parseBundle(json: string): TemplateBundle {
 			(t) => isRecord(t) && isString(t.id) && isString(t.name) && isRecord(t.root)
 		)
 	) {
-		throw new Error("The layouts in this export are not in a form this version can read.");
+		throw new Error("the layouts in this export aren't in a form this version can read.");
 	}
 	// A fallback font is written into CSS: anything but text is dropped.
 	for (const template of Object.values(parsed.templates)) {
@@ -156,14 +161,14 @@ export function parseBundle(json: string): TemplateBundle {
 					(f.file === undefined || isString(f.file))
 			))
 	) {
-		throw new Error("The fonts in this export are not in a form this version can read.");
+		throw new Error("the fonts in this export aren't in a form this version can read.");
 	}
 	if (
 		parsed.styles !== undefined &&
 		(!Array.isArray(parsed.styles) ||
 			!parsed.styles.every((s: unknown) => isRecord(s) && isString(s.id) && isString(s.name) && isRecord(s.style)))
 	) {
-		throw new Error("The saved styles in this export are not in a form this version can read.");
+		throw new Error("the saved styles in this export aren't in a form this version can read.");
 	}
 	if (
 		parsed.images !== undefined &&
@@ -177,7 +182,7 @@ export function parseBundle(json: string): TemplateBundle {
 					image.refs.every((ref) => typeof ref === "string")
 			))
 	) {
-		throw new Error("The pictures in this export are not in a form this version can read.");
+		throw new Error("the pictures in this export aren't in a form this version can read.");
 	}
 
 	return parsed;

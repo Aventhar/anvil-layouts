@@ -3,7 +3,9 @@
  * Plain code, so the tests can run it without Obsidian.
  */
 
-import { DEFAULT_ANVIL_FOLDER, cleanAnvilFolder } from "./kit/folders";
+import type { OwnFolder } from "./kit/anvil-folder";
+import { DEFAULT_ANVIL_FOLDER, anvilSubfolderOf, cleanAnvilFolder } from "./kit/folders";
+import { SAMPLES_ROOT } from "./samples";
 
 /** The folder every Anvil plugin keeps its files under, unless the user moves it. */
 export { DEFAULT_ANVIL_FOLDER };
@@ -11,6 +13,19 @@ export { DEFAULT_ANVIL_FOLDER };
 /** The Anvil folder as saved, typed loosely: "Anvil" when it's empty. */
 export function anvilFolder(folder: string | undefined): string {
 	return cleanAnvilFolder(folder);
+}
+
+/**
+ * Anvil-Layouts' own folders under an Anvil folder, the ones that move with it:
+ * pictures that came with imported layouts, and its samples. Not the whole Samples
+ * folder, which holds every Anvil plugin's samples, and not Exports, which is shared.
+ */
+export function ownFolders(root: string): OwnFolder[] {
+	const samples = `${anvilSubfolderOf(root, "samples")}/${SAMPLES_ROOT}`;
+	return [
+		{ name: "Images", path: anvilSubfolderOf(root, "images") },
+		{ name: samples.slice(cleanAnvilFolder(root).length + 1), path: samples },
+	];
 }
 
 /**

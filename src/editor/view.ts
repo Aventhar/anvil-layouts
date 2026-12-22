@@ -27,7 +27,7 @@ import {
 import { blockListPlan, syncBlockList } from "../reorder";
 import { addPreset, removePreset } from "../presets";
 import { fontFamilyValue, isFontKey } from "../font-names";
-import { FontPickerModal, fontLabel, loadedFamilies } from "../kit";
+import { FontPickerModal, askConfirm, askUnsaved, descriptionsAsHelp, fontLabel, guardUnsaved, loadedFamilies, plural } from "../kit";
 import { Block, BlockType, InstanceSpec, LayoutTemplate } from "../types";
 import { ChooseLayoutModal, PickLayoutModal } from "./choose-layout";
 import { renderInspector } from "./inspector";
@@ -70,21 +70,19 @@ const COALESCE_MS = 600;
 const MAX_HISTORY = 100;
 
 /**
- * Sorted by label, like the Type dropdown. The two nesting buttons stay neighbors
- * either way, since "editable copy" sorts directly before "linked".
+ * The Add block menu, most used first: text, headings and pictures make most layouts,
+ * containers arrange them, and nesting another layout comes last. A nested layout is a
+ * link, not a copy: its blocks stay with the other layout and follow it as it changes.
+ * Its editable copy is offered beside it.
  */
-const ADDABLE = (
-	[
-		{ type: "container", label: "Container" },
-		{ type: "divider", label: "Divider" },
-		{ type: "heading", label: "Heading" },
-		{ type: "image", label: "Image" },
-		{ type: "markdown", label: "Markdown" },
-		// A link, not a copy: its blocks stay with the other layout and follow it as it
-		// changes. The copy button is inserted just before this one.
-		{ type: "templateRef", label: "Nested layout (linked)" },
-	] satisfies Array<{ type: BlockType; label: string }>
-).sort((a, b) => a.label.localeCompare(b.label));
+const ADDABLE: Array<{ type: BlockType; label: string }> = [
+	{ type: "markdown", label: "Markdown" },
+	{ type: "heading", label: "Heading" },
+	{ type: "image", label: "Picture" },
+	{ type: "container", label: "Container" },
+	{ type: "divider", label: "Divider" },
+	{ type: "templateRef", label: "Nested layout (linked)" },
+];
 
 /**
  * The layout editor itself, independent of what holds it.
@@ -165,8 +163,14 @@ export class LayoutEditor extends Component {
 	/** Told when the title may have changed, so a tab can show the new one. */
 	onTitleChange: (() => void) | null = null;
 
+	/**
+	 * The window's or tab's title, as the suite names an editing window: "Edit Recipe
+	 * card" for a saved layout, "New layout" for one not saved yet.
+	 */
 	get title(): string {
-		return this.draft ? `Layout: ${this.draft.name}` : "Anvil-Layouts";
+		if (!this.draft) return "Layout editor";
+		if (!this.plugin.get(this.draft.id)) return "New layout";
+		return `Edit ${this.draft.name.trim() || "layout"}`;
 	}
 
 	/** Whether there are edits that closing the editor now would throw away. */
@@ -188,10 +192,12 @@ export class LayoutEditor extends Component {
 	private async offerRescuedDraft(): Promise<void> {
 		const rescued = await this.plugin.takeRescuedDraft();
 		if (!rescued) return;
-		if (!this.confirm(`Restore the unsaved changes to “${rescued.name}” from the editor you closed?`)) {
-			return;
-		}
-		if (!this.confirmDiscard()) return;
+		const restore = await askConfirm(this.app, {
+			title: "Restore unsaved changes?",
+			message: `The editor you closed had changes to “${rescued.name}” that weren't saved. Restore them here, or let them go.`,
+			confirm: "Restore",
+		});
+		if (!restore || !(await this.settleUnsaved())) return;
 		this.draft = rescued;
 		this.selectedId = rescued.root.id;
 		const saved = this.plugin.get(rescued.id);
@@ -201,9 +207,17 @@ export class LayoutEditor extends Component {
 		this.rebuild(true);
 	}
 
-	/** Asks before throwing away unsaved edits. True when it is fine to go ahead. */
-	confirmDiscard(): boolean {
-		return !this.dirty || this.confirm("Discard unsaved changes to this layout?");
+	/**
+	 * Before unsaved edits would be thrown away: Save, Discard or Keep editing. True when
+	 * it's fine to go ahead, the edits saved or let go.
+	 */
+	async settleUnsaved(): Promise<boolean> {
+		if (!this.dirty || !this.draft) return true;
+		const choice = await askUnsaved(this.app, `“${this.draft.name || "This layout"}” has changes that aren't saved.`);
+		if (choice === "keep") return false;
+		if (choice === "discard") return true;
+		await this.save();
+		return !this.dirty;
 	}
 
 	/**
@@ -248,6 +262,9 @@ export class LayoutEditor extends Component {
 			cls: "al-editor-pane al-editor-inspector-pane",
 		});
 		this.inspectorEl = inspectorPane.createDiv({ cls: "al-editor-inspector" });
+		// Explanations sit in a "?" beside each name, as the block fields' help does.
+		descriptionsAsHelp(this.headerEl);
+		descriptionsAsHelp(this.inspectorEl);
 
 		const previewPane = body.createDiv({ cls: "al-editor-pane al-editor-preview-pane" });
 		previewPane.createDiv({ cls: "al-editor-pane-title", text: "Preview" });
@@ -315,8 +332,9 @@ export class LayoutEditor extends Component {
 		new StarterModal(
 			this.app,
 			(starter) => {
-				if (!this.confirmDiscard()) return;
-				this.startNew(starter);
+				void this.settleUnsaved().then((go) => {
+					if (go) this.startNew(starter);
+				});
 			},
 			{
 				templates: this.plugin.userStarters(),
@@ -415,14 +433,7 @@ export class LayoutEditor extends Component {
 			);
 		}
 
-		// From the keyboard the click has no position, so the menu goes under the button.
-		const button = (evt.target as HTMLElement | null)?.closest("button");
-		if (evt.detail === 0 && button) {
-			const box = button.getBoundingClientRect();
-			menu.showAtPosition({ x: box.left, y: box.bottom }, button.doc);
-			return;
-		}
-		menu.showAtMouseEvent(evt);
+		this.showMenu(menu, evt);
 	}
 
 	/**
@@ -447,7 +458,7 @@ export class LayoutEditor extends Component {
 				title: "Copy a layout into this one",
 				body:
 					"Its blocks are copied in as they are now, with names made unique. " +
-					"They become part of this layout — editing the original later will not " +
+					"They become part of this layout — editing the original later won't " +
 					"change them.",
 				confirm: "Copy it in",
 			},
@@ -461,7 +472,7 @@ export class LayoutEditor extends Component {
 				this.selectedId = copy.id;
 				this.structuralChange();
 				this.revealSelectedRow();
-				new Notice(`Copied "${source.name}" in.`);
+				new Notice(`Copied “${source.name}” into this layout.`);
 			}
 		).open();
 	}
@@ -504,17 +515,16 @@ export class LayoutEditor extends Component {
 			dd.addOption("", "(Choose a layout)");
 			for (const t of this.plugin.allTemplates()) dd.addOption(t.id, t.name);
 			dd.setValue(this.draft?.id ?? "").onChange((v) => {
-				if (!this.confirmDiscard()) {
-					this.renderHeader();
-					return;
-				}
-				this.loadTemplate(v || null);
+				void this.settleUnsaved().then((go) => {
+					if (go) this.loadTemplate(v || null);
+					else this.renderHeader();
+				});
 			});
 		});
 
 		picker.addButton((b) =>
 			b
-				.setButtonText("New")
+				.setButtonText("New…")
 				.setTooltip("Create a new layout, blank or from a starter")
 				.onClick(() => this.chooseStarter())
 		);
@@ -568,7 +578,7 @@ export class LayoutEditor extends Component {
 							? "Discard changes made since the last save"
 							: "This layout has never been saved"
 					)
-					.onClick(() => this.revert());
+					.onClick(() => void this.revert());
 			});
 
 			// Save stays last so the primary action sits at the end of the row.
@@ -586,7 +596,7 @@ export class LayoutEditor extends Component {
 			return;
 		}
 
-		new Setting(el).setName("Name").addText((t) =>
+		new Setting(el).setName("Layout name").addText((t) =>
 			t.setValue(this.draft?.name ?? "").onChange((v) => {
 				if (!this.draft) return;
 				this.draft.name = v;
@@ -597,7 +607,7 @@ export class LayoutEditor extends Component {
 		);
 
 		new Setting(el)
-			.setName("Description")
+			.setName("Layout description")
 			.addText((t) =>
 				t.setValue(this.draft?.description ?? "").onChange((v) => {
 					if (!this.draft) return;
@@ -608,7 +618,7 @@ export class LayoutEditor extends Component {
 			);
 
 		const fallback = new Setting(el)
-			.setName("Fallback font")
+			.setName("Layout default font")
 			.setDesc(
 				(this.draft.fallbackFont ? `${fontLabel(this.draft.fallbackFont)}. ` : "The note's text font. ") +
 					"Shown for any font this layout names that isn't installed where it's viewed."
@@ -644,7 +654,7 @@ export class LayoutEditor extends Component {
 		const savedHere = this.plugin.get(this.draft.id) !== undefined;
 		const layoutId = this.draft.id;
 		new Setting(el)
-			.setName("Show in New layout gallery")
+			.setName("Gallery visibility")
 			.setDesc(
 				savedHere
 					? "Offer this layout as a starting point when making a new one. The gallery always shows it as it is now."
@@ -658,7 +668,7 @@ export class LayoutEditor extends Component {
 			);
 
 		new Setting(el)
-			.setName("Show grid in preview")
+			.setName("Preview grid")
 			.setDesc("Outlines every block so you can see the structure, including empty ones.")
 			.addToggle((toggle) =>
 				toggle.setValue(this.plugin.data.showGridInPreview).onChange((value) => {
@@ -764,20 +774,20 @@ export class LayoutEditor extends Component {
 	 * saved version all along. Pending block renames go too, which is the point: a
 	 * rename that is reverted must not still offer to rewrite notes later.
 	 */
-	private revert(): void {
+	private async revert(): Promise<void> {
 		if (!this.draft || !this.dirty) return;
 
 		const id = this.draft.id;
 		const saved = this.plugin.get(id);
 		if (!saved) return;
 
-		if (
-			!this.confirm(
-				`Discard changes to "${this.draft.name}" and go back to the last saved version?`
-			)
-		) {
-			return;
-		}
+		const sure = await askConfirm(this.app, {
+			title: `Revert ${this.draft.name || saved.name}?`,
+			message: "The changes made since the last save are discarded, and the layout goes back to how it was saved.",
+			confirm: "Revert",
+			destructive: true,
+		});
+		if (!sure || this.draft?.id !== id) return;
 
 		// Keep the selection where it was, unless the block only existed in the
 		// discarded edits.
@@ -791,18 +801,7 @@ export class LayoutEditor extends Component {
 			this.applyPreviewHighlight(false);
 		}
 
-		new Notice(`Reverted to the last saved "${saved.name}".`);
-	}
-
-	/**
-	 * Confirms in this editor's own window.
-	 *
-	 * A bare confirm() belongs to the main window, so in a popout the dialog opens over
-	 * there and drags focus out of the editor — which looks like the editor losing
-	 * focus for no reason.
-	 */
-	private confirm(message: string): boolean {
-		return this.contentEl.win.confirm(message);
+		new Notice(`Reverted to the last saved “${saved.name}”.`);
 	}
 
 	/**
@@ -885,15 +884,17 @@ export class LayoutEditor extends Component {
 				}
 			}
 		});
+		const isRoot = block.id === this.draft?.root.id;
+		// The More menu, or for the whole layout, which doesn't move, its style.
 		row.addEventListener("contextmenu", (evt) => {
 			evt.preventDefault();
+			if (!isRoot) return this.offerMore(block, evt);
 			const menu = new Menu();
 			this.addStyleItems(menu, block);
 			menu.showAtMouseEvent(evt);
 		});
 
 		const actions = row.createDiv({ cls: "al-tree-actions" });
-		const isRoot = block.id === this.draft?.root.id;
 
 		this.actionButton(actions, "chevron-up", "Move up", () => {
 			if (this.draft && moveBlock(this.draft.root, block.id, -1)) this.structuralChange();
@@ -903,64 +904,112 @@ export class LayoutEditor extends Component {
 			if (this.draft && moveBlock(this.draft.root, block.id, 1)) this.structuralChange();
 		}, isRoot);
 
-		this.actionButton(actions, "indent", "Move into the container above", () => {
-			if (!this.draft) return;
-			if (indentBlock(this.draft.root, block.id)) this.structuralChange();
-			else new Notice("Needs a container directly above it to move into.");
-		}, isRoot);
-
-		this.actionButton(actions, "outdent", "Move out of this container", () => {
-			if (this.draft && outdentBlock(this.draft.root, block.id)) this.structuralChange();
-		}, isRoot);
-
-		this.actionButton(actions, "move", "Move into another container", (evt) => {
-			this.offerMove(block, evt);
-		}, isRoot);
-
-		this.actionButton(actions, "trash-2", "Delete", () => {
-			if (!this.draft) return;
-			if (removeBlock(this.draft.root, block.id)) {
-				// The selection may have been inside the container that went with it.
-				if (this.selectedId && !findBlock(this.draft.root, this.selectedId)) {
-					this.selectedId = this.draft.root.id;
-				}
-				this.structuralChange();
-			}
-		}, isRoot);
+		// The rest behind one More button, so a row shows three icons, not six.
+		this.actionButton(actions, "more-horizontal", "More", (evt) => this.offerMore(block, evt), isRoot);
 
 		if (group) {
-			// The buttons belong to the container, not to the things it holds, so they sit
-			// at its own indent — outside the block that steps the children in.
+			// The button belongs to the container, not to the things it holds, so it sits
+			// at its own indent, outside the block that steps the children in.
 			const adder = group.createDiv({ cls: "al-tree-add" });
 			const body = group.createDiv({ cls: "al-tree-children" });
-			const addBlock = (type: BlockType): void => {
-				const created = makeBlock(type, this.draft?.root);
-				block.children = block.children ?? [];
-				block.children.push(created);
-				this.selectedId = created.id;
-				this.structuralChange();
-				this.revealSelectedRow();
-			};
-
-			for (const { type, label } of ADDABLE) {
-				// The two forms of nesting sit together: same idea, one editable copy and
-				// one live link.
-				if (type === "templateRef") {
-					const copyBtn = adder.createEl("button", {
-						cls: "al-tree-add-btn",
-						text: "+ Nested layout (editable copy)",
-					});
-					copyBtn.addEventListener("click", () => this.insertCopy(block));
-				}
-
-				const btn = adder.createEl("button", { cls: "al-tree-add-btn", text: `+ ${label}` });
-				btn.addEventListener("click", () => addBlock(type));
-			}
+			const add = adder.createEl("button", { cls: "al-tree-add-btn", text: "+ Add block" });
+			add.setAttr("aria-label", block.id === this.draft?.root.id ? "Add a block" : `Add a block to ${block.id}`);
+			add.addEventListener("click", (evt) => this.offerAdd(block, evt));
 
 			for (const child of block.children ?? []) {
 				this.renderTreeNode(child, body);
 			}
 		}
+	}
+
+	/**
+	 * The Add block menu: each kind of block, most used first, and a nested layout
+	 * linked or as an editable copy. The new block goes at the end of the container.
+	 */
+	private offerAdd(container: Block, evt: MouseEvent): void {
+		const menu = new Menu();
+		for (const { type, label } of ADDABLE) {
+			if (type === "templateRef") menu.addSeparator();
+			menu.addItem((item) =>
+				item
+					.setTitle(label)
+					.setIcon(iconFor(type))
+					.onClick(() => {
+						const created = makeBlock(type, this.draft?.root);
+						container.children = container.children ?? [];
+						container.children.push(created);
+						this.selectedId = created.id;
+						this.structuralChange();
+						this.revealSelectedRow();
+					})
+			);
+		}
+		// The two forms of nesting sit together: same idea, one live link and one copy.
+		menu.addItem((item) =>
+			item
+				.setTitle("Nested layout (editable copy)…")
+				.setIcon("copy")
+				.onClick(() => this.insertCopy(container))
+		);
+		this.showMenu(menu, evt);
+	}
+
+	/** A block's other moves, its style, and Delete. */
+	private offerMore(block: Block, evt: MouseEvent): void {
+		const draft = this.draft;
+		if (!draft) return;
+		const menu = new Menu();
+		menu.addItem((item) =>
+			item
+				.setTitle("Move into the container above")
+				.setIcon("indent")
+				.onClick(() => {
+					if (indentBlock(draft.root, block.id)) this.structuralChange();
+					else new Notice("Couldn't move this block: there's no container directly above it.");
+				})
+		);
+		menu.addItem((item) =>
+			item
+				.setTitle("Move out of this container")
+				.setIcon("outdent")
+				.setDisabled(findParent(draft.root, block.id)?.id === draft.root.id)
+				.onClick(() => {
+					if (outdentBlock(draft.root, block.id)) this.structuralChange();
+				})
+		);
+		menu.addItem((item) =>
+			item
+				.setTitle("Move into another container…")
+				.setIcon("move")
+				.onClick(() => this.offerMove(block, evt))
+		);
+		menu.addSeparator();
+		this.addStyleItems(menu, block);
+		menu.addSeparator();
+		menu.addItem((item) =>
+			item
+				.setTitle("Delete")
+				.setIcon("trash-2")
+				.setWarning(true)
+				.onClick(() => {
+					if (!removeBlock(draft.root, block.id)) return;
+					// The selection may have been inside the container that went with it.
+					if (this.selectedId && !findBlock(draft.root, this.selectedId)) this.selectedId = draft.root.id;
+					this.structuralChange();
+				})
+		);
+		this.showMenu(menu, evt);
+	}
+
+	/** Under the button for a keyboard press, which has no position; at the pointer otherwise. */
+	private showMenu(menu: Menu, evt: MouseEvent): void {
+		const button = (evt.target as HTMLElement | null)?.closest("button");
+		if (evt.detail === 0 && button) {
+			const box = button.getBoundingClientRect();
+			menu.showAtPosition({ x: box.left, y: box.bottom }, button.doc);
+			return;
+		}
+		menu.showAtMouseEvent(evt);
 	}
 
 	/**
@@ -1036,7 +1085,7 @@ export class LayoutEditor extends Component {
 		this.plugin.styleClipboard = copied;
 		const count = Object.keys(copied.style).length;
 		const saved = copied.savedStyle ? this.plugin.savedStyle(copied.savedStyle) : undefined;
-		const settings = `${count} setting${count === 1 ? "" : "s"}`;
+		const settings = plural(count, "setting");
 		new Notice(
 			saved
 				? `Copied the style of ${copied.from}: “${saved.name}”` +
@@ -1059,9 +1108,8 @@ export class LayoutEditor extends Component {
 		this.structuralChange();
 		if (skipped.length > 0) {
 			new Notice(
-				`Pasted the style of ${copied.from}. ${skipped.length} setting` +
-					`${skipped.length === 1 ? " does" : "s do"} not apply to this kind of block and ` +
-					`${skipped.length === 1 ? "was" : "were"} left out.`
+				`Pasted the style of ${copied.from}, leaving out ${plural(skipped.length, "setting")} ` +
+					"this kind of block doesn't have."
 			);
 		}
 	}
@@ -1695,10 +1743,10 @@ export class LayoutEditor extends Component {
 		else this.unsavedPreview = file ? { id, file } : null;
 	}
 
-	private async save(): Promise<void> {
+	async save(): Promise<void> {
 		if (!this.draft) return;
 		if (!this.draft.name.trim()) {
-			new Notice("Give the layout a name first.");
+			new Notice("Couldn't save: give the layout a name first.");
 			return;
 		}
 
@@ -1716,7 +1764,7 @@ export class LayoutEditor extends Component {
 		}
 		this.dirty = false;
 		this.renderHeader();
-		new Notice(`Saved "${copy.name}".`);
+		new Notice(`Saved “${copy.name}”.`);
 
 		// Open notes redraw themselves rather than waiting to be reopened.
 		this.plugin.notifyTemplateChanged(copy.id);
@@ -1792,12 +1840,11 @@ export class LayoutEditor extends Component {
 			applied = true;
 			conflicts = 0;
 			const updated = await applyNoteUpdates(this.app, hits, rewrite);
-			new Notice(`Updated ${updated} note${updated === 1 ? "" : "s"}.`);
+			new Notice(`Updated ${plural(updated, "note")}.`);
 			if (conflicts > 0) {
 				new Notice(
-					`${conflicts} block name${conflicts === 1 ? "" : "s"} left as ${
-						conflicts === 1 ? "it was" : "they were"
-					}: the note already had an entry under the new name. Merge the two by hand.`
+					`Left ${plural(conflicts, "block name")} as ${conflicts === 1 ? "it was" : "they were"}: ` +
+						"the note already had an entry under the new name. Merge the two by hand."
 				);
 			}
 		};
@@ -1820,7 +1867,7 @@ export class LayoutEditor extends Component {
 						} refers to. Block names have to match or the note's own text stops ` +
 						"showing; the rest is how the note reads, not how it renders.",
 					summary,
-					confirm: `Update ${hits.length} note${hits.length === 1 ? "" : "s"}`,
+					confirm: `Update ${plural(hits.length, "note")}`,
 				},
 				async (always: boolean) => {
 					if (always) {
@@ -1862,7 +1909,7 @@ export class LayoutEditorView extends ItemView {
 	}
 
 	getDisplayText(): string {
-		return this.editor?.title ?? "Anvil-Layouts";
+		return this.editor?.title ?? "Layout editor";
 	}
 
 	getIcon(): string {
@@ -1912,9 +1959,8 @@ export class LayoutEditorView extends ItemView {
 /**
  * The editor as a dialog over the workspace.
  *
- * Every way of dismissing it — Escape, the close button, a click outside — comes
- * through close(), so that is where unsaved edits are guarded. Losing an afternoon's
- * work to a stray Escape is the one thing a modal must not do.
+ * Every way of dismissing it (Escape, the close button, a click outside) comes
+ * through close(), which guardUnsaved watches.
  */
 export class LayoutEditorModal extends Modal {
 	private editor: LayoutEditor | null = null;
@@ -1930,20 +1976,31 @@ export class LayoutEditorModal extends Modal {
 
 	async onOpen(): Promise<void> {
 		this.modalEl.addClass("al-editor-modal");
+		// Escape, the close button or a click outside, with changes not saved, asks
+		// Save, Discard or Keep editing: losing an afternoon's work to a stray Escape is
+		// the one thing this window must not do.
+		const guard = guardUnsaved(this, {
+			changed: () => this.editor?.isDirty === true,
+			message: "This layout has changes that aren't saved.",
+			save: async () => {
+				await this.editor?.save();
+				if (this.editor?.isDirty) return;
+				guard.leave();
+				this.close();
+			},
+		});
 
 		const editor = new LayoutEditor(this.app, this.plugin, this.contentEl, () =>
 			this.isTopmost()
 		);
 		this.editor = editor;
+		// Titled as the suite titles an editing window, following the layout it holds.
+		editor.onTitleChange = () => this.setTitle(editor.title);
+		this.setTitle(editor.title);
 		editor.load();
 		// A layout asked for by name is opened directly: aiming at the active note first
 		// would ask which of its layouts to edit, and that answer would win.
 		await editor.open(this.templateId ? { layout: this.templateId } : this.start);
-	}
-
-	close(): void {
-		if (this.editor && !this.editor.confirmDiscard()) return;
-		super.close();
 	}
 
 	onClose(): void {
