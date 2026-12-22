@@ -10,6 +10,7 @@
 import { App, Notice, Setting, TFile } from "obsidian";
 import { FillInModal } from "./fill-in-modal";
 import { FENCE_HINT, findFences, indentOf, layoutIdOf } from "./fences";
+import { isWindow } from "./windows";
 import { processNote } from "./kit/notes";
 import { SIDEBAR_ORDER, SidebarSection } from "./kit/sidebar";
 import { appendLayoutBlock } from "./insert-block";
@@ -43,7 +44,10 @@ interface NoteBlock {
 export function noteBlocks(text: string): NoteBlock[] {
 	if (!FENCE_HINT.test(text)) return [];
 	const lines = text.split("\n");
-	return findFences(lines).map((fence) => ({ openLine: fence.start - 1, layout: layoutIdOf(lines, fence) ?? "" }));
+	// A window's layout is its note's: it isn't switched here.
+	return findFences(lines)
+		.filter((fence) => !isWindow(lines, fence))
+		.map((fence) => ({ openLine: fence.start - 1, layout: layoutIdOf(lines, fence) ?? "" }));
 }
 
 /**

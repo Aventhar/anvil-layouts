@@ -169,6 +169,24 @@ blocks:
     kept as written.
 ```
 
+### Showing another note's layout block
+
+A layout block with a **`show:`** line, in place of `layout:`, draws another note's
+layout block as it is there, with that note's properties and text:
+
+````markdown
+```anvil-layouts
+show: "[[Quercus robur#Infobox]]"
+```
+````
+
+After the `#`: a heading (the first layout block under it), `^` and a block id (the
+layout block with that id on the line after it), or a layout's name or id (the first
+layout block using it). Without one, the note's first layout block. `[[#Infobox]]`
+names the same note. Any other line of a block that shows another is ignored, a
+block that shows another isn't shown by a third, and renaming or moving the note
+rewrites the `show:` lines that point to it.
+
 ### Property-filled blocks
 
 Blocks bound to a note property appear in the fence as a comment, so the note shows

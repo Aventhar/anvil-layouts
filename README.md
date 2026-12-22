@@ -33,6 +33,7 @@ Anvil-Layouts lets you design a page once, then reuse it in as many notes as you
   - [Fill in a note's text with a form](#fill-in-a-notes-text-with-a-form)
   - [Edit text right on the page](#edit-text-right-on-the-page)
   - [Fold note sections into the layout block](#fold-note-sections-into-the-layout-block)
+  - [Show another note's layout block](#show-another-notes-layout-block)
   - [Use the Anvil sidebar](#use-the-anvil-sidebar)
 - [The layout editor](#the-layout-editor)
   - [Open the editor](#open-the-editor)
@@ -260,6 +261,25 @@ A block can show a section of the note (everything under a heading). The section
 2. Run **Anvil-Layouts: Fold sections into the layout block** from the command palette.
 
 A message says how many sections were folded. If a section can't be folded safely, a dialog explains why and, where it can, offers to fix it.
+
+### Show another note's layout block
+
+To show one note's layout in another, such as a character's card in the note of the town they live in, write a layout block with a `show:` line in place of `layout:`, linking to the note:
+
+````markdown
+```anvil-layouts
+show: "[[Quercus robur#Infobox]]"
+```
+````
+
+It draws that note's layout block as it is there, with that note's properties and text, and draws it again when the note changes. After the `#` comes which of the note's layout blocks to show:
+
+- **A heading**: the first layout block under it.
+- **`^` and a block id**: the layout block with that id on the line after it, as Obsidian writes `^facts` after a block you link to.
+- **A layout's name or id**: the first layout block using that layout.
+- **Nothing**: the note's first layout block.
+
+`[[#Infobox]]` shows a layout block of the same note. A block that shows another has no **Fill in** button, and its text can't be edited on the page: change it in its own note. Rename or move that note and the `show:` lines follow it.
 
 ### Use the Anvil sidebar
 
@@ -956,6 +976,7 @@ You use Anvil-Layouts on several devices and one has a newer version. Update the
 - Saving in **Fill in**, or editing text on the page, writes that layout block's entries.
 - **Fold sections into the layout block** moves sections into the layout block.
 - Saving a layout and accepting the offer to update notes changes block names and the order of entries in those notes' layout blocks.
+- Renaming or moving a note that other notes show with `show:` changes their `show:` lines to match, as Obsidian does for links outside code blocks.
 - Installing the samples adds new notes.
 
 Your notes stay ordinary Markdown. Without the plugin, a layout block shows as a plain code block, and all your text is still there.

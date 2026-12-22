@@ -11,12 +11,22 @@ import { attachInlineEditing } from "./inline-edit";
 import { LAYOUTS_BLOCK_LANGUAGE } from "./kit";
 import { LayoutRenderChild, exampleFence, noteBlocks, renderErrorBox } from "./renderer";
 import { InstanceSpec, LayoutTemplate } from "./types";
+import { LayoutWindow } from "./layout-window";
+import { readShowLink } from "./kit/show-links";
+import { keepShowLinks } from "./kit/keep-show-links";
 
 export function registerLayoutBlock(plugin: AnvilLayoutsPlugin): void {
 	plugin.registerMarkdownCodeBlockProcessor(LAYOUTS_BLOCK_LANGUAGE, (source, el, ctx) => drawBlock(plugin, source, el, ctx));
+	// Windows follow the notes they show when those are renamed.
+	keepShowLinks(plugin, [LAYOUTS_BLOCK_LANGUAGE]);
 }
 
 function drawBlock(plugin: AnvilLayoutsPlugin, source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext): void {
+	// A window onto another note's layout block.
+	if (readShowLink(source)) {
+		ctx.addChild(new LayoutWindow(el.createDiv(), plugin.app, plugin, source, ctx.sourcePath));
+		return;
+	}
 	let spec: InstanceSpec | null = null;
 	try {
 		spec = (parseYaml(source) ?? null) as InstanceSpec | null;
