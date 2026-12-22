@@ -1,5 +1,7 @@
 import { App, Modal, Notice, Setting, TFile, parseYaml } from "obsidian";
 import { processNote } from "./kit";
+import { sameValue } from "./kit/same";
+import { guardUnsaved, UnsavedGuard } from "./kit/ui/unsaved";
 import { ImagePickerModal } from "./editor/image-picker";
 import { FillableBlock, fenceSource, fillableBlocks, findLayoutFence, setBlockTexts } from "./fill-in";
 import { noteBlocks } from "./renderer";
@@ -14,6 +16,7 @@ export class FillInModal extends Modal {
 	private fields: FillableBlock[];
 	private initial: Record<string, string> = {};
 	private values: Record<string, string> = {};
+	private guard: UnsavedGuard;
 
 	constructor(
 		app: App,
@@ -25,6 +28,11 @@ export class FillInModal extends Modal {
 	) {
 		super(app);
 		this.fields = fillableBlocks(template, lookup);
+		this.guard = guardUnsaved(this, {
+			changed: () => !sameValue(this.values, this.initial),
+			save: () => this.save(),
+			message: `What you filled in for “${file.basename}” isn't saved.`,
+		});
 	}
 
 	/** Whether this layout has anything for a note to fill in. */
@@ -61,7 +69,12 @@ export class FillInModal extends Modal {
 		}
 
 		new Setting(contentEl)
-			.addButton((b) => b.setButtonText("Cancel").onClick(() => this.close()))
+			.addButton((b) =>
+				b.setButtonText("Cancel").onClick(() => {
+					this.guard.leave();
+					this.close();
+				})
+			)
 			.addButton((b) =>
 				b
 					.setButtonText("Save")
@@ -137,6 +150,7 @@ export class FillInModal extends Modal {
 		for (const [id, value] of Object.entries(this.values)) {
 			if (value !== this.initial[id]) changed[id] = value.trim() === "" ? undefined : value;
 		}
+		this.guard.leave();
 		this.close();
 		if (Object.keys(changed).length === 0) return;
 
