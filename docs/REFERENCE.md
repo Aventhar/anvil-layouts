@@ -861,7 +861,7 @@ Anvil-Layouts is part of the **Anvil suite**: plugins for Obsidian by the same a
 | [Anvil-Layouts](https://github.com/Aventhar/anvil-layouts) | Design a page once and reuse it across notes, filled from each note's properties or typed in place. |
 | [Anvil-Tools](https://github.com/Aventhar/anvil-tools) | Everyday helpers, each off until you want it: fonts, glyphs, folding, views, backups and more. |
 | [Anvil-Landmarks](https://github.com/Aventhar/anvil-landmarks) | Turn any picture into a scene to explore: zoom, layers, measuring and travel time, and landmarks that link to notes. |
-| [Anvil-Chronicles](https://github.com/Aventhar/anvil-chronicles) (beta) | Calendars for the worlds you build, with your own months, weeks, eras and moons, and timelines of the events in your notes. |
+| [Anvil-Chronicles](https://github.com/Aventhar/anvil-chronicles) | Calendars for the worlds you build, with your own months, weeks, eras and moons, and timelines of the events in your notes. |
 
 What they share:
 

@@ -900,7 +900,7 @@ Anvil-Layouts is part of the Anvil suite: Obsidian plugins by the same author th
   - **Fold properties** can leave notes that hold a layout unfolded, so the properties the layout reads stay in view while you fill them in.
   - **Inline glyphs** work inside layouts, so a statblock can show symbols from an icon font.
 - **[Anvil-Landmarks](https://github.com/Aventhar/anvil-landmarks)** turns a picture or map into a scene you can explore: zoom in, add layers, measure distances, and place landmarks that link to notes. With Anvil-Layouts, a block can [show lengths in your unit](#show-lengths-in-your-unit), using Anvil-Landmarks' units, your own included.
-- **[Anvil-Chronicles](https://github.com/Aventhar/anvil-chronicles)** (in beta) gives the worlds you build calendars of their own, and timelines of the events in your notes. With Anvil-Layouts, a block can [show dates in your calendar](#show-dates-in-your-calendar).
+- **[Anvil-Chronicles](https://github.com/Aventhar/anvil-chronicles)** gives the worlds you build calendars of their own, and timelines of the events in your notes. With Anvil-Layouts, a block can [show dates in your calendar](#show-dates-in-your-calendar).
 
 What the plugins share:
 
