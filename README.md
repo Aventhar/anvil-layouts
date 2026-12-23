@@ -2,18 +2,28 @@
 
 Anvil-Layouts lets you design a page once, then reuse it in as many notes as you like: recipe cards, character sheets, book notes, magazine-style articles, encyclopedia entries. Each note fills the layout with its own text and properties, and your notes stay ordinary Markdown that still reads fine without the plugin.
 
-![The layout editor in Obsidian: the list of blocks at the top right, the settings for the selected block at the bottom left, and a live preview filled with a note's data at the bottom right](docs/anvil-layouts-editor.jpg)
+![The layout editor in Obsidian: the list of blocks at the top right, the table settings of the selected block at the bottom left, and a live preview of a fifth edition statblock filled with a note's data at the bottom right](docs/anvil-layouts-editor.jpg)
 
 <table>
 <tr>
-<td width="33%"><img src="docs/recipe-example.jpg" alt="A recipe card drawn by a layout, with a photo, cooking times and ingredients"></td>
-<td width="33%"><img src="docs/statblock-example.jpg" alt="A fantasy game statblock for an original creature, the Ashweaver Matriarch, drawn by a layout"></td>
-<td width="33%"><img src="docs/article-example.jpg" alt="A magazine feature about moon phases drawn by a layout, with two columns of text and a captioned figure"></td>
+<td width="33%"><img src="docs/recipe-card.jpg" alt="A recipe card drawn by a layout: a tilted photo of a cheeseburger beside the title, marks for time and heat, ingredients and a timing table beside a numbered method"></td>
+<td width="33%"><img src="docs/gazetteer-entry.jpg" alt="A gazetteer entry for an invented harbor town on parchment in a gilded frame: the article with a drop cap beside a fact box with a map, distances, dates and trade goods as pills"></td>
+<td width="33%"><img src="docs/magazine-feature.jpg" alt="A magazine feature about the Moon: a photo cover with the title over it, a drop-capped opening in two columns, a pull quote between double rules and a strip of the eight phases"></td>
 </tr>
 <tr>
-<td>A recipe card. Details the note leaves out don't appear.</td>
-<td>A statblock, with one pill per trait and stat lines that hide when empty.</td>
-<td>A magazine feature, with text in two columns and a captioned figure.</td>
+<td>A recipe card. Marks the note leaves out don't appear, and the timing table is a section of the note.</td>
+<td>A gazetteer entry. Lengths show in your unit and dates in your calendar, with Anvil-Landmarks and Anvil-Chronicles.</td>
+<td>A magazine feature, with a drop cap, two columns and a strip of figures sharing one saved style.</td>
+</tr>
+<tr>
+<td><img src="docs/pf2e-statblock.jpg" alt="A Pathfinder Second Edition statblock for an invented queen: trait pills, a band with her coat of arms and motto, and her stats, strikes and actions"></td>
+<td><img src="docs/pf2e-creature.jpg" alt="The same Pathfinder Second Edition statblock layout for an invented fire spider, with no coat of arms, so the band is left out"></td>
+<td><img src="docs/statblock-5e.jpg" alt="A fifth edition statblock for an invented undead captain, under a banner of a ruined keep in moonlight, with an ability table and its traits, actions and reactions"></td>
+</tr>
+<tr>
+<td>A Pathfinder Second Edition statblock. Rarity is colored by value, and each trait is a pill.</td>
+<td>The same layout for a creature with no art: the band for it is left out.</td>
+<td>A fifth edition statblock, its ability table and actions pulled from the note's sections.</td>
 </tr>
 </table>
 
@@ -180,11 +190,11 @@ To change the heading for this note only, point at the card and select **Fill in
 
 ### Try the sample layouts
 
-Four finished layouts, each with a note that uses it, show what the plugin can do: a recipe card, a Pathfinder-style statblock, a magazine feature and an encyclopedia article.
+Five finished layouts and the notes that use them show what the plugin can do: a recipe card, a magazine feature, a gazetteer entry, and statblocks for Pathfinder Second Edition and fifth edition. Most are set in the Reach, the made-up world the other Anvil plugins' samples share.
 
 1. Open **Settings → Anvil-Layouts**.
 2. Under **Samples**, find **Sample layouts** and select **Install…**.
-3. Choose a **Folder** (it's `Anvil/Samples/Anvil-Layouts Examples` unless you change it). A new folder is made if needed.
+3. Choose a **Folder** (it's `Anvil/Samples/Layouts` unless you change it). A new folder is made if needed.
 4. Select **Install**.
 
 The samples are downloaded from GitHub (about 1 MB) and put in that folder. Open any of the sample notes to see its layout, then open the editor to see how it is built. A file already in that folder with the same name is kept, not replaced. The [examples page](examples/README.md) says what each sample shows.
@@ -296,7 +306,7 @@ with it, one section each:
 - **Tools (vault)** (Anvil-Tools): the last backup with **Back up now**, the trash and the
   spelling list.
 
-![A note with a map and an encyclopedia layout, and the Anvil sidebar beside it: the Landmarks section folded, then Layouts with the layout the note uses, Tools (note) with its properties, hidden properties, lock and glyphs, and Tools (vault) with the last backup, the trash and the spelling list](docs/anvil-sidebar.jpg)
+![A note with a map window and a gazetteer layout, and the Anvil sidebar beside it: Layouts with the layout the note uses, Landmarks and Chronicles folded, Tools (note) with its properties, hidden properties, lock and glyphs, and Tools (vault) with the last backup, the trash and the spelling list](docs/anvil-sidebar.jpg)
 
 *The Anvil sidebar with all three plugins installed. Landmarks is folded here; select its heading to open it.*
 
@@ -872,7 +882,7 @@ Under **Saved presets**, each value you saved with a setting's bookmark button i
 ### Files and fonts
 
 - **Use Anvil folder location from Anvil-Tools settings**: on by default. When on, Anvil-Layouts uses the Anvil folder set in Anvil-Tools, and changing it here changes it for every Anvil plugin. When off, Anvil-Layouts keeps its own folder and its own colors, apart from the other Anvil plugins. It is grayed out while Anvil-Tools isn't installed or is turned off.
-- **Anvil folder**: the folder where Anvil-Layouts keeps its files: `Exports`, `Images` (pictures that come with imported layouts) and its samples, in `Samples/Anvil-Layouts Examples`. It is `Anvil` unless you change it. A change is taken when you leave the field or press Enter. It moves `Images`, the samples and the shared colors file to the new place, and links follow. The other Anvil plugins' samples and exports stay where they are.
+- **Anvil folder**: the folder where Anvil-Layouts keeps its files: `Exports`, `Images` (pictures that come with imported layouts) and its samples, in `Samples/Layouts`. It is `Anvil` unless you change it. A change is taken when you leave the field or press Enter. It moves `Images`, the samples and the shared colors file to the new place, and links follow. The other Anvil plugins' samples and exports stay where they are.
 - **Fonts**: says where fonts come from now (Anvil-Tools). If you have fonts from Anvil-Layouts 1.x, they are listed here with **Hand over to Anvil-Tools**. See [Fonts from Anvil-Layouts 1.x](#fonts-from-anvil-layouts-1x).
 
 Folding a note's properties as it opens is no longer part of Anvil-Layouts. It is now **Fold properties** in Anvil-Tools.
@@ -985,7 +995,7 @@ Your notes stay ordinary Markdown. Without the plugin, a layout block shows as a
 
 - `Exports`: layouts, saved styles, presets and colors you export.
 - `Images`: pictures that came with imported layouts.
-- `Samples/Anvil-Layouts Examples`: the sample layouts' notes and pictures, if you install them (or the folder you choose).
+- `Samples/Layouts`: the sample layouts' notes and pictures, if you install them (or the folder you choose).
 - `Palettes/palette.json`: your named colors, shared with the other Anvil plugins.
 
 Handing fonts over to Anvil-Tools sends their old copies to the trash once Anvil-Tools has its own.

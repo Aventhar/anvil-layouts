@@ -5,7 +5,7 @@
 
 import type { OwnFolder } from "./kit/anvil-folder";
 import { DEFAULT_ANVIL_FOLDER, anvilSubfolderOf, cleanAnvilFolder } from "./kit/folders";
-import { SAMPLES_ROOT } from "./samples";
+import { SAMPLES_FOLDER, SAMPLES_ROOT } from "./samples";
 
 /** The folder every Anvil plugin keeps its files under, unless the user moves it. */
 export { DEFAULT_ANVIL_FOLDER };
@@ -21,10 +21,11 @@ export function anvilFolder(folder: string | undefined): string {
  * folder, which holds every Anvil plugin's samples, and not Exports, which is shared.
  */
 export function ownFolders(root: string): OwnFolder[] {
-	const samples = `${anvilSubfolderOf(root, "samples")}/${SAMPLES_ROOT}`;
+	// The samples' folder, and the one they had before 2.14 ("Samples/Anvil-Layouts Examples").
+	const samples = [SAMPLES_FOLDER, SAMPLES_ROOT].map((name) => `${anvilSubfolderOf(root, "samples")}/${name}`);
 	return [
 		{ name: "Images", path: anvilSubfolderOf(root, "images") },
-		{ name: samples.slice(cleanAnvilFolder(root).length + 1), path: samples },
+		...samples.map((path) => ({ name: path.slice(cleanAnvilFolder(root).length + 1), path })),
 	];
 }
 

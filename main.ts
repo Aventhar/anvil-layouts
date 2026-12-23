@@ -1,6 +1,6 @@
 import { Events, Notice, Platform, Plugin, TFile, WorkspaceLeaf, normalizePath } from "obsidian";
 import { EDITOR_VIEW_TYPE, EditorStart, LayoutEditorModal, LayoutEditorView } from "./src/editor/view";
-import { SAMPLES_ROOT } from "./src/samples";
+import { SAMPLES_FOLDER } from "./src/samples";
 import { FontEntry, fontFamilyValue, isFontKey } from "./src/font-names";
 import { CopiedStyle } from "./src/editor/style-copy";
 import { SavedStyle, bakeStyleInto, styleIdFor, usesOf } from "./src/saved-styles";
@@ -366,7 +366,7 @@ export default class AnvilLayoutsPlugin extends Plugin implements TemplateLookup
 
 	/** Where sample layouts are offered to go: their own folder in Samples, the one that moves with the Anvil folder. */
 	samplesFolder(): string {
-		return normalizePath(`${anvilSubfolderOf(this.data.folder, "samples")}/${SAMPLES_ROOT}`);
+		return normalizePath(`${anvilSubfolderOf(this.data.folder, "samples")}/${SAMPLES_FOLDER}`);
 	}
 
 	// ------------------------------------------------------------------ editor --

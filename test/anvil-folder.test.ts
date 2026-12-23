@@ -9,12 +9,13 @@ describe("the Anvil folder's own folders", () => {
 	it("are Images and this plugin's samples, never the whole Samples folder", () => {
 		expect(ownFolders("Ω Assets/Anvil")).toEqual([
 			{ name: "Images", path: "Ω Assets/Anvil/Images" },
+			{ name: "Samples/Layouts", path: "Ω Assets/Anvil/Samples/Layouts" },
 			{ name: `Samples/${SAMPLES_ROOT}`, path: `Ω Assets/Anvil/Samples/${SAMPLES_ROOT}` },
 		]);
 	});
 
 	it("follow an empty folder setting to the default", () => {
-		expect(ownFolders("").map((f) => f.path)).toEqual(["Anvil/Images", `Anvil/Samples/${SAMPLES_ROOT}`]);
+		expect(ownFolders("").map((f) => f.path)).toEqual(["Anvil/Images", "Anvil/Samples/Layouts", `Anvil/Samples/${SAMPLES_ROOT}`]);
 	});
 });
 

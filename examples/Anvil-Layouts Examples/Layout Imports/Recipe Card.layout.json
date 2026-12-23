@@ -1,317 +1,345 @@
 {
-  "formatVersion": 1,
-  "primary": "recipe-card",
-  "templates": {
-    "recipe-card": {
-      "id": "recipe-card",
-      "name": "Recipe Card",
-      "schemaVersion": 1,
-      "description": "A recipe: hero, meta marks, ingredients beside the method.",
-      "root": {
-        "id": "root",
-        "type": "container",
-        "style": {
-          "pageAlign": "center"
-        },
-        "layout": {
-          "mode": "grid",
-          "columns": [
-            "1fr"
-          ],
-          "gap": "18px"
-        },
-        "children": [
-          {
-            "id": "hero",
-            "type": "container",
-            "layout": {
-              "mode": "grid",
-              "columns": [
-                "minmax(0, 1fr)",
-                "minmax(0, 1fr)"
-              ],
-              "gap": "22px",
-              "align": "center"
-            },
-            "style": {
-              "padding": "6px 0 2px 0"
-            },
-            "children": [
-              {
-                "id": "photo",
-                "type": "image",
-                "style": {
-                  "imageWidth": "100%",
-                  "imageHeight": "260px",
-                  "imageFit": "cover",
-                  "imagePosition": "center",
-                  "borderRadius": "12px"
-                },
-                "content": {
-                  "source": "literal",
-                  "value": "Anvil-Layouts Examples/Attachments/photos/burger.jpg",
-                  "alt": "A cheeseburger, cheese folded over the patty"
-                }
-              },
-              {
-                "id": "headline_stack",
-                "type": "container",
-                "layout": {
-                  "mode": "stack"
-                },
-                "children": [
-                  {
-                    "id": "title",
-                    "type": "heading",
-                    "level": 1,
-                    "style": {
-                      "fontSize": "44px",
-                      "color": "var(--text-normal)",
-                      "textAlign": "left"
-                    },
-                    "content": {
-                      "source": "property",
-                      "property": "title",
-                      "fallback": "literal",
-                      "value": "Untitled Recipe"
-                    }
-                  },
-                  {
-                    "id": "tagline",
-                    "type": "markdown",
-                    "hideWhenEmpty": true,
-                    "style": {
-                      "textAlign": "left",
-                      "fontSize": "18px",
-                      "color": "var(--text-muted)",
-                      "padding": "10px 0 0 0"
-                    },
-                    "content": {
-                      "source": "property",
-                      "property": "tagline"
-                    }
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "id": "marks",
-            "type": "container",
-            "hideWhenEmpty": true,
-            "layout": {
-              "mode": "row",
-              "gap": "8px",
-              "align": "center",
-              "justify": "center"
-            },
-            "children": [
-              {
-                "id": "mark_time",
-                "type": "markdown",
-                "hideWhenEmpty": true,
-                "style": {
-                  "backgroundImage": "Anvil-Layouts Examples/Attachments/icons/icon-clock.svg",
-                  "backgroundSize": "18px",
-                  "backgroundPosition": "13px center",
-                  "backgroundRepeat": "no-repeat",
-                  "padding": "7px 15px 7px 39px",
-                  "border": "1px solid var(--background-modifier-border)",
-                  "borderRadius": "999px",
-                  "fontSize": "14px"
-                },
-                "content": {
-                  "source": "property",
-                  "property": "time"
-                }
-              },
-              {
-                "id": "mark_serves",
-                "type": "markdown",
-                "hideWhenEmpty": true,
-                "style": {
-                  "backgroundImage": "Anvil-Layouts Examples/Attachments/icons/icon-servings.svg",
-                  "backgroundSize": "18px",
-                  "backgroundPosition": "13px center",
-                  "backgroundRepeat": "no-repeat",
-                  "padding": "7px 15px 7px 39px",
-                  "border": "1px solid var(--background-modifier-border)",
-                  "borderRadius": "999px",
-                  "fontSize": "14px"
-                },
-                "content": {
-                  "source": "property",
-                  "property": "serves"
-                }
-              },
-              {
-                "id": "mark_heat",
-                "type": "markdown",
-                "hideWhenEmpty": true,
-                "style": {
-                  "backgroundImage": "Anvil-Layouts Examples/Attachments/icons/icon-flame.svg",
-                  "backgroundSize": "18px",
-                  "backgroundPosition": "13px center",
-                  "backgroundRepeat": "no-repeat",
-                  "padding": "7px 15px 7px 39px",
-                  "border": "1px solid var(--background-modifier-border)",
-                  "borderRadius": "999px",
-                  "fontSize": "14px"
-                },
-                "content": {
-                  "source": "property",
-                  "property": "heat"
-                }
-              },
-              {
-                "id": "mark_course",
-                "type": "markdown",
-                "hideWhenEmpty": true,
-                "style": {
-                  "backgroundImage": "Anvil-Layouts Examples/Attachments/icons/icon-knife-fork.svg",
-                  "backgroundSize": "18px",
-                  "backgroundPosition": "13px center",
-                  "backgroundRepeat": "no-repeat",
-                  "padding": "7px 15px 7px 39px",
-                  "border": "1px solid var(--background-modifier-border)",
-                  "borderRadius": "999px",
-                  "fontSize": "14px"
-                },
-                "content": {
-                  "source": "property",
-                  "property": "course"
-                }
-              },
-              {
-                "id": "mark_diet",
-                "type": "markdown",
-                "hideWhenEmpty": true,
-                "style": {
-                  "backgroundImage": "Anvil-Layouts Examples/Attachments/icons/icon-leaf.svg",
-                  "backgroundSize": "18px",
-                  "backgroundPosition": "13px center",
-                  "backgroundRepeat": "no-repeat",
-                  "padding": "7px 15px 7px 39px",
-                  "border": "1px solid var(--background-modifier-border)",
-                  "borderRadius": "999px",
-                  "fontSize": "14px"
-                },
-                "content": {
-                  "source": "property",
-                  "property": "diet"
-                }
-              }
-            ]
-          },
-          {
-            "id": "body",
-            "type": "container",
-            "layout": {
-              "mode": "grid",
-              "columns": [
-                "minmax(230px, 1fr)",
-                "minmax(0, 2fr)"
-              ],
-              "gap": "20px",
-              "align": "start"
-            },
-            "children": [
-              {
-                "id": "shopping",
-                "type": "container",
-                "layout": {
-                  "mode": "stack"
-                },
-                "style": {
-                  "padding": "16px 18px 18px 18px",
-                  "borderRadius": "12px",
-                  "background": "var(--background-secondary)",
-                  "border": "1px solid var(--background-modifier-border)"
-                },
-                "children": [
-                  {
-                    "id": "ing_icon",
-                    "type": "image",
-                    "style": {
-                      "imageWidth": "22px",
-                      "imageAlign": "left",
-                      "imageRecolor": "var(--text-accent)",
-                      "padding": "0 0 6px 0"
-                    },
-                    "content": {
-                      "source": "literal",
-                      "value": "Anvil-Layouts Examples/Attachments/icons/icon-leaf.svg",
-                      "alt": "Ingredients"
-                    }
-                  },
-                  {
-                    "id": "ingredients",
-                    "type": "markdown",
-                    "style": {
-                      "fontSize": "15px"
-                    },
-                    "content": {
-                      "source": "property",
-                      "property": "ingredients",
-                      "label": "**Ingredients**",
-                      "fallback": "literal",
-                      "value": "_Add an `ingredients` list to this note._"
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "method",
-                "type": "markdown",
-                "style": {
-                  "padding": "2px",
-                  "fontSize": "16px"
-                },
-                "content": {
-                  "source": "literal",
-                  "label": "**Method**",
-                  "placeholder": "Write the method under method: in the note."
-                }
-              }
-            ]
-          },
-          {
-            "id": "tip",
-            "type": "markdown",
-            "hideWhenEmpty": true,
-            "style": {
-              "padding": "14px 16px",
-              "borderRadius": "12px",
-              "border": "1px solid var(--text-accent)",
-              "fontSize": "15px",
-              "labelColor": "var(--text-accent)"
-            },
-            "content": {
-              "source": "literal",
-              "label": "**Tip** "
-            }
-          },
-          {
-            "id": "rule",
-            "type": "divider"
-          },
-          {
-            "id": "source",
-            "type": "markdown",
-            "hideWhenEmpty": true,
-            "style": {
-              "fontSize": "13px",
-              "color": "var(--text-faint)",
-              "textAlign": "right"
-            },
-            "content": {
-              "source": "property",
-              "property": "source",
-              "label": "Source: "
-            }
-          }
-        ]
-      }
-    }
-  }
+	"formatVersion": 3,
+	"primary": "recipe-card",
+	"templates": {
+		"recipe-card": {
+			"id": "recipe-card",
+			"name": "Recipe Card",
+			"schemaVersion": 1,
+			"description": "A recipe: a tilted photo beside the title, marks for time and heat, ingredients and a timing table beside a numbered method.",
+			"root": {
+				"id": "root",
+				"type": "container",
+				"layout": {
+					"mode": "grid",
+					"columns": [
+						"1fr"
+					],
+					"gap": "18px"
+				},
+				"style": {
+					"pageAlign": "center",
+					"maxWidth": "980px"
+				},
+				"children": [
+					{
+						"id": "hero",
+						"type": "container",
+						"layout": {
+							"mode": "grid",
+							"columns": [
+								"minmax(0, 1fr)",
+								"minmax(0, 1.1fr)"
+							],
+							"gap": "26px",
+							"align": "center"
+						},
+						"style": {
+							"padding": "4px 0 8px 0"
+						},
+						"children": [
+							{
+								"id": "photo",
+								"type": "image",
+								"style": {
+									"imageWidth": "100%",
+									"imageAspect": "4 / 3",
+									"imageFit": "cover",
+									"imageRadius": "18px",
+									"imageShadow": "0 14px 30px rgba(0, 0, 0, 0.45)",
+									"imageRotate": -2,
+									"padding": "10px"
+								},
+								"content": {
+									"source": "property",
+									"property": "photo",
+									"fallback": "literal",
+									"value": "Anvil-Layouts Examples/Assets/photos/burger.jpg",
+									"alt": "A cheeseburger, cheese folded over the patty"
+								}
+							},
+							{
+								"id": "headline",
+								"type": "container",
+								"layout": {
+									"mode": "stack"
+								},
+								"children": [
+									{
+										"id": "course",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "course"
+										},
+										"style": {
+											"color": "var(--anvil-color-recipe-ketchup, #c8442c)",
+											"fontSize": "13px",
+											"fontWeight": "700",
+											"letterSpacing": "0.18em",
+											"textTransform": "uppercase"
+										},
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "title",
+										"type": "heading",
+										"level": 1,
+										"style": {
+											"fontSize": "32px",
+											"fontWeight": "800",
+											"lineHeight": "1.02",
+											"letterSpacing": "-0.02em",
+											"textWrap": "balance",
+											"padding": "6px 0 0 0"
+										},
+										"content": {
+											"source": "property",
+											"property": "title",
+											"fallback": "literal",
+											"value": "Untitled recipe"
+										}
+									},
+									{
+										"id": "tagline",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "tagline"
+										},
+										"style": {
+											"fontSize": "19px",
+											"fontStyle": "italic",
+											"color": "var(--text-muted)",
+											"padding": "12px 0 0 0",
+											"textWrap": "pretty"
+										},
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "marks",
+										"type": "container",
+										"layout": {
+											"mode": "row",
+											"gap": "8px",
+											"align": "center"
+										},
+										"style": {
+											"padding": "18px 0 0 0"
+										},
+										"children": [
+											{
+												"id": "mark_time",
+												"type": "markdown",
+												"content": {
+													"source": "property",
+													"property": "time"
+												},
+												"style": {
+													"backgroundImage": "Anvil-Layouts Examples/Assets/icons/icon-clock.svg"
+												},
+												"savedStyle": "recipe-mark",
+												"hideWhenEmpty": true
+											},
+											{
+												"id": "mark_serves",
+												"type": "markdown",
+												"content": {
+													"source": "property",
+													"property": "serves"
+												},
+												"style": {
+													"backgroundImage": "Anvil-Layouts Examples/Assets/icons/icon-servings.svg"
+												},
+												"savedStyle": "recipe-mark",
+												"hideWhenEmpty": true
+											},
+											{
+												"id": "mark_heat",
+												"type": "markdown",
+												"content": {
+													"source": "property",
+													"property": "heat"
+												},
+												"style": {
+													"backgroundImage": "Anvil-Layouts Examples/Assets/icons/icon-flame.svg"
+												},
+												"savedStyle": "recipe-mark",
+												"hideWhenEmpty": true
+											},
+											{
+												"id": "mark_diet",
+												"type": "markdown",
+												"content": {
+													"source": "property",
+													"property": "diet"
+												},
+												"style": {
+													"backgroundImage": "Anvil-Layouts Examples/Assets/icons/icon-leaf.svg"
+												},
+												"savedStyle": "recipe-mark",
+												"hideWhenEmpty": true
+											}
+										]
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "rule_top",
+						"type": "divider",
+						"style": {
+							"dividerColor": "var(--anvil-color-recipe-mustard, #e3a72f)",
+							"dividerThickness": "2px",
+							"dividerLength": "100%",
+							"dividerSpacing": "4px",
+							"dividerOrnament": "✦ ✦ ✦"
+						}
+					},
+					{
+						"id": "body",
+						"type": "container",
+						"layout": {
+							"mode": "grid",
+							"columns": [
+								"minmax(240px, 1fr)",
+								"minmax(0, 1.8fr)"
+							],
+							"gap": "28px",
+							"align": "start"
+						},
+						"children": [
+							{
+								"id": "shopping",
+								"type": "container",
+								"layout": {
+									"mode": "stack"
+								},
+								"style": {
+									"padding": "20px 22px",
+									"borderRadius": "16px",
+									"background": "var(--background-secondary)",
+									"border": "1px solid var(--background-modifier-border)",
+									"printBreak": "keep"
+								},
+								"children": [
+									{
+										"id": "ingredients",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "ingredients",
+											"label": "Ingredients",
+											"fallback": "literal",
+											"value": "_Add an `ingredients` list to this note._"
+										},
+										"style": {
+											"fontSize": "15px",
+											"listBullet": "◆",
+											"listMarkerColor": "var(--anvil-color-recipe-mustard, #e3a72f)",
+											"listSpacing": "7px",
+											"labelColor": "var(--anvil-color-recipe-mustard, #e3a72f)"
+										}
+									},
+									{
+										"id": "timing",
+										"type": "markdown",
+										"content": {
+											"source": "section",
+											"heading": "Timing",
+											"label": "Timing"
+										},
+										"style": {
+											"fontSize": "14px",
+											"padding": "16px 0 0 0",
+											"labelColor": "var(--anvil-color-recipe-mustard, #e3a72f)",
+											"tableWidth": "full",
+											"tableLines": "rows",
+											"tableLineColor": "color-mix(in srgb, var(--anvil-color-recipe-mustard, #e3a72f) 35%, transparent)",
+											"tableHeaderBackground": "transparent",
+											"tableHeaderColor": "var(--anvil-color-recipe-mustard, #e3a72f)",
+											"tableCellPadding": "5px 8px",
+											"numbers": "tabular-nums"
+										},
+										"hideWhenEmpty": true
+									}
+								]
+							},
+							{
+								"id": "method",
+								"type": "markdown",
+								"content": {
+									"source": "literal",
+									"label": "Method",
+									"placeholder": "Write the method under method: in the note."
+								},
+								"style": {
+									"fontSize": "16px",
+									"lineHeight": "1.6",
+									"labelColor": "var(--anvil-color-recipe-mustard, #e3a72f)",
+									"listNumbers": "decimal-leading-zero",
+									"listNumberFont": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+									"listMarkerColor": "var(--anvil-color-recipe-ketchup, #c8442c)",
+									"listSpacing": "10px",
+									"padding": "18px 4px 0 4px"
+								}
+							}
+						]
+					},
+					{
+						"id": "tip",
+						"type": "markdown",
+						"content": {
+							"source": "literal",
+							"label": "The trick"
+						},
+						"style": {
+							"padding": "14px 18px",
+							"border": "4px solid var(--anvil-color-recipe-ketchup, #c8442c)",
+							"borderSides": "left",
+							"borderRadius": "4px",
+							"background": "color-mix(in srgb, var(--anvil-color-recipe-ketchup, #c8442c) 10%, transparent)",
+							"labelColor": "var(--anvil-color-recipe-ketchup, #c8442c)",
+							"fontSize": "15px",
+							"fontStyle": "italic"
+						},
+						"hideWhenEmpty": true
+					},
+					{
+						"id": "source",
+						"type": "markdown",
+						"content": {
+							"source": "property",
+							"property": "source",
+							"label": "From "
+						},
+						"style": {
+							"fontSize": "12px",
+							"color": "var(--text-faint)",
+							"textAlign": "right"
+						},
+						"hideWhenEmpty": true
+					}
+				]
+			}
+		}
+	},
+	"styles": [
+		{
+			"id": "recipe-mark",
+			"name": "Recipe mark",
+			"style": {
+				"backgroundSize": "17px",
+				"backgroundPosition": "12px center",
+				"backgroundRepeat": "no-repeat",
+				"padding": "6px 14px 6px 36px",
+				"border": "1px solid var(--anvil-color-recipe-mustard, #e3a72f)",
+				"borderRadius": "999px",
+				"fontSize": "14px",
+				"fontWeight": "600",
+				"background": "color-mix(in srgb, var(--anvil-color-recipe-mustard, #e3a72f) 12%, transparent)"
+			}
+		}
+	]
 }

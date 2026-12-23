@@ -108,7 +108,7 @@ describe("the published samples", () => {
 		const used = notes.flatMap((n) =>
 			Array.from(text(n).matchAll(/^```anvil-layouts\nlayout: (\S+)/gm), (m) => m[1])
 		);
-		expect(ids.length).toBe(4);
+		expect(ids.length).toBe(5);
 		expect(new Set(used)).toEqual(new Set(ids));
 	});
 
@@ -116,7 +116,7 @@ describe("the published samples", () => {
 		const plan = planSamples(entries, "Somewhere Else");
 		const all = [...plan.notes.map(text), ...plan.layouts].join("\n");
 		expect(all).not.toContain(`${SAMPLES_ROOT}/`);
-		expect(plan.layouts).toHaveLength(4);
+		expect(plan.layouts).toHaveLength(5);
 		for (const layout of plan.layouts) parseBundle(layout);
 	});
 });

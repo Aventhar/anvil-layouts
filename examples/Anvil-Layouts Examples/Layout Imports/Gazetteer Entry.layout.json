@@ -1,0 +1,451 @@
+{
+	"formatVersion": 3,
+	"primary": "gazetteer-entry",
+	"templates": {
+		"gazetteer-entry": {
+			"id": "gazetteer-entry",
+			"name": "Gazetteer Entry",
+			"schemaVersion": 1,
+			"description": "A place in a campaign world, on parchment in a gilded frame: the article beside a fact box with a map, dates and distances.",
+			"fallbackFont": "Georgia",
+			"root": {
+				"id": "root",
+				"type": "container",
+				"layout": {
+					"mode": "grid",
+					"columns": [
+						"1fr"
+					],
+					"gap": "0px"
+				},
+				"style": {
+					"pageAlign": "center",
+					"maxWidth": "1000px",
+					"borderImage": "Anvil-Layouts Examples/Assets/gilded-frame.svg",
+					"borderImageSlice": "40",
+					"borderImageWidth": "26px",
+					"borderImageRepeat": "stretch",
+					"padding": "26px",
+					"background": "var(--anvil-color-reach-wood, #3a2410)",
+					"boxShadow": "0 18px 40px rgba(0, 0, 0, 0.55)"
+				},
+				"children": [
+					{
+						"id": "masthead",
+						"type": "container",
+						"layout": {
+							"mode": "grid",
+							"columns": [
+								"max-content",
+								"minmax(0, 1fr)"
+							],
+							"gap": "20px",
+							"align": "center"
+						},
+						"style": {
+							"background": "var(--anvil-color-reach-wood, #3a2410)",
+							"padding": "22px 28px",
+							"border": "1px solid var(--anvil-color-reach-gold, #c79a45)",
+							"frameWidth": "1px",
+							"frameStyle": "solid",
+							"frameColor": "var(--anvil-color-reach-gold, #c79a45)",
+							"frameGap": "-7px"
+						},
+						"children": [
+							{
+								"id": "emblem",
+								"type": "image",
+								"style": {
+									"imageWidth": "46px",
+									"imageRecolor": "var(--anvil-color-reach-gold, #c79a45)"
+								},
+								"content": {
+									"source": "property",
+									"property": "emblem",
+									"fallback": "literal",
+									"value": "Anvil-Layouts Examples/Assets/icons/icon-anchor.svg",
+									"alt": "Emblem"
+								}
+							},
+							{
+								"id": "names",
+								"type": "container",
+								"layout": {
+									"mode": "stack"
+								},
+								"children": [
+									{
+										"id": "region",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "region"
+										},
+										"style": {
+											"color": "var(--anvil-color-reach-gold, #c79a45)",
+											"fontSize": "12px",
+											"letterSpacing": "0.28em",
+											"textTransform": "uppercase"
+										},
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "title",
+										"type": "heading",
+										"level": 1,
+										"style": {
+											"fontFamily": "Luminari, \"Palatino Linotype\", Palatino, Georgia, serif",
+											"fontSize": "30px",
+											"fontWeight": "400",
+											"color": "#f3dc9a",
+											"lineHeight": "1.1",
+											"textShadow": "0 2px 0 rgba(0, 0, 0, 0.5)"
+										},
+										"content": {
+											"source": "property",
+											"property": "title",
+											"fallback": "literal",
+											"value": "Unnamed place"
+										}
+									},
+									{
+										"id": "epithet",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "epithet"
+										},
+										"style": {
+											"color": "#e8d6ab",
+											"fontFamily": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+											"fontStyle": "italic",
+											"fontSize": "17px"
+										},
+										"hideWhenEmpty": true
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "page",
+						"type": "container",
+						"layout": {
+							"mode": "grid",
+							"columns": [
+								"minmax(0, 1fr)",
+								"300px"
+							],
+							"gap": "28px",
+							"align": "start"
+						},
+						"style": {
+							"backgroundImage": "Anvil-Layouts Examples/Assets/parchment.svg",
+							"backgroundSize": "cover",
+							"padding": "26px 28px",
+							"color": "var(--anvil-color-reach-ink, #2b1d0e)",
+							"fontFamily": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif"
+						},
+						"children": [
+							{
+								"id": "article",
+								"type": "container",
+								"layout": {
+									"mode": "stack"
+								},
+								"style": {
+									"color": "var(--anvil-color-reach-ink, #2b1d0e)"
+								},
+								"children": [
+									{
+										"id": "lead",
+										"type": "markdown",
+										"content": {
+											"source": "literal",
+											"placeholder": "What the place is, in a paragraph."
+										},
+										"style": {
+											"fontSize": "18px",
+											"lineHeight": "1.6",
+											"dropCap": 3,
+											"textWrap": "pretty",
+											"padding": "0 0 6px 0"
+										}
+									},
+									{
+										"id": "body",
+										"type": "markdown",
+										"content": {
+											"source": "literal",
+											"placeholder": "The rest, with ## headings for its sections."
+										},
+										"style": {
+											"fontSize": "16px",
+											"lineHeight": "1.6",
+											"hyphens": "auto",
+											"textAlign": "justify",
+											"textIndent": "1.2em"
+										}
+									},
+									{
+										"id": "see_also",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "see-also",
+											"label": "See also"
+										},
+										"style": {
+											"fontSize": "14px",
+											"labelColor": "var(--anvil-color-reach-crimson, #7a1f1a)",
+											"padding": "12px 0 0 0",
+											"border": "1px solid var(--anvil-color-reach-gold, #c79a45)",
+											"borderSides": "top"
+										},
+										"hideWhenEmpty": true
+									}
+								]
+							},
+							{
+								"id": "infobox",
+								"type": "container",
+								"layout": {
+									"mode": "stack"
+								},
+								"style": {
+									"padding": "12px",
+									"background": "rgba(255, 248, 230, 0.55)",
+									"border": "1px solid var(--anvil-color-reach-gold, #c79a45)",
+									"boxShadow": "0 4px 14px rgba(58, 36, 16, 0.25)",
+									"printBreak": "keep"
+								},
+								"children": [
+									{
+										"id": "map",
+										"type": "image",
+										"style": {
+											"imageWidth": "100%",
+											"imageAspect": "4 / 3",
+											"imageFit": "cover",
+											"imagePosition": "30% 40%",
+											"imageBorderWidth": "1px",
+											"imageBorderColor": "var(--anvil-color-reach-wood, #3a2410)",
+											"imageSepia": 35,
+											"imageRadius": "2px"
+										},
+										"content": {
+											"source": "property",
+											"property": "map",
+											"alt": "Map"
+										},
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "map_caption",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "map-caption"
+										},
+										"style": {
+											"fontSize": "12px",
+											"fontStyle": "italic",
+											"color": "var(--anvil-color-reach-ink, #2b1d0e)",
+											"textAlign": "center",
+											"padding": "6px 0 0 0"
+										},
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "band_place",
+										"type": "markdown",
+										"content": {
+											"source": "literal",
+											"value": "The place"
+										},
+										"savedStyle": "reach-band"
+									},
+									{
+										"id": "kind",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "kind",
+											"label": "Kind"
+										},
+										"savedStyle": "reach-fact",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "ruler",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "ruler",
+											"label": "Ruled by"
+										},
+										"savedStyle": "reach-fact",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "population",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "population",
+											"label": "People"
+										},
+										"savedStyle": "reach-fact",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "harbor_depth",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "harbor-depth",
+											"label": "Harbor depth",
+											"unit": "ft"
+										},
+										"savedStyle": "reach-fact",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "from_ashbury",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "from-ashbury",
+											"label": "From Ashbury",
+											"unit": "km"
+										},
+										"savedStyle": "reach-fact",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "band_history",
+										"type": "markdown",
+										"content": {
+											"source": "literal",
+											"value": "Its history"
+										},
+										"savedStyle": "reach-band"
+									},
+									{
+										"id": "founded",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "founded",
+											"label": "Founded",
+											"dateCalendar": ""
+										},
+										"savedStyle": "reach-fact",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "charter",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "charter",
+											"label": "Charter",
+											"dateCalendar": ""
+										},
+										"savedStyle": "reach-fact",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "burned",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "burned",
+											"label": "Burned",
+											"dateCalendar": ""
+										},
+										"savedStyle": "reach-fact",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "band_trade",
+										"type": "markdown",
+										"content": {
+											"source": "literal",
+											"value": "Its trade"
+										},
+										"savedStyle": "reach-band"
+									},
+									{
+										"id": "trade_row",
+										"type": "container",
+										"layout": {
+											"mode": "row",
+											"gap": "5px",
+											"align": "center"
+										},
+										"style": {
+											"padding": "4px 0 0 0"
+										},
+										"children": [
+											{
+												"id": "trade",
+												"type": "markdown",
+												"content": {
+													"source": "property",
+													"property": "trade",
+													"eachItem": true
+												},
+												"style": {
+													"fontSize": "13px",
+													"color": "var(--anvil-color-reach-ink, #2b1d0e)",
+													"padding": "2px 10px",
+													"border": "1px solid var(--anvil-color-reach-gold, #c79a45)",
+													"borderRadius": "999px",
+													"background": "rgba(255, 255, 255, 0.35)"
+												},
+												"hideWhenEmpty": true
+											}
+										]
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+	"styles": [
+		{
+			"id": "reach-fact",
+			"name": "Reach fact row",
+			"style": {
+				"labelPosition": "beside",
+				"labelColor": "var(--anvil-color-reach-crimson, #7a1f1a)",
+				"color": "var(--anvil-color-reach-ink, #2b1d0e)",
+				"fontSize": "14px",
+				"padding": "5px 2px",
+				"border": "1px solid color-mix(in srgb, var(--anvil-color-reach-gold, #c79a45) 55%, transparent)",
+				"borderSides": "bottom",
+				"smallCaps": "normal"
+			}
+		},
+		{
+			"id": "reach-band",
+			"name": "Reach band",
+			"style": {
+				"background": "var(--anvil-color-reach-wood, #3a2410)",
+				"color": "#f3dc9a",
+				"fontFamily": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+				"fontSize": "12px",
+				"letterSpacing": "0.2em",
+				"textTransform": "uppercase",
+				"textAlign": "center",
+				"padding": "4px 8px",
+				"margin": "12px 0 4px 0",
+				"borderRadius": "2px"
+			}
+		}
+	]
+}

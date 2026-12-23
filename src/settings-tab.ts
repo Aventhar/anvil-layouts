@@ -16,7 +16,7 @@ import {
 } from "./kit";
 import { LayoutImport, SAVED_STYLES_EXCHANGE } from "./layout-exchange";
 import { CustomPreset, EditorMode, removePreset } from "./presets";
-import { SAMPLES_ROOT } from "./samples";
+import { SAMPLES_FOLDER } from "./samples";
 import { SamplesModal } from "./samples-modal";
 import { SavedStyle } from "./saved-styles";
 import { DEFAULT_ANVIL_FOLDER, anvilFolder } from "./settings-data";
@@ -237,7 +237,7 @@ export class AnvilLayoutsSettingTab extends PluginSettingTab {
 						name: "Anvil folder",
 						desc: plugin.anvil.folderDesc(
 							"Anvil-Layouts keeps exports in its Exports folder, pictures that come with imported " +
-								`layouts in Images, and its samples in Samples/${SAMPLES_ROOT}. Changing it moves ` +
+								`layouts in Images, and its samples in Samples/${SAMPLES_FOLDER}. Changing it moves ` +
 								"Images and the samples."
 						),
 						render: (setting) => this.folderField(setting),

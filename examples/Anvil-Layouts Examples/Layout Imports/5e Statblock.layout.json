@@ -1,0 +1,429 @@
+{
+	"formatVersion": 3,
+	"primary": "statblock-5e",
+	"templates": {
+		"statblock-5e": {
+			"id": "statblock-5e",
+			"name": "5e Statblock",
+			"schemaVersion": 1,
+			"description": "A creature for fifth edition (2024) rules: its haunt as a banner, its vitals, an ability table and its traits and actions from the note's sections.",
+			"fallbackFont": "Georgia",
+			"root": {
+				"id": "root",
+				"type": "container",
+				"layout": {
+					"mode": "grid",
+					"columns": [
+						"1fr"
+					],
+					"gap": "0px"
+				},
+				"style": {
+					"pageAlign": "center",
+					"maxWidth": "680px",
+					"border": "2px solid var(--anvil-color-reach-wood, #3a2410)",
+					"frameWidth": "1px",
+					"frameStyle": "solid",
+					"frameColor": "var(--anvil-color-reach-gold, #c79a45)",
+					"frameGap": "3px",
+					"borderRadius": "3px",
+					"overflow": "hidden",
+					"boxShadow": "0 18px 40px rgba(0, 0, 0, 0.55)"
+				},
+				"children": [
+					{
+						"id": "banner",
+						"type": "container",
+						"layout": {
+							"mode": "stack"
+						},
+						"style": {
+							"backgroundImage": "Anvil-Layouts Examples/Assets/hollow-keep.svg",
+							"backgroundSize": "100% auto",
+							"backgroundPosition": "center top",
+							"backgroundRepeat": "no-repeat",
+							"background": "#06060b",
+							"padding": "218px 22px 16px 22px"
+						},
+						"children": [
+							{
+								"id": "nameplate",
+								"type": "container",
+								"layout": {
+									"mode": "grid",
+									"columns": [
+										"max-content",
+										"minmax(0, 1fr)",
+										"max-content"
+									],
+									"gap": "16px",
+									"align": "end"
+								},
+								"children": [
+									{
+										"id": "sigil",
+										"type": "image",
+										"style": {
+											"imageWidth": "34px",
+											"imageRecolor": "#f3dc9a"
+										},
+										"content": {
+											"source": "property",
+											"property": "sigil",
+											"fallback": "literal",
+											"value": "Anvil-Layouts Examples/Assets/icons/icon-broken-crown.svg",
+											"alt": "Sigil"
+										}
+									},
+									{
+										"id": "names",
+										"type": "container",
+										"layout": {
+											"mode": "stack"
+										},
+										"children": [
+											{
+												"id": "name",
+												"type": "heading",
+												"level": 2,
+												"style": {
+													"fontFamily": "Luminari, \"Palatino Linotype\", Palatino, Georgia, serif",
+													"fontSize": "26px",
+													"fontWeight": "400",
+													"color": "#f6ecd0",
+													"lineHeight": "1.1"
+												},
+												"content": {
+													"source": "property",
+													"property": "title",
+													"fallback": "literal",
+													"value": "Unnamed creature"
+												}
+											},
+											{
+												"id": "type",
+												"type": "markdown",
+												"content": {
+													"source": "property",
+													"property": "type"
+												},
+												"style": {
+													"color": "#c9d3e6",
+													"fontStyle": "italic",
+													"fontSize": "15px"
+												},
+												"hideWhenEmpty": true
+											}
+										]
+									},
+									{
+										"id": "cr",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "cr",
+											"label": "CR "
+										},
+										"style": {
+											"color": "#f6ecd0",
+											"fontSize": "14px",
+											"fontWeight": "700",
+											"letterSpacing": "0.08em",
+											"textAlign": "center",
+											"padding": "5px 12px",
+											"border": "1px solid #f3dc9a",
+											"borderRadius": "3px",
+											"background": "rgba(122, 32, 13, 0.85)"
+										},
+										"hideWhenEmpty": true
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "sheet",
+						"type": "container",
+						"layout": {
+							"mode": "stack"
+						},
+						"style": {
+							"backgroundImage": "Anvil-Layouts Examples/Assets/parchment.svg",
+							"backgroundSize": "cover",
+							"padding": "16px 22px 20px 22px",
+							"fontFamily": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+							"color": "var(--anvil-color-reach-ink, #2b1d0e)"
+						},
+						"children": [
+							{
+								"id": "vitals",
+								"type": "container",
+								"layout": {
+									"mode": "grid",
+									"columns": [
+										"1fr",
+										"1fr"
+									],
+									"gap": "0 20px"
+								},
+								"children": [
+									{
+										"id": "ac",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "ac",
+											"label": "**AC**"
+										},
+										"savedStyle": "statblock-5e-line",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "initiative",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "initiative",
+											"label": "**Initiative**"
+										},
+										"savedStyle": "statblock-5e-line",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "hp",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "hp",
+											"label": "**HP**"
+										},
+										"savedStyle": "statblock-5e-line",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "speed",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "speed",
+											"label": "**Speed**"
+										},
+										"savedStyle": "statblock-5e-line",
+										"hideWhenEmpty": true
+									}
+								]
+							},
+							{
+								"id": "abilities",
+								"type": "markdown",
+								"content": {
+									"source": "section",
+									"heading": "Abilities"
+								},
+								"style": {
+									"fontSize": "14px",
+									"margin": "8px 0",
+									"tableWidth": "full",
+									"tableLines": "rows",
+									"tableLineColor": "#c9b48a",
+									"tableHeaderBackground": "var(--anvil-color-statblock-red, #7a200d)",
+									"tableHeaderColor": "#f6ecd0",
+									"tableStripes": "rgba(122, 32, 13, 0.07)",
+									"tableCellPadding": "3px 6px",
+									"tableCellAlign": "middle",
+									"numbers": "tabular-nums",
+									"textAlign": "center",
+									"color": "var(--anvil-color-reach-ink, #2b1d0e)"
+								},
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "skills",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "skills",
+									"label": "**Skills**"
+								},
+								"savedStyle": "statblock-5e-line",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "vulnerabilities",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "vulnerabilities",
+									"label": "**Vulnerabilities**"
+								},
+								"savedStyle": "statblock-5e-line",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "resistances",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "resistances",
+									"label": "**Resistances**"
+								},
+								"savedStyle": "statblock-5e-line",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "immunities",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "immunities",
+									"label": "**Immunities**"
+								},
+								"savedStyle": "statblock-5e-line",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "senses",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "senses",
+									"label": "**Senses**"
+								},
+								"savedStyle": "statblock-5e-line",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "languages",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "languages",
+									"label": "**Languages**"
+								},
+								"savedStyle": "statblock-5e-line",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "rule_1",
+								"type": "divider",
+								"style": {
+									"dividerColor": "var(--anvil-color-statblock-red, #7a200d)",
+									"dividerThickness": "2px",
+									"dividerSpacing": "8px",
+									"dividerOrnament": "◆"
+								}
+							},
+							{
+								"id": "traits",
+								"type": "markdown",
+								"content": {
+									"source": "section",
+									"heading": "Traits",
+									"label": "**Traits**"
+								},
+								"savedStyle": "statblock-5e-part",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "actions",
+								"type": "markdown",
+								"content": {
+									"source": "section",
+									"heading": "Actions",
+									"label": "**Actions**"
+								},
+								"savedStyle": "statblock-5e-part",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "bonus_actions",
+								"type": "markdown",
+								"content": {
+									"source": "section",
+									"heading": "Bonus actions",
+									"label": "**Bonus Actions**"
+								},
+								"savedStyle": "statblock-5e-part",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "reactions",
+								"type": "markdown",
+								"content": {
+									"source": "section",
+									"heading": "Reactions",
+									"label": "**Reactions**"
+								},
+								"savedStyle": "statblock-5e-part",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "gm",
+								"type": "markdown",
+								"content": {
+									"source": "literal",
+									"label": "At the table"
+								},
+								"style": {
+									"fontSize": "14px",
+									"fontStyle": "italic",
+									"color": "#e8e2d0",
+									"labelColor": "#9fe0b0",
+									"padding": "12px 16px",
+									"margin": "14px 0 0 0",
+									"background": "#1a1a24",
+									"borderRadius": "6px",
+									"border": "1px solid #9fe0b0",
+									"borderSides": "left"
+								},
+								"hideWhenEmpty": true
+							}
+						]
+					},
+					{
+						"id": "source",
+						"type": "markdown",
+						"content": {
+							"source": "property",
+							"property": "source"
+						},
+						"style": {
+							"fontSize": "11px",
+							"color": "#9a927e",
+							"textAlign": "right",
+							"padding": "6px 12px",
+							"background": "#06060b"
+						},
+						"hideWhenEmpty": true
+					}
+				]
+			}
+		}
+	},
+	"styles": [
+		{
+			"id": "statblock-5e-line",
+			"name": "5e stat line",
+			"style": {
+				"color": "var(--anvil-color-reach-ink, #2b1d0e)",
+				"labelColor": "var(--anvil-color-statblock-red, #7a200d)",
+				"fontSize": "15px",
+				"lineHeight": "1.45",
+				"padding": "1px 0"
+			}
+		},
+		{
+			"id": "statblock-5e-part",
+			"name": "5e part",
+			"style": {
+				"fontSize": "15px",
+				"lineHeight": "1.5",
+				"color": "var(--anvil-color-reach-ink, #2b1d0e)",
+				"labelColor": "var(--anvil-color-statblock-red, #7a200d)",
+				"labelPosition": "above",
+				"paragraphSpacing": "0.5em",
+				"padding": "8px 0 0 0"
+			}
+		}
+	]
+}

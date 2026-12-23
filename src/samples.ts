@@ -1,5 +1,5 @@
 /**
- * The sample layouts: four finished layouts, the notes that use them and their
+ * The sample layouts: five finished layouts, the notes that use them and their
  * pictures, kept in the repository under examples/ and installed from Settings.
  * Each file is downloaded from the tag of the version installing it, and checked
  * against the fingerprint the build took of it.
@@ -10,6 +10,9 @@
 
 /** The one folder the samples sit in, and the folder every path inside them names. */
 export const SAMPLES_ROOT = "Anvil-Layouts Examples";
+
+/** The folder the samples are offered to go in, inside the Anvil folder's Samples: one per plugin. */
+export const SAMPLES_FOLDER = "Layouts";
 
 /** Where the layouts to import sit, inside the samples folder. */
 const LAYOUT_IMPORTS = "Layout Imports/";

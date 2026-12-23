@@ -268,7 +268,9 @@ export class LayoutEditor extends Component {
 
 		const previewPane = body.createDiv({ cls: "al-editor-pane al-editor-preview-pane" });
 		previewPane.createDiv({ cls: "al-editor-pane-title", text: "Preview" });
-		this.previewEl = previewPane.createDiv({ cls: "al-editor-preview" });
+		// Drawn as a note draws it: Obsidian's own table and list rules, which the Tables
+		// and Lists settings feed with their variables, only apply under markdown-rendered.
+		this.previewEl = previewPane.createDiv({ cls: "al-editor-preview markdown-rendered" });
 
 		// One listener on the container, not per render: the preview is rebuilt
 		// constantly and per-block handlers would have to be re-attached every time.

@@ -1,649 +1,636 @@
 {
-  "formatVersion": 4,
-  "primary": "pf2e-statblock",
-  "templates": {
-    "pf2e-statblock": {
-      "id": "pf2e-statblock",
-      "name": "PF2e Statblock",
-      "schemaVersion": 1,
-      "description": "A Pathfinder 2e creature: trait pills, ability scores and saves read from grouped properties, and one line per strike and ability.",
-      "root": {
-        "id": "root",
-        "type": "container",
-        "layout": {
-          "mode": "grid",
-          "columns": [
-            "1fr"
-          ],
-          "gap": "0px"
-        },
-        "style": {
-          "pageAlign": "center",
-          "maxWidth": "640px",
-          "backgroundImage": "Anvil-Layouts Examples/Attachments/parchment.svg",
-          "backgroundSize": "200px",
-          "backgroundRepeat": "repeat",
-          "border": "1px solid #b9a68a",
-          "borderRadius": "4px"
-        },
-        "children": [
-          {
-            "id": "header",
-            "type": "container",
-            "layout": {
-              "mode": "grid",
-              "columns": [
-                "max-content",
-                "minmax(0, 1fr)",
-                "max-content"
-              ],
-              "gap": "10px",
-              "align": "center"
-            },
-            "style": {
-              "background": "var(--anvil-color-pf2e-crimson, #6d1414)",
-              "padding": "9px 14px"
-            },
-            "children": [
-              {
-                "id": "sigil",
-                "type": "image",
-                "style": {
-                  "imageWidth": "24px",
-                  "imageRecolor": "var(--anvil-color-pf2e-cream, #f6ece0)",
-                  "imageAlign": "center"
-                },
-                "content": {
-                  "source": "property",
-                  "property": "sigil",
-                  "fallback": "literal",
-                  "value": "Anvil-Layouts Examples/Attachments/icons/icon-spider.svg",
-                  "alt": "Creature"
-                }
-              },
-              {
-                "id": "name",
-                "type": "heading",
-                "level": 2,
-                "style": {
-                  "color": "var(--anvil-color-pf2e-cream, #f6ece0)",
-                  "fontSize": "23px"
-                },
-                "content": {
-                  "source": "property",
-                  "property": "name",
-                  "fallback": "literal",
-                  "value": "Unnamed Creature"
-                }
-              },
-              {
-                "id": "level",
-                "type": "markdown",
-                "style": {
-                  "color": "var(--anvil-color-pf2e-cream, #f6ece0)",
-                  "fontSize": "16px",
-                  "textAlign": "right"
-                },
-                "content": {
-                  "source": "property",
-                  "property": "level",
-                  "fallback": "literal",
-                  "value": "CREATURE —"
-                }
-              }
-            ]
-          },
-          {
-            "id": "traits",
-            "type": "container",
-            "layout": {
-              "mode": "row",
-              "gap": "5px",
-              "align": "center"
-            },
-            "hideWhenEmpty": true,
-            "style": {
-              "padding": "9px 14px 4px 14px"
-            },
-            "children": [
-              {
-                "id": "trait_rarity",
-                "type": "markdown",
-                "savedStyle": "pf2e-trait-pill",
-                "hideWhenEmpty": true,
-                "content": {
-                  "source": "property",
-                  "property": "rarity"
-                },
-                "byValue": [
-                  {
-                    "is": "Common",
-                    "hide": true
-                  },
-                  {
-                    "is": "Uncommon",
-                    "background": "#98513d",
-                    "borderColor": "#6e3a2b"
-                  },
-                  {
-                    "is": "Rare",
-                    "background": "#002664",
-                    "borderColor": "#001640"
-                  },
-                  {
-                    "is": "Unique",
-                    "background": "#54166e",
-                    "borderColor": "#3a0f4d"
-                  }
-                ]
-              },
-              {
-                "id": "trait_alignment",
-                "type": "markdown",
-                "savedStyle": "pf2e-trait-pill",
-                "hideWhenEmpty": true,
-                "content": {
-                  "source": "property",
-                  "property": "alignment"
-                },
-                "style": {
-                  "background": "#576293",
-                  "border": "1px solid #3b4570"
-                }
-              },
-              {
-                "id": "trait_size",
-                "type": "markdown",
-                "savedStyle": "pf2e-trait-pill",
-                "hideWhenEmpty": true,
-                "content": {
-                  "source": "property",
-                  "property": "size"
-                },
-                "style": {
-                  "background": "#2f6b4b",
-                  "border": "1px solid #1d4530"
-                }
-              },
-              {
-                "id": "trait",
-                "type": "markdown",
-                "savedStyle": "pf2e-trait-pill",
-                "hideWhenEmpty": true,
-                "content": {
-                  "source": "property",
-                  "property": "traits",
-                  "eachItem": true
-                }
-              }
-            ]
-          },
-          {
-            "id": "portrait",
-            "type": "image",
-            "hideWhenEmpty": true,
-            "content": {
-              "source": "property",
-              "property": "art",
-              "alt": "Portrait"
-            },
-            "style": {
-              "imageWidth": "100%",
-              "imageHeight": "200px",
-              "imageFit": "cover",
-              "imagePosition": "center 45%",
-              "padding": "8px 14px 2px 14px"
-            }
-          },
-          {
-            "id": "senses",
-            "type": "container",
-            "layout": {
-              "mode": "stack"
-            },
-            "style": {
-              "padding": "4px 14px 6px 14px",
-              "printBreak": "keep"
-            },
-            "children": [
-              {
-                "id": "perception",
-                "type": "markdown",
-                "savedStyle": "pf2e-stat-line",
-                "hideWhenEmpty": true,
-                "content": {
-                  "source": "property",
-                  "property": "perception",
-                  "label": "**Perception**"
-                }
-              },
-              {
-                "id": "languages",
-                "type": "markdown",
-                "savedStyle": "pf2e-stat-line",
-                "hideWhenEmpty": true,
-                "content": {
-                  "source": "property",
-                  "property": "languages",
-                  "label": "**Languages**"
-                }
-              },
-              {
-                "id": "skills",
-                "type": "markdown",
-                "savedStyle": "pf2e-stat-line",
-                "hideWhenEmpty": true,
-                "content": {
-                  "source": "property",
-                  "property": "skills",
-                  "label": "**Skills**"
-                }
-              },
-              {
-                "id": "ability_mods",
-                "type": "container",
-                "layout": {
-                  "mode": "row",
-                  "gap": "0 14px"
-                },
-                "hideWhenEmpty": true,
-                "children": [
-                  {
-                    "id": "str",
-                    "type": "markdown",
-                    "savedStyle": "pf2e-stat-line",
-                    "hideWhenEmpty": true,
-                    "content": {
-                      "source": "property",
-                      "property": "abilities.str",
-                      "label": "**Str**"
-                    }
-                  },
-                  {
-                    "id": "dex",
-                    "type": "markdown",
-                    "savedStyle": "pf2e-stat-line",
-                    "hideWhenEmpty": true,
-                    "content": {
-                      "source": "property",
-                      "property": "abilities.dex",
-                      "label": "**Dex**"
-                    }
-                  },
-                  {
-                    "id": "con",
-                    "type": "markdown",
-                    "savedStyle": "pf2e-stat-line",
-                    "hideWhenEmpty": true,
-                    "content": {
-                      "source": "property",
-                      "property": "abilities.con",
-                      "label": "**Con**"
-                    }
-                  },
-                  {
-                    "id": "int",
-                    "type": "markdown",
-                    "savedStyle": "pf2e-stat-line",
-                    "hideWhenEmpty": true,
-                    "content": {
-                      "source": "property",
-                      "property": "abilities.int",
-                      "label": "**Int**"
-                    }
-                  },
-                  {
-                    "id": "wis",
-                    "type": "markdown",
-                    "savedStyle": "pf2e-stat-line",
-                    "hideWhenEmpty": true,
-                    "content": {
-                      "source": "property",
-                      "property": "abilities.wis",
-                      "label": "**Wis**"
-                    }
-                  },
-                  {
-                    "id": "cha",
-                    "type": "markdown",
-                    "savedStyle": "pf2e-stat-line",
-                    "hideWhenEmpty": true,
-                    "content": {
-                      "source": "property",
-                      "property": "abilities.cha",
-                      "label": "**Cha**"
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "interaction",
-                "type": "markdown",
-                "savedStyle": "pf2e-stat-line",
-                "hideWhenEmpty": true,
-                "content": {
-                  "source": "property",
-                  "property": "interactions",
-                  "eachItem": true
-                },
-                "style": {
-                  "padding": "2px 0"
-                }
-              }
-            ]
-          },
-          {
-            "id": "rule_1",
-            "type": "divider",
-            "style": {
-              "dividerColor": "var(--anvil-color-pf2e-ink, #2a2118)",
-              "dividerThickness": "1px",
-              "dividerSpacing": "6px",
-              "margin": "0 14px"
-            }
-          },
-          {
-            "id": "defense",
-            "type": "container",
-            "layout": {
-              "mode": "stack"
-            },
-            "style": {
-              "padding": "6px 14px",
-              "printBreak": "keep"
-            },
-            "children": [
-              {
-                "id": "ac_line",
-                "type": "container",
-                "layout": {
-                  "mode": "row",
-                  "gap": "0 14px"
-                },
-                "hideWhenEmpty": true,
-                "children": [
-                  {
-                    "id": "ac",
-                    "type": "markdown",
-                    "savedStyle": "pf2e-stat-line",
-                    "hideWhenEmpty": true,
-                    "content": {
-                      "source": "property",
-                      "property": "ac",
-                      "label": "**AC**"
-                    }
-                  },
-                  {
-                    "id": "fort",
-                    "type": "markdown",
-                    "savedStyle": "pf2e-stat-line",
-                    "hideWhenEmpty": true,
-                    "content": {
-                      "source": "property",
-                      "property": "saves.fort",
-                      "label": "**Fort**"
-                    }
-                  },
-                  {
-                    "id": "ref",
-                    "type": "markdown",
-                    "savedStyle": "pf2e-stat-line",
-                    "hideWhenEmpty": true,
-                    "content": {
-                      "source": "property",
-                      "property": "saves.ref",
-                      "label": "**Ref**"
-                    }
-                  },
-                  {
-                    "id": "will",
-                    "type": "markdown",
-                    "savedStyle": "pf2e-stat-line",
-                    "hideWhenEmpty": true,
-                    "content": {
-                      "source": "property",
-                      "property": "saves.will",
-                      "label": "**Will**"
-                    }
-                  },
-                  {
-                    "id": "save_note",
-                    "type": "markdown",
-                    "savedStyle": "pf2e-stat-line",
-                    "hideWhenEmpty": true,
-                    "content": {
-                      "source": "property",
-                      "property": "saves.note"
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "hp_line",
-                "type": "container",
-                "layout": {
-                  "mode": "row",
-                  "gap": "0 14px"
-                },
-                "hideWhenEmpty": true,
-                "children": [
-                  {
-                    "id": "hp",
-                    "type": "markdown",
-                    "savedStyle": "pf2e-stat-line",
-                    "hideWhenEmpty": true,
-                    "content": {
-                      "source": "property",
-                      "property": "hp",
-                      "label": "**HP**"
-                    }
-                  },
-                  {
-                    "id": "immunities",
-                    "type": "markdown",
-                    "savedStyle": "pf2e-stat-line",
-                    "hideWhenEmpty": true,
-                    "content": {
-                      "source": "property",
-                      "property": "immunities",
-                      "label": "**Immunities**"
-                    }
-                  },
-                  {
-                    "id": "weaknesses",
-                    "type": "markdown",
-                    "savedStyle": "pf2e-stat-line",
-                    "hideWhenEmpty": true,
-                    "content": {
-                      "source": "property",
-                      "property": "weaknesses",
-                      "label": "**Weaknesses**"
-                    }
-                  },
-                  {
-                    "id": "resistances",
-                    "type": "markdown",
-                    "savedStyle": "pf2e-stat-line",
-                    "hideWhenEmpty": true,
-                    "content": {
-                      "source": "property",
-                      "property": "resistances",
-                      "label": "**Resistances**"
-                    }
-                  }
-                ]
-              },
-              {
-                "id": "defensive",
-                "type": "markdown",
-                "savedStyle": "pf2e-stat-line",
-                "hideWhenEmpty": true,
-                "content": {
-                  "source": "property",
-                  "property": "defenses",
-                  "eachItem": true
-                },
-                "style": {
-                  "padding": "2px 0"
-                }
-              }
-            ]
-          },
-          {
-            "id": "rule_2",
-            "type": "divider",
-            "style": {
-              "dividerColor": "var(--anvil-color-pf2e-ink, #2a2118)",
-              "dividerThickness": "1px",
-              "dividerSpacing": "6px",
-              "margin": "0 14px"
-            }
-          },
-          {
-            "id": "offense",
-            "type": "container",
-            "layout": {
-              "mode": "stack"
-            },
-            "style": {
-              "padding": "6px 14px 10px 14px",
-              "printBreak": "keep"
-            },
-            "children": [
-              {
-                "id": "speed",
-                "type": "markdown",
-                "savedStyle": "pf2e-stat-line",
-                "hideWhenEmpty": true,
-                "content": {
-                  "source": "property",
-                  "property": "speed",
-                  "label": "**Speed**"
-                }
-              },
-              {
-                "id": "strike",
-                "type": "markdown",
-                "savedStyle": "pf2e-stat-line",
-                "hideWhenEmpty": true,
-                "content": {
-                  "source": "property",
-                  "property": "strikes",
-                  "eachItem": true
-                },
-                "style": {
-                  "padding": "2px 0"
-                }
-              },
-              {
-                "id": "spells",
-                "type": "markdown",
-                "savedStyle": "pf2e-stat-line",
-                "hideWhenEmpty": true,
-                "content": {
-                  "source": "property",
-                  "property": "spells",
-                  "eachItem": true
-                },
-                "style": {
-                  "padding": "2px 0"
-                }
-              },
-              {
-                "id": "action",
-                "type": "markdown",
-                "savedStyle": "pf2e-stat-line",
-                "hideWhenEmpty": true,
-                "content": {
-                  "source": "property",
-                  "property": "actions",
-                  "eachItem": true
-                },
-                "style": {
-                  "padding": "4px 0 0 0"
-                }
-              }
-            ]
-          },
-          {
-            "id": "gm_notes",
-            "type": "markdown",
-            "hideWhenEmpty": true,
-            "content": {
-              "source": "literal",
-              "label": "**GM notes**",
-              "placeholder": "Tactics, treasure, how it fits your game…"
-            },
-            "style": {
-              "color": "var(--anvil-color-pf2e-ink, #2a2118)",
-              "labelColor": "var(--anvil-color-pf2e-ink, #2a2118)",
-              "fontSize": "14px",
-              "fontStyle": "italic",
-              "margin": "0 14px 10px 14px",
-              "padding": "8px 10px",
-              "border": "1px dashed #b9a68a",
-              "borderRadius": "3px"
-            }
-          },
-          {
-            "id": "source",
-            "type": "markdown",
-            "hideWhenEmpty": true,
-            "content": {
-              "source": "property",
-              "property": "source"
-            },
-            "style": {
-              "fontSize": "12px",
-              "color": "#6b5c48",
-              "textAlign": "right",
-              "padding": "0 14px 10px 14px"
-            }
-          }
-        ]
-      }
-    }
-  },
-  "styles": [
-    {
-      "id": "pf2e-trait-pill",
-      "name": "PF2e trait pill",
-      "style": {
-        "background": "#5c1f1f",
-        "color": "var(--anvil-color-pf2e-cream, #f6ece0)",
-        "border": "1px solid #3d1010",
-        "borderRadius": "3px",
-        "padding": "3px 10px",
-        "fontSize": "12px",
-        "textTransform": "uppercase",
-        "letterSpacing": "0.04em"
-      }
-    },
-    {
-      "id": "pf2e-stat-line",
-      "name": "PF2e stat line",
-      "style": {
-        "color": "var(--anvil-color-pf2e-ink, #2a2118)",
-        "labelColor": "var(--anvil-color-pf2e-ink, #2a2118)",
-        "fontSize": "15px",
-        "padding": "1px 0"
-      }
-    }
-  ],
-  "images": [
-    {
-      "file": "parchment.svg",
-      "refs": [
-        "Anvil-Layouts Examples/Attachments/parchment.svg"
-      ],
-      "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIiB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCI+CiAgPGRlZnM+CiAgICA8ZmlsdGVyIGlkPSJncmFpbiI+CiAgICAgIDxmZVR1cmJ1bGVuY2UgdHlwZT0iZnJhY3RhbE5vaXNlIiBiYXNlRnJlcXVlbmN5PSIwLjgiIG51bU9jdGF2ZXM9IjMiIHNlZWQ9IjciLz4KICAgICAgPGZlQ29sb3JNYXRyaXggdHlwZT0ic2F0dXJhdGUiIHZhbHVlcz0iMCIvPgogICAgICA8ZmVDb21wb25lbnRUcmFuc2Zlcj48ZmVGdW5jQSB0eXBlPSJsaW5lYXIiIHNsb3BlPSIwLjA5Ii8+PC9mZUNvbXBvbmVudFRyYW5zZmVyPgogICAgPC9maWx0ZXI+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiBmaWxsPSIjZjNlN2QwIi8+CiAgPHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIGZpbHRlcj0idXJsKCNncmFpbikiIG9wYWNpdHk9IjAuNzUiLz4KPC9zdmc+Cg=="
-    },
-    {
-      "file": "icon-spider.svg",
-      "refs": [
-        "Anvil-Layouts Examples/Attachments/icons/icon-spider.svg"
-      ],
-      "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0Ij4KICA8ZWxsaXBzZSBjeD0iMTIiIGN5PSIxNC4yIiByeD0iNC4xIiByeT0iNSIgZmlsbD0iIzhjOGM4YyIvPgogIDxjaXJjbGUgY3g9IjEyIiBjeT0iOC40IiByPSIyLjYiIGZpbGw9IiM4YzhjOGMiLz4KICA8ZyBmaWxsPSJub25lIiBzdHJva2U9IiM4YzhjOGMiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPHBhdGggZD0iTTguMyAxMS4yIDQuMiA4LjQgMi40IDEwLjJNOCAxMy44IDMuMiAxMy4xIDEuNiAxNS4xTTguMyAxNi40IDQgMTguMyAzLjIgMjAuNk05LjQgMTguNiA2LjkgMjEuMiA3LjIgMjMiLz4KICAgIDxwYXRoIGQ9Ik0xNS43IDExLjIgMTkuOCA4LjQgMjEuNiAxMC4yTTE2IDEzLjggMjAuOCAxMy4xIDIyLjQgMTUuMU0xNS43IDE2LjQgMjAgMTguMyAyMC44IDIwLjZNMTQuNiAxOC42IDE3LjEgMjEuMiAxNi44IDIzIi8+CiAgPC9nPgo8L3N2Zz4K"
-    }
-  ]
+	"formatVersion": 3,
+	"primary": "pf2e-statblock",
+	"templates": {
+		"pf2e-statblock": {
+			"id": "pf2e-statblock",
+			"name": "PF2e Statblock",
+			"schemaVersion": 1,
+			"description": "A creature or person for Pathfinder Second Edition (Remaster): traits styled by rarity, an optional band for arms, and every line from properties.",
+			"fallbackFont": "Georgia",
+			"root": {
+				"id": "root",
+				"type": "container",
+				"layout": {
+					"mode": "grid",
+					"columns": [
+						"1fr"
+					],
+					"gap": "0px"
+				},
+				"style": {
+					"pageAlign": "center",
+					"maxWidth": "680px",
+					"backgroundImage": "Anvil-Layouts Examples/Assets/parchment.svg",
+					"backgroundSize": "cover",
+					"fontFamily": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+					"color": "var(--anvil-color-pf2e-ink, #2a2118)",
+					"border": "1px solid #b9a68a",
+					"borderRadius": "3px",
+					"boxShadow": "0 14px 34px rgba(0, 0, 0, 0.5)"
+				},
+				"children": [
+					{
+						"id": "header",
+						"type": "container",
+						"layout": {
+							"mode": "grid",
+							"columns": [
+								"minmax(0, 1fr)",
+								"max-content"
+							],
+							"gap": "12px",
+							"align": "center"
+						},
+						"style": {
+							"background": "var(--anvil-color-pf2e-crimson, #6d1414)",
+							"padding": "8px 16px",
+							"borderRadius": "2px 2px 0 0"
+						},
+						"children": [
+							{
+								"id": "name",
+								"type": "heading",
+								"level": 2,
+								"style": {
+									"fontFamily": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+									"fontSize": "22px",
+									"fontWeight": "700",
+									"color": "var(--anvil-color-pf2e-cream, #f6ece0)",
+									"textTransform": "uppercase",
+									"letterSpacing": "0.03em"
+								},
+								"content": {
+									"source": "property",
+									"property": "title",
+									"fallback": "literal",
+									"value": "Unnamed creature"
+								}
+							},
+							{
+								"id": "level",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "level",
+									"fallback": "literal",
+									"value": "CREATURE —"
+								},
+								"style": {
+									"color": "var(--anvil-color-pf2e-cream, #f6ece0)",
+									"fontFamily": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif",
+									"fontSize": "18px",
+									"fontWeight": "700",
+									"textTransform": "uppercase",
+									"textAlign": "right"
+								}
+							}
+						]
+					},
+					{
+						"id": "sheet",
+						"type": "container",
+						"layout": {
+							"mode": "stack"
+						},
+						"style": {
+							"padding": "12px 16px 14px 16px"
+						},
+						"children": [
+							{
+								"id": "traits",
+								"type": "container",
+								"layout": {
+									"mode": "row",
+									"gap": "0px",
+									"align": "center"
+								},
+								"style": {
+									"padding": "0 0 8px 0"
+								},
+								"children": [
+									{
+										"id": "rarity",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "rarity"
+										},
+										"savedStyle": "pf2e-trait-pill",
+										"hideWhenEmpty": true,
+										"byValue": [
+											{
+												"is": "Common",
+												"hide": true
+											},
+											{
+												"is": "Uncommon",
+												"background": "#98513d"
+											},
+											{
+												"is": "Rare",
+												"background": "#002664"
+											},
+											{
+												"is": "Unique",
+												"background": "#54166e"
+											}
+										]
+									},
+									{
+										"id": "size",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "size"
+										},
+										"style": {
+											"background": "#3b7b59"
+										},
+										"savedStyle": "pf2e-trait-pill",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "trait",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "traits",
+											"eachItem": true
+										},
+										"savedStyle": "pf2e-trait-pill",
+										"hideWhenEmpty": true
+									}
+								]
+							},
+							{
+								"id": "art_band",
+								"type": "container",
+								"layout": {
+									"mode": "grid",
+									"columns": [
+										"max-content",
+										"minmax(0, 1fr)"
+									],
+									"gap": "18px",
+									"align": "center"
+								},
+								"style": {
+									"gradientFrom": "#4a2c12",
+									"gradientTo": "var(--anvil-color-reach-wood, #3a2410)",
+									"gradientDirection": "to right",
+									"padding": "12px 16px",
+									"margin": "0 0 10px 0",
+									"border": "1px solid var(--anvil-color-reach-gold, #c79a45)",
+									"borderRadius": "3px"
+								},
+								"children": [
+									{
+										"id": "art",
+										"type": "image",
+										"style": {
+											"imageWidth": "96px",
+											"imageShadow": "0 6px 12px rgba(0, 0, 0, 0.45)"
+										},
+										"content": {
+											"source": "property",
+											"property": "art",
+											"alt": "Arms"
+										},
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "art_words",
+										"type": "container",
+										"layout": {
+											"mode": "stack"
+										},
+										"children": [
+											{
+												"id": "epithet",
+												"type": "markdown",
+												"content": {
+													"source": "property",
+													"property": "epithet"
+												},
+												"style": {
+													"fontStyle": "italic",
+													"fontSize": "16px",
+													"color": "#f3dc9a"
+												},
+												"hideWhenEmpty": true
+											},
+											{
+												"id": "motto",
+												"type": "markdown",
+												"content": {
+													"source": "property",
+													"property": "motto",
+													"label": "**Motto**"
+												},
+												"style": {
+													"fontSize": "14px",
+													"color": "#e8d6ab",
+													"labelColor": "#f3dc9a",
+													"padding": "6px 0 0 0"
+												},
+												"hideWhenEmpty": true
+											}
+										],
+										"hideWhenEmpty": true
+									}
+								],
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "perception",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "perception",
+									"label": "**Perception**"
+								},
+								"savedStyle": "pf2e-stat-line",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "languages",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "languages",
+									"label": "**Languages**"
+								},
+								"savedStyle": "pf2e-stat-line",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "skills",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "skills",
+									"label": "**Skills**"
+								},
+								"savedStyle": "pf2e-stat-line",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "attributes",
+								"type": "container",
+								"layout": {
+									"mode": "row",
+									"gap": "0 14px"
+								},
+								"children": [
+									{
+										"id": "str",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "attributes.str",
+											"label": "**Str**"
+										},
+										"savedStyle": "pf2e-stat-line",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "dex",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "attributes.dex",
+											"label": "**Dex**"
+										},
+										"savedStyle": "pf2e-stat-line",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "con",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "attributes.con",
+											"label": "**Con**"
+										},
+										"savedStyle": "pf2e-stat-line",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "int",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "attributes.int",
+											"label": "**Int**"
+										},
+										"savedStyle": "pf2e-stat-line",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "wis",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "attributes.wis",
+											"label": "**Wis**"
+										},
+										"savedStyle": "pf2e-stat-line",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "cha",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "attributes.cha",
+											"label": "**Cha**"
+										},
+										"savedStyle": "pf2e-stat-line",
+										"hideWhenEmpty": true
+									}
+								]
+							},
+							{
+								"id": "items",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "items",
+									"label": "**Items**"
+								},
+								"savedStyle": "pf2e-stat-line",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "interaction",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "interactions",
+									"eachItem": true
+								},
+								"savedStyle": "pf2e-stat-line",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "rule_1",
+								"type": "divider",
+								"style": {
+									"dividerColor": "var(--anvil-color-pf2e-ink, #2a2118)",
+									"dividerThickness": "1px",
+									"dividerSpacing": "5px"
+								}
+							},
+							{
+								"id": "ac_line",
+								"type": "container",
+								"layout": {
+									"mode": "row",
+									"gap": "0 12px"
+								},
+								"children": [
+									{
+										"id": "ac",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "ac",
+											"label": "**AC**"
+										},
+										"savedStyle": "pf2e-stat-line",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "fort",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "saves.fort",
+											"label": "**Fort**"
+										},
+										"savedStyle": "pf2e-stat-line",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "ref",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "saves.ref",
+											"label": "**Ref**"
+										},
+										"savedStyle": "pf2e-stat-line",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "will",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "saves.will",
+											"label": "**Will**"
+										},
+										"savedStyle": "pf2e-stat-line",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "save_note",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "saves.note"
+										},
+										"savedStyle": "pf2e-stat-line",
+										"hideWhenEmpty": true
+									}
+								]
+							},
+							{
+								"id": "hp_line",
+								"type": "container",
+								"layout": {
+									"mode": "row",
+									"gap": "0 12px"
+								},
+								"children": [
+									{
+										"id": "hp",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "hp",
+											"label": "**HP**"
+										},
+										"savedStyle": "pf2e-stat-line",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "immunities",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "immunities",
+											"label": "**Immunities**"
+										},
+										"savedStyle": "pf2e-stat-line",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "weaknesses",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "weaknesses",
+											"label": "**Weaknesses**"
+										},
+										"savedStyle": "pf2e-stat-line",
+										"hideWhenEmpty": true
+									},
+									{
+										"id": "resistances",
+										"type": "markdown",
+										"content": {
+											"source": "property",
+											"property": "resistances",
+											"label": "**Resistances**"
+										},
+										"savedStyle": "pf2e-stat-line",
+										"hideWhenEmpty": true
+									}
+								]
+							},
+							{
+								"id": "defense",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "defenses",
+									"eachItem": true
+								},
+								"savedStyle": "pf2e-stat-line",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "rule_2",
+								"type": "divider",
+								"style": {
+									"dividerColor": "var(--anvil-color-pf2e-ink, #2a2118)",
+									"dividerThickness": "1px",
+									"dividerSpacing": "5px"
+								}
+							},
+							{
+								"id": "speed",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "speed",
+									"label": "**Speed**"
+								},
+								"savedStyle": "pf2e-stat-line",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "strike",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "strikes",
+									"eachItem": true
+								},
+								"savedStyle": "pf2e-stat-line",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "spell",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "spells",
+									"eachItem": true
+								},
+								"savedStyle": "pf2e-stat-line",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "action",
+								"type": "markdown",
+								"content": {
+									"source": "property",
+									"property": "actions",
+									"eachItem": true
+								},
+								"savedStyle": "pf2e-stat-line",
+								"hideWhenEmpty": true
+							},
+							{
+								"id": "gm_notes",
+								"type": "markdown",
+								"content": {
+									"source": "literal",
+									"label": "**GM notes**"
+								},
+								"style": {
+									"fontSize": "14px",
+									"fontStyle": "italic",
+									"color": "var(--anvil-color-pf2e-ink, #2a2118)",
+									"labelColor": "var(--anvil-color-pf2e-crimson, #6d1414)",
+									"padding": "10px 12px",
+									"margin": "10px 0 0 0",
+									"border": "1px solid var(--anvil-color-pf2e-crimson, #6d1414)",
+									"borderSides": "left",
+									"background": "rgba(109, 20, 20, 0.07)"
+								},
+								"hideWhenEmpty": true
+							}
+						]
+					},
+					{
+						"id": "source",
+						"type": "markdown",
+						"content": {
+							"source": "property",
+							"property": "source"
+						},
+						"style": {
+							"fontSize": "11px",
+							"color": "#6b5a44",
+							"textAlign": "right",
+							"padding": "0 16px 10px 16px"
+						},
+						"hideWhenEmpty": true
+					}
+				]
+			}
+		}
+	},
+	"styles": [
+		{
+			"id": "pf2e-trait-pill",
+			"name": "PF2e trait pill",
+			"style": {
+				"background": "#5d0000",
+				"color": "var(--anvil-color-pf2e-cream, #f6ece0)",
+				"border": "2px solid #d5c489",
+				"fontSize": "12px",
+				"fontWeight": "700",
+				"textTransform": "uppercase",
+				"letterSpacing": "0.04em",
+				"padding": "2px 8px",
+				"fontFamily": "\"Palatino Linotype\", Palatino, \"Book Antiqua\", Georgia, serif"
+			}
+		},
+		{
+			"id": "pf2e-stat-line",
+			"name": "PF2e stat line",
+			"style": {
+				"color": "var(--anvil-color-pf2e-ink, #2a2118)",
+				"labelColor": "var(--anvil-color-pf2e-ink, #2a2118)",
+				"fontSize": "15px",
+				"lineHeight": "1.45",
+				"padding": "1px 0"
+			}
+		}
+	]
 }

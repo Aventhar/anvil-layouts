@@ -27,17 +27,24 @@ a preview filled with the current note's data.*
 
 <table>
 <tr>
-<td width="33%"><img src="recipe-example.jpg" alt="A recipe rendered from a layout"></td>
-<td width="33%"><img src="statblock-example.jpg" alt="A Pathfinder 2e–style statblock for an original creature, the Ashweaver Matriarch, rendered from a layout"></td>
-<td width="33%"><img src="article-example.jpg" alt="A magazine feature rendered from a layout"></td>
+<td width="33%"><img src="recipe-card.jpg" alt="A recipe card drawn by a layout: a tilted photo of a cheeseburger beside the title, marks for time and heat, ingredients and a timing table beside a numbered method"></td>
+<td width="33%"><img src="gazetteer-entry.jpg" alt="A gazetteer entry for an invented harbor town on parchment in a gilded frame: the article with a drop cap beside a fact box with a map, distances, dates and trade goods as pills"></td>
+<td width="33%"><img src="magazine-feature.jpg" alt="A magazine feature about the Moon: a photo cover with the title over it, a drop-capped opening in two columns, a pull quote between double rules and a strip of the eight phases"></td>
 </tr>
 <tr>
-<td>A recipe — meta marks from frontmatter, and the ones the note leaves out simply
-do not appear.</td>
-<td>A statblock — trait pills, art cropped to fit, and five stat lines that hide when
-unset.</td>
-<td>A feature — two-column text flow, a figure with its caption, and a block pulled
-from the note's own section.</td>
+<td>A recipe card. Marks the note leaves out don't appear, and the timing table is a section of the note.</td>
+<td>A gazetteer entry. Lengths show in your unit and dates in your calendar, with Anvil-Landmarks and Anvil-Chronicles.</td>
+<td>A magazine feature, with a drop cap, two columns and a strip of figures sharing one saved style.</td>
+</tr>
+<tr>
+<td><img src="pf2e-statblock.jpg" alt="A Pathfinder Second Edition statblock for an invented queen: trait pills, a band with her coat of arms and motto, and her stats, strikes and actions"></td>
+<td><img src="pf2e-creature.jpg" alt="The same Pathfinder Second Edition statblock layout for an invented fire spider, with no coat of arms, so the band is left out"></td>
+<td><img src="statblock-5e.jpg" alt="A fifth edition statblock for an invented undead captain, under a banner of a ruined keep in moonlight, with an ability table and its traits, actions and reactions"></td>
+</tr>
+<tr>
+<td>A Pathfinder Second Edition statblock. Rarity is colored by value, and each trait is a pill.</td>
+<td>The same layout for a creature with no art: the band for it is left out.</td>
+<td>A fifth edition statblock, its ability table and actions pulled from the note's sections.</td>
 </tr>
 </table>
 
