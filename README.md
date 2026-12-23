@@ -301,8 +301,8 @@ with it, one section each:
 *The Anvil sidebar with all three plugins installed. Landmarks is folded here; select its heading to open it.*
 
 To open it, select the anvil button in the left ribbon, or run **Show Anvil sidebar**
-from the command palette. A section with nothing for the note you're reading is hidden.
-Select a section's heading to fold or unfold it; the panel remembers which are folded.
+from the command palette. A section with nothing for the note you're reading says so under its heading.
+Select a section's heading to fold or unfold it; the panel remembers which are folded. The gear at the right of a heading opens that plugin's settings.
 
 In the **Layouts** section, **Uses** shows the note's layout. Choose another from the menu
 to switch the note to it: only the block's `layout:` line changes. A note with several
