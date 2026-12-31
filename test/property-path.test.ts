@@ -30,6 +30,29 @@ describe("property paths", () => {
 		expect(readPath(fm, "odd.a.b")).toBe("dotted");
 	});
 
+	it("ignores capitals when no key matches exactly", () => {
+		expect(readPath({ Level: 5 }, "level")).toBe(5);
+		expect(readPath({ "source-name": "Player Core" }, "Source-Name")).toBe("Player Core");
+		expect(readPath({ Saves: { Fort: 5 } }, "saves.fort")).toBe(5);
+		expect(readPath({ "File.Version": "2" }, "file.version")).toBe("2");
+		expect(readPath({ Level: null }, "level")).toBeNull();
+	});
+
+	it("prefers the exact name to one with other capitals, wherever each is", () => {
+		expect(readPath({ HP: 30, hp: 12 }, "hp")).toBe(12);
+		expect(readPath({ HP: 30, hp: 12 }, "HP")).toBe(30);
+		expect(readPath({ a: { X: 1, x: 2 } }, "a.x")).toBe(2);
+		// Also when the exact one is in a group and the other is a whole key.
+		expect(readPath({ "Saves.Fort": 1, saves: { fort: 5 } }, "saves.fort")).toBe(5);
+		// An exact name with nothing in it is still that property.
+		expect(readPath({ HP: 30, hp: null }, "hp")).toBeNull();
+	});
+
+	it("doesn't find what every object inherits", () => {
+		expect(readPath({ name: "A" }, "constructor")).toBeUndefined();
+		expect(readPath({ name: "A" }, "TOSTRING")).toBeUndefined();
+	});
+
 	it("does not step into lists or past a plain value", () => {
 		expect(readPath(fm, "traits.0")).toBeUndefined();
 		expect(readPath(fm, "name.length")).toBeUndefined();

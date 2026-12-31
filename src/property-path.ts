@@ -13,6 +13,14 @@ function has(record: Record<string, unknown>, key: string): boolean {
 	return Object.prototype.hasOwnProperty.call(record, key);
 }
 
+/** The key a record has for a name, or undefined. */
+type FindKey = (record: Record<string, unknown>, name: string) => string | undefined;
+
+const exactKey: FindKey = (record, name) => (has(record, name) ? name : undefined);
+
+/** The name as it is, or else the first key that differs only in capitals. */
+const anyCaseKey: FindKey = (record, name) => exactKey(record, name) ?? Object.keys(record).find((key) => key.toLowerCase() === name.toLowerCase());
+
 function isGroup(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -22,12 +30,21 @@ function isGroup(value: unknown): value is Record<string, unknown> {
  * spelled with a dot wins over a path, so a property named `file.version` keeps reading
  * as itself. Within a path, a step that is a whole key with dots is tried before
  * splitting it further.
+ *
+ * When nothing has the exact name, one that differs only in capitals counts, as in
+ * Obsidian and Bases: a block set to "level" reads "Level".
  */
 export function readPath(frontmatter: Record<string, unknown> | undefined, name: string): unknown {
 	if (!frontmatter) return undefined;
 	const key = name.trim();
 	if (!key) return undefined;
-	if (has(frontmatter, key)) return frontmatter[key];
+	const exact = readWith(exactKey, frontmatter, key);
+	return exact === undefined ? readWith(anyCaseKey, frontmatter, key) : exact;
+}
+
+function readWith(find: FindKey, frontmatter: Record<string, unknown>, key: string): unknown {
+	const whole = find(frontmatter, key);
+	if (whole !== undefined) return frontmatter[whole];
 
 	const parts = key.split(".");
 	if (parts.length < 2 || parts.some((p) => p.trim() === "")) return undefined;
@@ -40,8 +57,8 @@ export function readPath(frontmatter: Record<string, unknown> | undefined, name:
 		const record = value;
 		// Longest first, so "a.b" as one key beats "a" then "b".
 		for (let take = rest.length; take >= 1; take--) {
-			const step = rest.slice(0, take).join(".");
-			if (has(record, step)) {
+			const step = find(record, rest.slice(0, take).join("."));
+			if (step !== undefined) {
 				const found = walk(record[step], rest.slice(take));
 				if (found !== undefined) return found;
 			}

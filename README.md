@@ -486,7 +486,7 @@ Select a Markdown or Heading block and set **Content source**, under **Content**
 ### Show a note property
 
 1. Set **Content source** to **Note property (frontmatter)**.
-2. In **Source property**, type the property's name. Suggestions appear as you type: first the properties of the note in the preview, with their values, then those used across your vault. Picking from the list avoids typos; a misspelled name doesn't cause an error, it leaves the block empty.
+2. In **Source property**, type the property's name. Suggestions appear as you type: first the properties of the note in the preview, with their values, then those used across your vault. Picking from the list avoids typos; a misspelled name doesn't cause an error, it leaves the block empty. Capitals don't matter: `level` reads a property named `Level`.
 
 A property that holds a list shows as a bulleted list. To show each item in its own copy of the block, see [One block per list item](#one-block-per-list-item). To show lengths converted to one unit, see [Show lengths in your unit](#show-lengths-in-your-unit); to show dates in one of your calendars, see [Show dates in your calendar](#show-dates-in-your-calendar).
 
@@ -949,7 +949,7 @@ Paths start from the top of your vault, like `Attachments/photo.jpg`. Check that
 In Live Preview, a code block shows its raw text while the cursor is inside it. Click elsewhere in the note. If the layout block is on the very first line of the note, add a blank line or properties above it.
 
 **A block that reads a property is empty.**
-Check the spelling of **Source property** against the note's properties; capitals matter. Pick it from the suggestions to be sure. Also check **Preview with…** in the editor: the preview may be showing a note that doesn't have that property.
+Check the spelling of **Source property** against the note's properties. Capitals don't matter. Pick it from the suggestions to be sure. Also check **Preview with…** in the editor: the preview may be showing a note that doesn't have that property.
 
 **A font doesn't show.**
 The font may not be installed in this vault. The layout then uses its default font, and the editor marks the font as not installed under **Text font**. Import the font with Anvil-Tools' **Import fonts** tool; the layout switches to it by itself. If you used fonts in Anvil-Layouts 1.x, hand them over to Anvil-Tools under **Settings → Anvil-Layouts → Files and fonts**.

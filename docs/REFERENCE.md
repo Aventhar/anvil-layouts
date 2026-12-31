@@ -428,6 +428,10 @@ saves:
 `saves.fort` reads 5. A key that is itself spelled with a dot still reads as that key,
 so a flat property named `saves.fort` reads the same way.
 
+Capitals don't matter: `level` reads a property named `Level`. When a note has two
+properties that differ only in capitals, the one spelled exactly like **Source
+property** is read.
+
 Obsidian's Properties panel cannot edit groups: it shows one as raw text, marked as
 a type it does not support, and changing it means switching to Source mode. For
 properties you type yourself, dotted names are the easier choice — `saves.fort: 5`

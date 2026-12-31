@@ -312,6 +312,8 @@ export const HELP = {
 				"the fallback below.",
 			"A dot reaches inside a group: saves.fort reads fort from a saves property " +
 				"written as saves: { fort: 5, ref: 10 }. Suggestions list these paths too.",
+			"Capitals don't matter: level reads a property named Level. A name with the " +
+				"same capitals comes first when a note has both.",
 		],
 		examples: [
 			{ code: "title", note: "A single value" },
