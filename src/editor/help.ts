@@ -306,7 +306,7 @@ export const HELP = {
 		title: "Property name",
 		summary: "The frontmatter key to read from whichever note the layout renders in.",
 		details: [
-			"A YAML list renders as a markdown list rather than a run-on line. Nested " +
+			"A YAML list renders as a markdown list unless List in a line is set. Nested " +
 				"objects render as a JSON code block.",
 			"A key that is missing, empty, or an empty list counts as absent and triggers " +
 				"the fallback below.",
@@ -338,6 +338,24 @@ export const HELP = {
 		],
 		examples: [
 			{ code: "traits: [Animal, Spider]", note: "Two copies: Animal, then Spider" },
+		],
+	},
+
+	listBetween: {
+		title: "List in a line",
+		summary:
+			"When the property is a list, shows its items in a line of text, with commas or " +
+			"something else between them, instead of as a bulleted list.",
+		details: [
+			"The block's label goes in front, on the same line, unless Label placement puts " +
+				"it elsewhere.",
+			"Semicolons read better when the items have commas of their own.",
+			"A single value shows as usual. So does a list holding a group of values, which " +
+				"can't fit in a line: it stays a bulleted list.",
+			"Not offered while One block per list item is on.",
+		],
+		examples: [
+			{ code: "skills: [Arcana +28, Stealth +20]", note: "With commas: Arcana +28, Stealth +20" },
 		],
 	},
 

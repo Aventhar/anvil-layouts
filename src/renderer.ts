@@ -244,6 +244,17 @@ export function listItems(raw: unknown): string[] | null {
 }
 
 /**
+ * A list's items as markdown: bulleted, or in a line with `between` between them. A
+ * group among them shows as a block of JSON, which no line can hold, so then it's bullets.
+ */
+export function listMarkdown(items: readonly string[], between?: string): string {
+	if (typeof between === "string" && !items.some((item) => item.includes("```"))) {
+		return items.map((item) => item.trim().replace(/\s*\n\s*/g, " ")).join(between);
+	}
+	return items.map((item) => `- ${item.replace(/\n/g, "\n  ")}`).join("\n");
+}
+
+/**
  * Reduces whatever names a picture to a bare path.
  *
  * A frontmatter property or a note's own free text is quite likely to hold a wikilink
@@ -969,13 +980,17 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		const raw = this.rawProperty(content.property);
 		if (raw === undefined || raw === null || raw === "") return null;
 
-		// Lists become markdown lists so they render as lists, not "a,b,c".
+		// Lists become markdown lists so they render as lists, not "a,b,c", or a line when
+		// the block asks for one.
 		// Each item as One block per item would show it, so a group reads as its values
 		// rather than "[object Object]", and a multi-line item stays inside its bullet.
 		if (Array.isArray(raw)) {
 			const items = listItems(raw);
 			if (!items) return null;
-			return items.map((item) => `- ${this.shown(item, content).replace(/\n/g, "\n  ")}`).join("\n");
+			return listMarkdown(
+				items.map((item) => this.shown(item, content)),
+				content.listBetween
+			);
 		}
 		return this.shown(propertyText(raw), content);
 	}

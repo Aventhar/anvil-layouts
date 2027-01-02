@@ -82,11 +82,47 @@ function renderEachItem(el: HTMLElement, content: BlockContent, ctx: InspectorCo
 		}
 	).addToggle((toggle) =>
 		toggle.setValue(content.eachItem === true).onChange((value) => {
-			if (value) content.eachItem = true;
-			else delete content.eachItem;
-			ctx.onChange({ tree: true });
+			if (value) {
+				content.eachItem = true;
+				delete content.listBetween;
+			} else delete content.eachItem;
+			// List in a line is offered only while this is off.
+			ctx.onChange({ tree: true, fields: true });
 		})
 	);
+}
+
+/** What can go between a list's items in a line, and its name in the menu. */
+const BETWEEN: ReadonlyArray<[between: string, name: string]> = [
+	[", ", "Commas: one, two"],
+	["; ", "Semicolons: one; two"],
+	[" · ", "Dots: one · two"],
+	[" / ", "Slashes: one / two"],
+	[" | ", "Bars: one | two"],
+];
+
+/** Whether a list property shows in a line, and what goes between its items. */
+function renderListInLine(el: HTMLElement, content: BlockContent, ctx: InspectorContext): void {
+	const setting = field(el, ctx, "listBetween", "List in a line", "For a list: show its items in a line of text, not as bullets.", {
+		isSet: () => content.listBetween !== undefined,
+		clear: () => {
+			delete content.listBetween;
+		},
+	});
+	setting.addDropdown((dd) => {
+		// Values start with "=", so that none is the same as off.
+		dd.addOption("", "Off: bulleted list");
+		for (const [between, name] of BETWEEN) dd.addOption(`=${between}`, name);
+		const current = content.listBetween;
+		// One written by hand in the layout's file stays chosen.
+		if (current !== undefined && !BETWEEN.some(([between]) => between === current)) dd.addOption(`=${current}`, `As in one${current}two`);
+		dd.setValue(current === undefined ? "" : `=${current}`).onChange((v) => {
+			if (v) content.listBetween = v.slice(1);
+			else delete content.listBetween;
+			syncField(setting);
+			ctx.onChange({ tree: true });
+		});
+	});
 }
 
 /**
@@ -373,6 +409,7 @@ export function renderContentSection(el: HTMLElement, block: Block, ctx: Inspect
 			}
 		);
 		renderEachItem(el, content, ctx);
+		if (!content.eachItem) renderListInLine(el, content, ctx);
 		renderUnit(el, content, ctx);
 		renderDateCalendar(el, content, ctx);
 	}

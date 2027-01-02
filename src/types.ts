@@ -15,6 +15,11 @@ export interface BlockContent {
 	 */
 	eachItem?: boolean;
 	/**
+	 * `property` source: when the property is a list, show it in a line, with this text
+	 * between its items: ", ". Absent, it shows as a bulleted list. `eachItem` comes first.
+	 */
+	listBetween?: string;
+	/**
 	 * `property` source: shows a length in this unit, by name or symbol ("km", "league"),
 	 * converting with Anvil-Landmarks' units: "12 mi" shows as "19.3 km". A value that
 	 * isn't a length, or any value without Anvil-Landmarks, shows as written.

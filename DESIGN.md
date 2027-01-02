@@ -56,6 +56,10 @@ fewer. Copies share the block's id: the layout has one block, and the editor tre
 every copy as that block. A non-list value or an empty list does not repeat, so it
 takes the ordinary path through fallback and Hide when empty.
 
+`listBetween` shows a list in a line instead, with that text between its items. It's the
+text itself, not a name for it, so a layout file can hold any, and an older version that
+doesn't know it shows bullets. `eachItem` wins when both are there.
+
 `byValue` rules restyle or hide a markdown or heading block by its text. The renderer
 resolves the content before creating the block's element, since a rule decides both
 the style the element is created with and whether it is created at all; the resolved

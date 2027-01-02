@@ -395,8 +395,14 @@ Select a block and set **Content source**:
 | **Note body section** | Everything under a given `## Heading` in the note |
 | **Embed another note** | A wikilink target, rendered in place |
 
-A list property shows as a bulleted list, or as one block per item — see
+A list property shows as a bulleted list, in a line of text, or as one block per item — see
 [One block per list item](#one-block-per-list-item).
+
+**List in a line** (a property block, while **One block per list item** is off): what goes
+between a list's items: commas, semicolons, dots, slashes or bars. `skills: [Arcana +28,
+Stealth +20]` shows as `Arcana +28, Stealth +20`. A list holding a group of values stays
+bulleted. Saved in the layout as the block's `listBetween`, the text between two items,
+spaces included; a layout file can have any other text there.
 
 **Length units** (a property block, with Anvil-Landmarks on): a unit by name or
 symbol, such as `km` or `league`. A value that is a length and nothing else (`12 mi`,

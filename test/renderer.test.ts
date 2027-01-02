@@ -6,6 +6,7 @@ import {
 	labelPlacement,
 	linkTarget,
 	listItems,
+	listMarkdown,
 	propertyText,
 	stripEmbedSyntax,
 	withInlineLabel,
@@ -85,6 +86,31 @@ describe("labels", () => {
 
 	it("wraps an inline label so it can be colored", () => {
 		expect(withInlineLabel(" Ten ", " **Age** ")).toBe(`<span class="al-label">**Age**</span> Ten`);
+	});
+});
+
+describe("a list in a line", () => {
+	it("is bulleted unless it has something to go between its items", () => {
+		expect(listMarkdown(["Aklo", "Common"])).toBe("- Aklo\n- Common");
+		expect(listMarkdown(["Aklo", "Common"], ", ")).toBe("Aklo, Common");
+		expect(listMarkdown(["Aklo", "Common"], "")).toBe("AkloCommon");
+		expect(listMarkdown(["Aklo"], ", ")).toBe("Aklo");
+	});
+
+	it("keeps links and emphasis, and puts an item of several lines in one", () => {
+		expect(listMarkdown(["[[Arcana|Arcana]] +28", "**Stealth** +20"], "; ")).toBe("[[Arcana|Arcana]] +28; **Stealth** +20");
+		expect(listMarkdown(["one\n  two ", "three"], ", ")).toBe("one two, three");
+		expect(listMarkdown(["one\ntwo", "three"])).toBe("- one\n  two\n- three");
+	});
+
+	it("leaves its label on the same line", () => {
+		expect(labelPlacement(listMarkdown(["Aklo", "Common"], ", "), "Languages")).toBe("inline");
+		expect(labelPlacement(listMarkdown(["Aklo", "Common"]), "Languages")).toBe("block");
+	});
+
+	it("stays bulleted with a group of values in it", () => {
+		const items = listItems(["Claw", { name: "Bite" }]) ?? [];
+		expect(listMarkdown(items, ", ")).toBe('- Claw\n- ```json\n  {\n    "name": "Bite"\n  }\n  ```');
 	});
 });
 

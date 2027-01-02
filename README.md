@@ -93,6 +93,7 @@ Anvil-Layouts lets you design a page once, then reuse it in as many notes as you
   - [Fonts from Anvil-Layouts 1.x](#fonts-from-anvil-layouts-1x)
 - [Showing only what a note has](#showing-only-what-a-note-has)
   - [Hide empty blocks](#hide-empty-blocks)
+  - [List in a line](#list-in-a-line)
   - [One block per list item](#one-block-per-list-item)
   - [Style by value](#style-by-value)
 - [Saving a layout and updating notes](#saving-a-layout-and-updating-notes)
@@ -488,7 +489,7 @@ Select a Markdown or Heading block and set **Content source**, under **Content**
 1. Set **Content source** to **Note property (frontmatter)**.
 2. In **Source property**, type the property's name. Suggestions appear as you type: first the properties of the note in the preview, with their values, then those used across your vault. Picking from the list avoids typos; a misspelled name doesn't cause an error, it leaves the block empty. Capitals don't matter: `level` reads a property named `Level`.
 
-A property that holds a list shows as a bulleted list. To show each item in its own copy of the block, see [One block per list item](#one-block-per-list-item). To show lengths converted to one unit, see [Show lengths in your unit](#show-lengths-in-your-unit); to show dates in one of your calendars, see [Show dates in your calendar](#show-dates-in-your-calendar).
+A property that holds a list shows as a bulleted list. To show it in a line of text, see [List in a line](#list-in-a-line). To show each item in its own copy of the block, see [One block per list item](#one-block-per-list-item). To show lengths converted to one unit, see [Show lengths in your unit](#show-lengths-in-your-unit); to show dates in one of your calendars, see [Show dates in your calendar](#show-dates-in-your-calendar).
 
 **Properties inside a group.** A dot in **Source property** reaches inside a group of properties. For example, `saves.fort` reads the `fort` value inside a `saves` group. Obsidian's Properties panel can't edit groups, so for properties you type yourself, it is simpler to name the property `saves.fort` directly; Anvil-Layouts reads it the same way. The [reference](docs/REFERENCE.md#where-content-comes-from) has more detail.
 
@@ -732,6 +733,16 @@ Turn on **Hide when empty** for a block, and it is left out entirely when it has
 For a row of items whose number varies, use **Side by side, wrapping**: a hidden block leaves no gap. A grid keeps its column spacing either way.
 
 The editor's preview still shows hidden blocks, dimmed and dashed, so you can select and set them up.
+
+### List in a line
+
+A property that holds a list normally shows as a bulleted list. To show it as a line of text, choose what goes between its items from **List in a line** (under **One block per list item**): commas, semicolons, dots, slashes or bars.
+
+For example, `skills: [Arcana +28, Stealth +20]` with the label `**Skills**` and commas shows as "**Skills** Arcana +28, Stealth +20".
+
+- Semicolons read better when the items have commas of their own.
+- A list that holds a group of values stays a bulleted list, since a group can't fit in a line.
+- The menu isn't there while **One block per list item** is on.
 
 ### One block per list item
 

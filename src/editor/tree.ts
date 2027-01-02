@@ -305,7 +305,7 @@ export function blockLabel(block: Block): string {
 			: "Markdown";
 	switch (content?.source) {
 		case "property":
-			return `${kind} · ${content.eachItem ? "each item of" : "property:"} ${content.property || "(unset)"}${content.unit ? ` in ${content.unit}` : ""}${dateNote(content.dateCalendar)}`;
+			return `${kind} · ${content.eachItem ? "each item of" : "property:"} ${content.property || "(unset)"}${content.listBetween !== undefined && !content.eachItem ? " in a line" : ""}${content.unit ? ` in ${content.unit}` : ""}${dateNote(content.dateCalendar)}`;
 		case "section":
 			return `${kind} · section: ${content.heading || "(unset)"}`;
 		case "embed":
