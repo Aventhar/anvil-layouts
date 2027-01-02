@@ -63,6 +63,7 @@ export const BUILTIN_PRESETS: Record<string, Array<[string, string]>> = {
 	],
 	color: themeColors(),
 	labelColor: themeColors(),
+	linkColor: [["currentColor", "Same as the text"], ...themeColors()],
 	borderColor: themeColors(),
 	textOutlineColor: themeColors(),
 	frameColor: themeColors(),

@@ -532,9 +532,12 @@ Minimum height, **Overflow** for when a capped height would clip content, and
 **Print page breaks** — keep the block on one page, start it on a new page, or let it
 split.
 
-**Text** — Text font, Text color, Text size, Text weight, Text italic, Text alignment,
-*all settings:* Text columns (magazine flow inside one block), and for a block with a
-label, Label text color and Label placement.
+**Text** — Text font, Text color, Link color, Link underline (always, when pointed at,
+never), Text size, Text weight, Text italic, Text alignment, *all settings:* Text columns
+(magazine flow inside one block), and for a block with a label, Label text color and
+Label placement. The link settings reach links in the blocks inside too, and a link color
+of `currentColor`, **Same as the text** in its presets, follows the text color, a Style by
+value rule's included.
 
 **Typography** — Line height, Letter spacing, Letter case (UPPERCASE, lowercase, Title
 Case), Small caps, and **Drop cap** (markdown blocks; the first letter sinks 2–5 lines

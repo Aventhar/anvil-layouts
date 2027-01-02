@@ -1,5 +1,6 @@
 import { SavedStyle, resolveStyle } from "./saved-styles";
 import { fontFamilyValue, withFallback } from "./font-names";
+import { linksLook } from "./links";
 import { tablesListsLook } from "./tables-lists";
 import { matchRule, styleWithRule } from "./by-value";
 import { readPath } from "./property-path";
@@ -1129,6 +1130,9 @@ export class LayoutRenderChild extends MarkdownRenderChild {
 		}
 
 		this.applyTypography(el, style);
+		// Links inside: Obsidian's own variables.
+		const links = linksLook(style);
+		if (Object.keys(links).length) el.setCssProps(links);
 		// Tables and lists inside: Obsidian's own variables, and a few classes.
 		const tablesLists = tablesListsLook(style);
 		if (Object.keys(tablesLists.props).length) el.setCssProps(tablesLists.props);

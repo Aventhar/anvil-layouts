@@ -26,8 +26,10 @@ export function styleKeyApplies(key: keyof BlockStyle, type: BlockType): boolean
 		case "labelPosition":
 			return type === "markdown";
 		case "color":
+		case "linkColor":
+		case "linkUnderline":
 		case "textAlign":
-			// A divider's ornament takes the line's color, and sits in the middle.
+			// A divider's ornament takes the line's color, sits in the middle, and has no links.
 			return type !== "divider";
 		case "textColumns":
 			return type !== "image" && type !== "divider";

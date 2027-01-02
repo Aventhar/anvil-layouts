@@ -555,6 +555,33 @@ export const HELP = {
 		],
 	},
 
+	linkColor: {
+		title: "Link color",
+		summary: "The color of links in this block. Leave empty for the theme's.",
+		details: [
+			"For links that match the text around them, choose Same as the text from the " +
+				"presets, or type currentColor. They then follow the block's Text color, and " +
+				"the text color of a Style by value rule.",
+			"It reaches links in the blocks inside this one too, so set it once on a " +
+				"container for a whole layout. A block inside with its own setting wins.",
+		],
+		examples: [
+			{ code: "currentColor", note: "Same as the text" },
+			{ code: "#ffffff", note: "For links on a dark background" },
+		],
+	},
+
+	linkUnderline: {
+		title: "Link underline",
+		summary: "Whether links in this block are underlined: always, only when pointed at, or never.",
+		details: [
+			"It reaches links in the blocks inside this one too. A block inside with its own " +
+				"setting wins.",
+			"A link with no underline, in the same color as the text, looks like plain text " +
+				"until it's pointed at. That suits tags in boxes, where the box marks it.",
+		],
+	},
+
 	labelPosition: {
 		title: "Label position",
 		summary: "Where the block's label sits: before the text, above it, or beside it.",

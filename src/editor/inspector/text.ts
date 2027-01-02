@@ -227,6 +227,37 @@ export function renderTextFields(
 		}
 	);
 
+	if (shows(block, style, "linkColor"))
+	colorField(
+		el,
+		ctx,
+		"linkColor",
+		"Link color",
+		"var(--link-color)",
+		() => style.linkColor,
+		(v) => {
+			style.linkColor = v;
+		}
+	);
+
+	if (shows(block, style, "linkUnderline"))
+	choiceField(
+		el,
+		ctx,
+		"linkUnderline",
+		"Link underline",
+		[
+			["", "Theme's (default)"],
+			["always", "Always"],
+			["hover", "When pointed at"],
+			["none", "Never"],
+		],
+		() => style.linkUnderline,
+		(v) => {
+			style.linkUnderline = v as BlockStyle["linkUnderline"];
+		}
+	);
+
 	// Empty inherits the note's own size rather than defaulting to a number.
 	styleTextField(el, ctx, style, "Text size", "fontSize", "inherit");
 

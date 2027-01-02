@@ -60,6 +60,11 @@ takes the ordinary path through fallback and Hide when empty.
 text itself, not a name for it, so a layout file can hold any, and an older version that
 doesn't know it shows bullets. `eachItem` wins when both are there.
 
+`linkColor` and `linkUnderline` are Obsidian's own link variables, set on the block
+(`src/links.ts`), as the table and list settings are. "Same as the text" is stored as
+`currentColor`, which stays a word inside a variable, so it follows a rule's color and a
+nested block's without the renderer working anything out.
+
 `byValue` rules restyle or hide a markdown or heading block by its text. The renderer
 resolves the content before creating the block's element, since a rule decides both
 the style the element is created with and whether it is created at all; the resolved

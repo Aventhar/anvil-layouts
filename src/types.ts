@@ -108,6 +108,10 @@ export interface BlockStyle {
 	 * invalid value is dropped by the browser instead of corrupting the content.
 	 */
 	labelColor?: string;
+	/** Color of the links in the block and the blocks inside it. `currentColor` is the text's own. */
+	linkColor?: string;
+	/** When those links are underlined. Unset: as the theme has it. */
+	linkUnderline?: "always" | "hover" | "none";
 	/**
 	 * Where the label sits. Unset: before the text, or above it when the text is more
 	 * than a line. "beside" makes two columns, label left and text right — a fact row.

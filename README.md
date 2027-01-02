@@ -601,7 +601,7 @@ Headings inside a block follow the block's text settings, too.
 
 ### Text and typography
 
-- **Text**: **Text font**, **Text color**, **Text size**, **Text weight**, **Text italic**, **Text alignment**, (in **All settings**) **Text columns**, which flows the text in columns like a magazine, and for a block with a label, **Label text color** and **Label placement**.
+- **Text**: **Text font**, **Text color**, **Link color**, **Link underline**, **Text size**, **Text weight**, **Text italic**, **Text alignment**, (in **All settings**) **Text columns**, which flows the text in columns like a magazine, and for a block with a label, **Label text color** and **Label placement**. For links that match the text around them, choose **Same as the text** from **Link color**'s presets.
 - **Typography**: **Line height**, **Letter spacing**, **Letter case** (such as UPPERCASE or Title Case), **Small caps**, and **Drop cap**, a large first letter that sinks two to five lines deep. **All settings** adds **Paragraph spacing**, **First-line indent**, **Hyphenation**, **Line wrapping**, **Digit style**, **Ligatures**, and **Maximum lines**, which cuts text off with "…". Then **Text shadow**, **Text outline width** and **Text outline color**.
 
 Fonts have their own chapter: [Fonts](#fonts).
